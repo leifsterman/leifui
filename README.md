@@ -76,7 +76,7 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui anmelden --url <url>` | Open a browser once for manual login and save Playwright `storageState` locally (`--auth .leifui/auth.json`) for authenticated app exploration. |
 | `leifui datenschutz` | Scan repository or PR changes for secrets, private paths, auth files, and accidental screenshots (also enforced via `privacy-guard.yml`). |
 | `leifui pruefen --url <url>` | Simulate personas (perception, comprehension, motor/thumb, findability, conventions, moments, visual design, WCAG 2.2). |
-| `leifui erkunden --url <url>` | Safely crawl screens (`--auth` supported), build a navigation graph, and report cross-screen inconsistencies and dead ends. |
+| `leifui erkunden --url <url>` | Safely crawl screens (`--auth` supported), build a navigation graph, **ARIA snapshots**, **empty/error-state checks**, and an interactive **`replay.html`** timeline with 1-click fix prompts. |
 | `leifui varianten <dir>` | Pairwise tournament of 2–20 design variants with **Bradley-Terry strength scores**, `--zielprofil`, `--rubrik prinzipien`, and multi-provider judge (`--anbieter claude\|codex\|gemini`). |
 | `leifui vertiefen --rennen <file>` | Generates a concrete refinement brief plus a ready-to-run Playwright regression test (`Sperrklinke`) for the chosen variant. |
 | `leifui urteil --sieger A --verlierer B` | Records human pairwise judgments locally (`.leifui/gold/urteile.json`) and tracks self-consistency. |
@@ -85,6 +85,7 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui trainieren [--goldset experten\|markt]` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with Leave-One-Out validation and drift guard. Note: pair-level LOO is exploratory because the same websites can appear across folds. |
 | `leifui pruefstand [--goldset experten\|markt]` | **Exploratory benchmark:** compares rule scores, UIClip, feature learner (**83 % LOO** on Designer/Expert goldset vs. **66 %** rules / **55 %** UIClip), and AI judge (**87 %** Claude Sonnet on market goldset). Results are specific to each dataset. |
 | `leifui goldset [--schreiben]` | Build/refresh the **Designer & Expert Goldset** (`daten/goldset-experten.json`) from curated references and App Breakdown expert ratings (no self-bias). |
+| `leifui diff <a> <b>` | **Semantic layout diff:** detects vanished, clipped, overlapping, shrunken, and shifted UI elements without pixel-diff noise. |
 | `leifui update` | Checks GitHub Releases for a newer LeifUI version and prints the safe manual update command. |
 | `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
 | `leifui bericht --url <url>` | Overall app report with market position vs. reference apps and deduplicated prioritized issues. |
@@ -99,7 +100,7 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 
 ## Connect to AI Coding Agents (MCP)
 
-LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 17 tools (`leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_doctor`).
+LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 19 tools (`leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_aria`, `leifui_diff`, `leifui_doctor`).
 
 - **Claude Code:**
   ```bash

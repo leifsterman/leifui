@@ -11,6 +11,8 @@ import { fileURLToPath } from "node:url";
 import { berichtBasis, browserPfad, projektWurzel } from "./orte.mjs";
 import { browserSitzung, sitzungsProfil } from "./browser-sitzung.mjs";
 import { bildschirmAbdruck, graphBauen, inkonsistenzen, istGefaehrlich, erkunderBericht } from "./erkunder-regeln.mjs";
+import { ariaBaumFormatieren, zustaendePruefen } from "./aria-regeln.mjs";
+import { replayHtml } from "./replay-regeln.mjs";
 
 /** Alle sichtbaren Bedienelemente mit Maßen und Stil lesen und mit data-leifui-id markieren. */
 const SCHNAPPSCHUSS = () => {
@@ -35,7 +37,7 @@ const SCHNAPPSCHUSS = () => {
     const grund = cs.backgroundColor, gefuellt = grund && !/rgba\(0, 0, 0, 0\)|transparent/.test(grund);
     aus.push({ id, rolle: rolleVon(e), text, x: Math.round(r.left), y: +((r.top + r.height / 2) / H).toFixed(3), b: Math.round(r.width), h: Math.round(r.height), radius: parseFloat(cs.borderTopLeftRadius) || 0, schrift: parseFloat(cs.fontSize) || 0, gewicht: parseInt(cs.fontWeight, 10) || 400, farbe: cs.color, grund, haupt: gefuellt && e.tagName !== "A" && r.width > W * 0.3, sichtbar: r.top < H && r.bottom > 0, zurueck: /back|zurück|close|schließ/i.test(e.getAttribute("aria-label") || "") , href: e.getAttribute("href") || "" });
   }
-  return { url: location.href, titel: document.title || document.querySelector("h1")?.innerText?.slice(0, 60) || "", ueberschriften: [...document.querySelectorAll("h1,h2,h3,h4")].filter((h) => h.getBoundingClientRect().height > 0).slice(0, 8).map((h) => ({ ebene: +h.tagName[1], text: h.innerText.trim().slice(0, 60) })), steuerelemente: aus, breite: W, hoehe: H };
+  return { url: location.href, titel: document.title || document.querySelector("h1")?.innerText?.slice(0, 60) || "", ueberschriften: [...document.querySelectorAll("h1,h2,h3,h4")].filter((h) => h.getBoundingClientRect().height > 0).slice(0, 8).map((h) => ({ ebene: +h.tagName[1], text: h.innerText.trim().slice(0, 60) })), steuerelemente: aus, text: (document.body?.innerText || "").replace(/\s+/g, " ").trim().slice(0, 600), breite: W, hoehe: H };
 };
 
 /**
@@ -48,6 +50,7 @@ export async function erkunden(page, { max = 20, tiefe = 3, klicks = 12, gefaehr
   const aufnehmen = async (t, weg) => {
     const s = await page.evaluate(SCHNAPPSCHUSS);
     s.abdruck = bildschirmAbdruck(s); s.tiefe = t; s.weg = weg;
+    s.aria = ariaBaumFormatieren(s.steuerelemente);
     if (bildschirme.has(s.abdruck)) return { s: bildschirme.get(s.abdruck), neu: false };
     if (bilderOrdner) { s.bild = `bild-${bildschirme.size + 1}.png`; await page.screenshot({ path: path.join(bilderOrdner, s.bild) }).catch(() => { s.bild = null; }); }
     bildschirme.set(s.abdruck, s); return { s, neu: true };
@@ -95,7 +98,15 @@ export async function erkunden(page, { max = 20, tiefe = 3, klicks = 12, gefaehr
   }
   const liste = [...bildschirme.values()];
   const graph = graphBauen(liste, schritte);
-  const befunde = inkonsistenzen(liste);
+  const zustandBefunde = [];
+  const gesehenZ = new Set();
+  for (const s of liste) {
+    for (const b of zustaendePruefen(s)) {
+      const k = `${b.art}|${b.text}`;
+      if (!gesehenZ.has(k)) { gesehenZ.add(k); zustandBefunde.push(b); }
+    }
+  }
+  const befunde = [...inkonsistenzen(liste), ...zustandBefunde];
   return { start: startUrl, bildschirme: liste, schritte, graph, befunde, abgebrochen };
 }
 
@@ -125,8 +136,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const e = await erkunden(page, optionen);
     await writeFile(path.join(ausgabe, "erkunder.json"), JSON.stringify(e, null, 2));
     await writeFile(path.join(ausgabe, "erkunder.md"), erkunderBericht(e));
+    await writeFile(path.join(ausgabe, "replay.html"), replayHtml(e));
     console.log(`\n${e.bildschirme.length} Bildschirme, ${e.schritte.length} Schritte, ${e.befunde.length} Befunde${e.abgebrochen ? ` (${e.abgebrochen})` : ""}.`);
     for (const b of e.befunde.slice(0, 8)) console.log(`  [${b.schwere}] ${b.text}`);
-    console.log(`Bericht: ${path.join(ausgabe, "erkunder.md")}`);
+    console.log(`Bericht: ${path.join(ausgabe, "erkunder.md")}\nReplay:  ${path.join(ausgabe, "replay.html")}`);
   } finally { await Promise.race([schliessen(), new Promise((r) => setTimeout(r, 4000))]); process.exit(0); }
 }

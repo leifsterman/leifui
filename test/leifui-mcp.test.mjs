@@ -128,9 +128,38 @@ test("MCP: leifui_auftraege und leifui_windows registriert und nutzbar", async (
   }
 });
 
+test("MCP: leifui_aria und leifui_diff funktionieren direkt über Projektordner", async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "leifui-v14-"));
+  const vorherProj = process.env.LEIFUI_PROJEKT;
+  try {
+    process.env.LEIFUI_PROJEKT = tmp;
+    await mkdir(path.join(tmp, ".leifui", "berichte", "erkunder"), { recursive: true });
+    await writeFile(path.join(tmp, ".leifui", "berichte", "erkunder", "erkunder.json"), JSON.stringify({
+      bildschirme: [{ url: "https://example.org/", titel: "Start", steuerelemente: [{ rolle: "knopf", text: "Los", b: 120, h: 48 }], text: "Willkommen!" }],
+    }));
+
+    const ariaRes = await werkzeugAufrufen("leifui_aria", { bildschirm: 0 });
+    assert.ok(!ariaRes.isError);
+    const ariaData = JSON.parse(ariaRes.content[0].text);
+    assert.match(ariaData.aria, /button "Los"/);
+
+    await writeFile(path.join(tmp, "a.json"), JSON.stringify({ vw: 390, vh: 844, ziele: [{ selektor: "#ok", text: "OK", x: 10, y: 10, w: 100, h: 44 }] }));
+    await writeFile(path.join(tmp, "b.json"), JSON.stringify({ vw: 390, vh: 844, ziele: [{ selektor: "#ok", text: "OK", x: 350, y: 10, w: 100, h: 44 }] }));
+    const diffRes = await werkzeugAufrufen("leifui_diff", { vorher: "a.json", nachher: "b.json" });
+    assert.ok(!diffRes.isError);
+    const diffData = JSON.parse(diffRes.content[0].text);
+    assert.equal(diffData.bestanden, false);
+    assert.equal(diffData.statistik.abgeschnitten, 1);
+  } finally {
+    if (vorherProj === undefined) delete process.env.LEIFUI_PROJEKT;
+    else process.env.LEIFUI_PROJEKT = vorherProj;
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("MCP: JSON-RPC initialize und tools/list", async () => {
   const init = await nachrichtBeantworten({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
   assert.equal(init.result.serverInfo.name, "leifui-live");
   const tools = await nachrichtBeantworten({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.ok(tools.result.tools.length >= 17);
+  assert.ok(tools.result.tools.length >= 19);
 });

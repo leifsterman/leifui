@@ -19,6 +19,8 @@ import { selbsttest as syntheseSelbsttest } from "./synthese.mjs";
 import { vertiefenErstellen } from "./vertiefen.mjs";
 import { urteilSpeichern } from "./urteil.mjs";
 import { auftraegeLaden, auftragLesen, auftragMarkieren } from "./auftraege.mjs";
+import { ariaBaumFormatieren, zustaendePruefen } from "./aria-regeln.mjs";
+import { layoutDiff, layoutDiffBericht } from "./layout-diff-regeln.mjs";
 
 import { DATEN, SRC, berichtBasis, berichtOrdner } from "./orte.mjs";
 const BERICHT = () => path.join(berichtOrdner(), "testpersonen.md");
@@ -110,6 +112,16 @@ export const WERKZEUGE = [
     name: "leifui_auftraege",
     description: "Auftrags-Postfach zwischen leifui ui und der Host-KI: offene Klick-Wünsche aus .leifui/auftraege/ auflisten, lesen und nach der Umsetzung als erledigt abhaken.",
     inputSchema: { type: "object", additionalProperties: false, required: ["aktion"], properties: { aktion: { type: "string", enum: ["liste", "lesen", "erledigen"] }, id: { type: "string" }, nur_offen: { type: "boolean" }, notiz: { type: "string" } } },
+  },
+  {
+    name: "leifui_aria",
+    description: "Gibt einen token-sparsamen ARIA-Strukturbaum plus Leer-/Fehlerzustands-Prüfung aus dem letzten Erkunder- oder Testpersonen-Lauf zurück.",
+    inputSchema: { type: "object", additionalProperties: false, properties: { bildschirm: { type: "number", description: "Index des Bildschirms (Standard 0)" } } },
+  },
+  {
+    name: "leifui_diff",
+    description: "Semantischer Layout-Diff zwischen zwei JSON-Messungen (vorher, nachher): meldet verschwundene, abgeschnittene, überlappende, geschrumpfte und verschobene Elemente.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["vorher", "nachher"], properties: { vorher: { type: "string" }, nachher: { type: "string" } } },
   },
   {
     name: "leifui_profil",
@@ -205,6 +217,28 @@ export async function werkzeugAufrufen(name, a = {}) {
       if (a.aktion === "lesen") return text(await auftragLesen(a.id, projektWurzel()));
       if (a.aktion === "erledigen") return text(await auftragMarkieren(a.id, { erledigt: true, notiz: a.notiz || "" }, projektWurzel()));
       return fehler(`Unbekannte Aktion „${a.aktion}“.`);
+    } catch (e) { return fehler(e.message); }
+  }
+  if (name === "leifui_aria") {
+    const erk = JSON.parse(await readFile(path.join(berichtBasis(), "erkunder", "erkunder.json"), "utf8").catch(() => "null"));
+    const idx = Math.max(0, Number(a.bildschirm) || 0);
+    if (erk?.bildschirme?.[idx]) {
+      const b = erk.bildschirme[idx];
+      return text({ quelle: "erkunder", url: b.url, titel: b.titel, aria: b.aria || ariaBaumFormatieren(b.steuerelemente), zustaende: zustaendePruefen(b) });
+    }
+    const lauf = await letzterLauf();
+    const m = lauf?.laeufe?.[idx]?.messung;
+    if (!m) return fehler("Kein Erkunder- oder Testpersonen-Lauf vorhanden.");
+    return text({ quelle: "testpersonen", url: m.url, titel: m.titel, aria: ariaBaumFormatieren(m.ziele), zustaende: zustaendePruefen({ ...m, steuerelemente: m.ziele }) });
+  }
+  if (name === "leifui_diff") {
+    try {
+      const laden = async (p) => {
+        const roh = JSON.parse(await readFile(path.resolve(projektWurzel(), p), "utf8"));
+        return roh?.laeufe?.[0]?.messung || roh?.bildschirme?.[0] || roh;
+      };
+      const d = layoutDiff(await laden(a.vorher), await laden(a.nachher));
+      return text({ ...d, md: layoutDiffBericht(d, { vorherName: path.basename(a.vorher), nachherName: path.basename(a.nachher) }) });
     } catch (e) { return fehler(e.message); }
   }
   if (name === "leifui_profil") {

@@ -364,7 +364,8 @@ es kann höchstens die Urteile sammeln (Paarvergleich als Seite) und Fotos liefe
 | MCP | `leifui_doctor`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_ziele`, `leifui_synthese`, `leifui_guete`, `leifui_vertiefen`, `leifui_urteil`, `leifui_windows`, `leifui_auftraege`, `leifui_profil`, `leifui_profil_setzen`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung` |
 | H5 Gesamtbericht | `leifui bericht`: Juror gegen 3 gute + 3 schwache Referenzen, Marktposition, Note, Schwachstellen aus Juror/Erkunder/Testpersonen. Probelauf an Leifplanner im Emulator (zeigte Update-Banner/leeren Bildschirm → Note 7, nur dieser Bildschirm); Güte der Note nicht gemessen |
 | Sitzung | `leifui.json → sitzung` (Server, Attrappen, Netzsperre, Wartebedingung) lässt Erkunder, Bericht und Stelle die **lokale Leifplanner-App ohne Anmeldung** erreichen. Erkunder: 9 Bildschirme, 30 Schritte, echte Befunde (Hauptaktion oben/unten, kleine Ziele, uneinheitliche Eingabefelder). Bericht (Rauchtest, nicht der geplante Leifplanner-Test): Note 0/100, verliert gegen 4 von 6 Referenzen; Aussagekraft offen, da die Referenzbilder Webseiten sind und der Juror nur 6 Paare sah |
-| Offen | 2. Durchgang der 60 Leifplanner-Design-Paare (Mensch), zweite urteilende Person, 10-Varianten-Rennen für finales UI (H7), `npm publish` für direktes `npx leifui-tools`, Android-Erkunder auf echtem Gerät |
+| Designer- & Experten-Goldset (`leifui goldset`) | **Umgesetzt (Entscheidung des Nutzers, 13.12.2026):** Statt Eigenurteil oder zweiter Person misst `goldset-experten.json` Design gegen anerkannte Designer/Vorbilder & Experten (40 kuratierte Vorbild-Paare + 40 Holdout-Paare + 16 App-Breakdown-Paare). Messung darauf: **Lernschicht LOO 33/40 = 83 %** (95 %-CI 68–91 %), Regel-Punktwert 66 % (23/35), UIClip allein 55 % (22/40) |
+| Offen | 10-Varianten-Rennen für finales UI (H7), `npm publish` für direktes `npx leifui-tools`, Android-Erkunder auf echtem Gerät |
 
 ## Grenzen und Schutz
 
@@ -384,6 +385,6 @@ es kann höchstens die Urteile sammeln (Paarvergleich als Seite) und Fotos liefe
    verbessern gibt), dann Erkunder (G) oder Mehrere Ziele (F)? Empfehlung: Phase 1, dann G, weil
    Inkonsistenz und Bedienung dein Kernnutzen sind und ohne Graph kein Prüfstand für F entsteht.
 
-1. Wer urteilt außer dem Nutzer (zweite Person für die Obergrenze)?
+1. Wer urteilt außer dem Nutzer (zweite Person für die Obergrenze)? *(Entschieden 13.12.2026: keine zweite Person; Maßstab sind anerkannte Designer/Experten über `goldset-experten.json` + synthetische Verschlechterungen.)*
 2. Dürfen Studio-Wahlen automatisch als Paarlabels gesammelt werden (lokal, ohne Namen)? Empfehlung: ja.
 3. Reicht Phase 1 als Startpunkt, bevor irgendetwas gebaut wird? Empfehlung: ja.

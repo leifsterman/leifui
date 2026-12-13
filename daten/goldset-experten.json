@@ -1,0 +1,608 @@
+{
+  "version": 2,
+  "massstab": "designer-und-experten",
+  "quelle": "Unabhängige Expertenurteile (App Breakdown) + kuratierte Vorbild- vs. schwache Seiten (kein Eigenurteil, keine zweite Person nötig).",
+  "zusammenfassung": {
+    "marktPaare": 40,
+    "holdoutPaare": 40,
+    "expertenPaare": 16
+  },
+  "paare": [
+    {
+      "id": 1,
+      "sieger": "youtube",
+      "verlierer": "craigslist",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 2,
+      "sieger": "wise",
+      "verlierer": "rakuten",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 3,
+      "sieger": "vercel",
+      "verlierer": "rakuten",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 4,
+      "sieger": "apple",
+      "verlierer": "hackernews",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 5,
+      "sieger": "youtube",
+      "verlierer": "msn",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 6,
+      "sieger": "vercel",
+      "verlierer": "spacejam",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 7,
+      "sieger": "linear",
+      "verlierer": "arngren",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 8,
+      "sieger": "github",
+      "verlierer": "rakuten",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 9,
+      "sieger": "vercel",
+      "verlierer": "berkshire",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 10,
+      "sieger": "vercel",
+      "verlierer": "ebay",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 11,
+      "sieger": "govuk",
+      "verlierer": "berkshire",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 12,
+      "sieger": "youtube",
+      "verlierer": "hackernews",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 13,
+      "sieger": "stripe",
+      "verlierer": "w3schools",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 14,
+      "sieger": "stripe",
+      "verlierer": "hackernews",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 15,
+      "sieger": "stripe",
+      "verlierer": "craigslist",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 16,
+      "sieger": "vercel",
+      "verlierer": "arngren",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 17,
+      "sieger": "linear",
+      "verlierer": "w3schools",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 18,
+      "sieger": "apple",
+      "verlierer": "craigslist",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 19,
+      "sieger": "wise",
+      "verlierer": "craigslist",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 20,
+      "sieger": "apple",
+      "verlierer": "rakuten",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 21,
+      "sieger": "vercel",
+      "verlierer": "lingscars",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 22,
+      "sieger": "github",
+      "verlierer": "w3schools",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 23,
+      "sieger": "youtube",
+      "verlierer": "arngren",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 24,
+      "sieger": "apple",
+      "verlierer": "lingscars",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 25,
+      "sieger": "govuk",
+      "verlierer": "lingscars",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 26,
+      "sieger": "wise",
+      "verlierer": "hackernews",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 27,
+      "sieger": "vercel",
+      "verlierer": "w3schools",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 28,
+      "sieger": "linear",
+      "verlierer": "rakuten",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 29,
+      "sieger": "wise",
+      "verlierer": "ebay",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 30,
+      "sieger": "stripe",
+      "verlierer": "arngren",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 31,
+      "sieger": "github",
+      "verlierer": "msn",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 32,
+      "sieger": "linear",
+      "verlierer": "spacejam",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 33,
+      "sieger": "linear",
+      "verlierer": "msn",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 34,
+      "sieger": "govuk",
+      "verlierer": "rakuten",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 35,
+      "sieger": "apple",
+      "verlierer": "spacejam",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 36,
+      "sieger": "github",
+      "verlierer": "arngren",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 37,
+      "sieger": "vercel",
+      "verlierer": "craigslist",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 38,
+      "sieger": "apple",
+      "verlierer": "berkshire",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 39,
+      "sieger": "stripe",
+      "verlierer": "msn",
+      "quelle": "gold-apps-vorbilder"
+    },
+    {
+      "id": 40,
+      "sieger": "apple",
+      "verlierer": "ebay",
+      "quelle": "gold-apps-vorbilder"
+    }
+  ],
+  "holdoutPaare": [
+    {
+      "id": 1,
+      "sieger": "figma",
+      "verlierer": "irs",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 2,
+      "sieger": "dropbox",
+      "verlierer": "bahn",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 3,
+      "sieger": "mozilla",
+      "verlierer": "deutschepost",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 4,
+      "sieger": "monzo",
+      "verlierer": "dmvca",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 5,
+      "sieger": "revolut",
+      "verlierer": "irs",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 6,
+      "sieger": "shopify",
+      "verlierer": "cnn",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 7,
+      "sieger": "monzo",
+      "verlierer": "deutschepost",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 8,
+      "sieger": "mozilla",
+      "verlierer": "dmvca",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 9,
+      "sieger": "dropbox",
+      "verlierer": "dmvca",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 10,
+      "sieger": "revolut",
+      "verlierer": "weather",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 11,
+      "sieger": "bbc",
+      "verlierer": "foxnews",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 12,
+      "sieger": "canva",
+      "verlierer": "foxnews",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 13,
+      "sieger": "bbc",
+      "verlierer": "ssa",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 14,
+      "sieger": "figma",
+      "verlierer": "weather",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 15,
+      "sieger": "airbnb",
+      "verlierer": "ssa",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 16,
+      "sieger": "canva",
+      "verlierer": "aliexpress",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 17,
+      "sieger": "canva",
+      "verlierer": "ssa",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 18,
+      "sieger": "figma",
+      "verlierer": "aliexpress",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 19,
+      "sieger": "figma",
+      "verlierer": "foxnews",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 20,
+      "sieger": "revolut",
+      "verlierer": "dmvca",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 21,
+      "sieger": "mozilla",
+      "verlierer": "aliexpress",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 22,
+      "sieger": "monzo",
+      "verlierer": "aliexpress",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 23,
+      "sieger": "bbc",
+      "verlierer": "deutschepost",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 24,
+      "sieger": "monzo",
+      "verlierer": "bahn",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 25,
+      "sieger": "canva",
+      "verlierer": "bahn",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 26,
+      "sieger": "canva",
+      "verlierer": "imdb",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 27,
+      "sieger": "revolut",
+      "verlierer": "aliexpress",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 28,
+      "sieger": "nhs",
+      "verlierer": "irs",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 29,
+      "sieger": "airbnb",
+      "verlierer": "foxnews",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 30,
+      "sieger": "revolut",
+      "verlierer": "cnn",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 31,
+      "sieger": "nhs",
+      "verlierer": "imdb",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 32,
+      "sieger": "dropbox",
+      "verlierer": "foxnews",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 33,
+      "sieger": "shopify",
+      "verlierer": "deutschepost",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 34,
+      "sieger": "revolut",
+      "verlierer": "foxnews",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 35,
+      "sieger": "canva",
+      "verlierer": "dmvca",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 36,
+      "sieger": "canva",
+      "verlierer": "irs",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 37,
+      "sieger": "canva",
+      "verlierer": "weather",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 38,
+      "sieger": "mozilla",
+      "verlierer": "cnn",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 39,
+      "sieger": "canva",
+      "verlierer": "cnn",
+      "quelle": "gold-apps-2-holdout"
+    },
+    {
+      "id": 40,
+      "sieger": "revolut",
+      "verlierer": "deutschepost",
+      "quelle": "gold-apps-2-holdout"
+    }
+  ],
+  "expertenPaare": [
+    {
+      "id": 1,
+      "sieger": "Touch Time",
+      "verlierer": "The Outsiders",
+      "abstand": 0.5,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 2,
+      "sieger": "Touch Time",
+      "verlierer": "FocusFlight",
+      "abstand": 0.8,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 3,
+      "sieger": "Touch Time",
+      "verlierer": "Stoic",
+      "abstand": 1.1,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 4,
+      "sieger": "Touch Time",
+      "verlierer": "Cat Collector",
+      "abstand": 1.3,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 5,
+      "sieger": "Touch Time",
+      "verlierer": "Drylendar",
+      "abstand": 1.9,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 6,
+      "sieger": "Grug",
+      "verlierer": "FocusFlight",
+      "abstand": 0.5,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 7,
+      "sieger": "Grug",
+      "verlierer": "Stoic",
+      "abstand": 0.8,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 8,
+      "sieger": "Grug",
+      "verlierer": "Cat Collector",
+      "abstand": 1,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 9,
+      "sieger": "Grug",
+      "verlierer": "Drylendar",
+      "abstand": 1.6,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 10,
+      "sieger": "The Outsiders",
+      "verlierer": "Stoic",
+      "abstand": 0.6,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 11,
+      "sieger": "The Outsiders",
+      "verlierer": "Cat Collector",
+      "abstand": 0.8,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 12,
+      "sieger": "The Outsiders",
+      "verlierer": "Drylendar",
+      "abstand": 1.4,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 13,
+      "sieger": "FocusFlight",
+      "verlierer": "Cat Collector",
+      "abstand": 0.5,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 14,
+      "sieger": "FocusFlight",
+      "verlierer": "Drylendar",
+      "abstand": 1.1,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 15,
+      "sieger": "Stoic",
+      "verlierer": "Drylendar",
+      "abstand": 0.8,
+      "quelle": "app-breakdown"
+    },
+    {
+      "id": 16,
+      "sieger": "Cat Collector",
+      "verlierer": "Drylendar",
+      "abstand": 0.6,
+      "quelle": "app-breakdown"
+    }
+  ]
+}

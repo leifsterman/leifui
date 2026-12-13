@@ -13,8 +13,14 @@ import { merkmaleExtrahieren, logistikPaareTrainieren, leaveOneOut, driftPruefen
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
 const lesen = async (d) => JSON.parse(await readFile(d, "utf8"));
 
+const goldPfad = (angabe) => {
+  if (!angabe || angabe === "markt") return path.join(DATEN, "goldset-markt.json");
+  if (angabe === "experten") return path.join(DATEN, "goldset-experten.json");
+  return path.resolve(projektWurzel(), angabe);
+};
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const goldDatei = path.resolve(projektWurzel(), arg("goldset", path.join(DATEN, "goldset-markt.json")));
+  const goldDatei = goldPfad(arg("goldset", "markt"));
   const datenOrdner = path.resolve(projektWurzel(), arg("daten", path.join(berichtBasis(), "gold-apps")));
   const ausgabe = path.resolve(arg("ausgabe", path.join(berichtBasis(), "training")));
   if (!existsSync(path.join(datenOrdner, "daten.json"))) {

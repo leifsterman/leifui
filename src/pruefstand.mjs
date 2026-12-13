@@ -12,7 +12,13 @@ import { bewerterAuswerten, pruefstandTabelle } from "./pruefstand-regeln.mjs";
 
 const lesen = async (d) => JSON.parse(await readFile(d, "utf8"));
 
-export async function pruefstandLaufen({ goldDatei = path.join(DATEN, "goldset-markt.json"), datenOrdner = path.join(berichtBasis(), "gold-apps"), baselineDatei = path.join(DATEN, "regression-baseline.json"), extraLaeufe = [] } = {}) {
+const goldPfad = (angabe) => {
+  if (!angabe || angabe === "experten") return path.join(DATEN, "goldset-experten.json");
+  if (angabe === "markt") return path.join(DATEN, "goldset-markt.json");
+  return path.resolve(projektWurzel(), angabe);
+};
+
+export async function pruefstandLaufen({ goldDatei = path.join(DATEN, "goldset-experten.json"), datenOrdner = path.join(berichtBasis(), "gold-apps"), baselineDatei = path.join(DATEN, "regression-baseline.json"), extraLaeufe = [] } = {}) {
   const gold = await lesen(goldDatei);
   const paare = gold.paare || [];
   const eintraege = [];
@@ -45,7 +51,7 @@ export async function pruefstandLaufen({ goldDatei = path.join(DATEN, "goldset-m
     });
   }
 
-  if (existsSync(baselineDatei)) {
+  if (existsSync(baselineDatei) && path.basename(goldDatei) === "goldset-markt.json") {
     const b = await lesen(baselineDatei);
     const k = b.kennzahlen;
     if (k) {
@@ -94,7 +100,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
   const extra = arg("laeufe", "") ? arg("laeufe", "").split(",").map((x) => path.resolve(projektWurzel(), x.trim())) : [];
   const res = await pruefstandLaufen({
-    goldDatei: path.resolve(projektWurzel(), arg("goldset", path.join(DATEN, "goldset-markt.json"))),
+    goldDatei: goldPfad(arg("goldset", "experten")),
     datenOrdner: path.resolve(projektWurzel(), arg("daten", path.join(berichtBasis(), "gold-apps"))),
     extraLaeufe: extra,
   });

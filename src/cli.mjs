@@ -20,6 +20,7 @@ export const BEFEHLE = {
   vertiefen: ["vertiefen.mjs", "Gewählte Variante gezielt verfeinern (Auftrag + Sperrklinken-UI-Test)"],
   urteil: ["urteil.mjs", "Menschliches Paarurteil lokal speichern und Selbststabilität messen"],
   pruefstand: ["pruefstand.mjs", "Phase-7-Marktvergleich (Regeln, UIClip, Lernschicht, KI-Juror) auf Goldset"],
+  goldset: ["experten-goldset.mjs", "Designer- & Experten-Goldset aus Vorbildern und Expertenpunkten erzeugen (--schreiben, --json)"],
   update: ["update.mjs", "Auf neue GitHub-Release-Version prüfen und sicheren Update-Befehl zeigen"],
   erkunden: ["erkunder.mjs", "App durchklicken: Bildschirme, Wege, Inkonsistenzen (--url … | --android <paket>)"],
   varianten: ["varianten.mjs", "10–20 Entwürfe bewerten und einordnen (<ordner> | --urls a,b,c; --ziel …)"],

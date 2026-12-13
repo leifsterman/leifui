@@ -23,8 +23,14 @@ export function paarePlanen(goldset, seed = 5) {
   return goldset.paare.map((s) => { const tausch = zufall() < 0.5; return { id: s.id, erste: tausch ? s.verlierer : s.sieger, zweite: tausch ? s.sieger : s.verlierer, erwartet: tausch ? "zweite" : "erste" }; });
 }
 
+const goldPfad = (angabe) => {
+  if (!angabe || angabe === "markt") return path.join(DATEN, "goldset-markt.json");
+  if (angabe === "experten") return path.join(DATEN, "goldset-experten.json");
+  return path.resolve(projektWurzel(), angabe);
+};
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const goldset = await lesen(path.join(DATEN, "goldset-markt.json"));
+  const goldset = await lesen(goldPfad(arg("goldset", "markt")));
   const basisDatei = path.join(DATEN, "regression-baseline.json");
   const baseline = existsSync(basisDatei) ? await lesen(basisDatei) : null;
   const rubrik = await rubrikLaden(arg("rubrik", "rubrik"));

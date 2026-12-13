@@ -59,7 +59,8 @@ leifui urteil --sieger A --verlierer B  # Eigenes Paarurteil lokal speichern & S
 leifui ziele [profil]             # Designziel-Profile anzeigen oder mischen (z. B. ultra-minimal:70,verspielt:30)
 leifui synthese [--url …|--sitzung] # Sensibilitätstest: 8 synthetische Designfehler prüfen (offline oder live im Browser)
 leifui trainieren                 # Merkmals-Lernschicht (Bradley-Terry/Logistik) trainieren & LOO-Güte berichten
-leifui pruefstand                 # Phase-7-Marktvergleich (Regeln, UIClip, Lernschicht, KI-Juror) als Tabelle
+leifui pruefstand [--goldset experten|markt] # Phase-7-Marktvergleich (Standard: Designer/Experten-Goldset)
+leifui goldset [--schreiben]      # Designer- & Experten-Goldset (goldset-experten.json) aktualisieren
 leifui update                     # Auf neue GitHub-Release-Version prüfen
 leifui init [--mcp]              # Projektprofil leifui.json und MCP-Einrichtung anlegen
 leifui anmelden --url https://…   # Browser einmalig zur Anmeldung öffnen & Sitzung lokal speichern (--auth)

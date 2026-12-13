@@ -18,7 +18,7 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - name: Validate goldset, baseline, and goal profiles JSON
-        run: node -e "const fs = require('node:fs'); const files = ['daten/goldset-markt.json', 'daten/regression-baseline.json', 'daten/rubrik.json', ...fs.readdirSync('daten/ziele').map(f => 'daten/ziele/' + f)]; for (const f of files) JSON.parse(fs.readFileSync(f, 'utf8')); console.log('Validated', files.length, 'data files');"
+        run: node -e "const fs = require('node:fs'); const files = ['daten/goldset-markt.json', 'daten/goldset-experten.json', 'daten/regression-baseline.json', 'daten/rubrik.json', 'daten/rubrik-prinzipien.json', ...fs.readdirSync('daten/ziele').map(f => 'daten/ziele/' + f)]; for (const f of files) JSON.parse(fs.readFileSync(f, 'utf8')); console.log('Validated', files.length, 'data files');"
       - name: Run full test suite
         run: npm test
       - name: Run synthetic defect sensitivity gate

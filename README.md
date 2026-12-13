@@ -82,8 +82,9 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui urteil --sieger A --verlierer B` | Records human pairwise judgments locally (`.leifui/gold/urteile.json`) and tracks self-consistency. |
 | `leifui ziele [profile]` | List or blend **design-goal profiles** (`ultra-minimal`, `dicht-profi`, `verspielt`, `barrierearm`, `neobrutalismus`, e.g. `ultra-minimal:70,verspielt:30`). |
 | `leifui synthese [--url <url>]` | **Synthetic defect sensitivity gate:** injects 8 known UI/UX defects offline (**8/8 = 100 %**) or live into Playwright via CSS (**7/8 = 88 %** in browser probe). |
-| `leifui trainieren` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with Leave-One-Out validation and drift guard. The current 42-pair dataset is exploratory; pair-level LOO can leak information about the same websites across folds. |
-| `leifui pruefstand` | **Exploratory benchmark:** compares rule scores, UIClip, feature learner, and AI judge side-by-side on the current goldset. Results are specific to this dataset and are not an independent validation. |
+| `leifui trainieren [--goldset experten\|markt]` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with Leave-One-Out validation and drift guard. Note: pair-level LOO is exploratory because the same websites can appear across folds. |
+| `leifui pruefstand [--goldset experten\|markt]` | **Exploratory benchmark:** compares rule scores, UIClip, feature learner (**83 % LOO** on Designer/Expert goldset vs. **66 %** rules / **55 %** UIClip), and AI judge (**87 %** Claude Sonnet on market goldset). Results are specific to each dataset. |
+| `leifui goldset [--schreiben]` | Build/refresh the **Designer & Expert Goldset** (`daten/goldset-experten.json`) from curated references and App Breakdown expert ratings (no self-bias). |
 | `leifui update` | Checks GitHub Releases for a newer LeifUI version and prints the safe manual update command. |
 | `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
 | `leifui bericht --url <url>` | Overall app report with market position vs. reference apps and deduplicated prioritized issues. |

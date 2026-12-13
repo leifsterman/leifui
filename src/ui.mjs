@@ -14,7 +14,7 @@ import { auftragBauen, zugriffErlaubt, feedbackAuftrag } from "./ui-regeln.mjs";
 import { adbGeraete } from "./doctor-regeln.mjs";
 import { zieleLaden } from "./ziele.mjs";
 import { urteilSpeichern } from "./urteil.mjs";
-import { auftraegeLaden } from "./auftraege.mjs";
+import { auftraegeLaden, auftragMarkieren } from "./auftraege.mjs";
 
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
 const win = process.platform === "win32";
@@ -73,6 +73,27 @@ export function server() {
         const r = await lauf(adbPfad, ["-s", serie, "exec-out", "screencap", "-p"], 20000, true);
         return r.ok && r.aus.length > 100 ? senden(res, 200, r.aus, "image/png") : senden(res, 502, { fehler: "Kein Bild vom Gerät." });
       }
+      if (u.pathname === "/api/web-bild") {
+        const zielUrl = u.searchParams.get("url") || "";
+        if (!/^https?:\/\//i.test(zielUrl)) return senden(res, 400, { fehler: "Adresse muss mit http(s):// beginnen." });
+        const geraet = u.searchParams.get("geraet") || "handy";
+        const authAngabe = u.searchParams.get("auth") || "";
+        if (authAngabe && (authAngabe.includes("..") || !/^[\w.\-/\\]{1,120}\.json$/i.test(authAngabe))) return senden(res, 400, { fehler: "Ungültiger Auth-Pfad." });
+        const authPfad = authAngabe ? path.resolve(projektWurzel(), authAngabe) : null;
+        const { chromium } = await import("@playwright/test");
+        const browser = await chromium.launch(browserPfad() ? { executablePath: browserPfad() } : { channel: "chrome" }).catch(() => chromium.launch());
+        try {
+          const vp = geraet === "desktop" ? { viewport: { width: 1280, height: 800 } } : geraet === "tablet" ? { viewport: { width: 768, height: 1024 }, hasTouch: true } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+          const ctx = await browser.newContext({ ...vp, ...(authPfad && existsSync(authPfad) ? { storageState: authPfad } : {}) });
+          const page = await ctx.newPage();
+          await page.goto(zielUrl, { waitUntil: "load", timeout: 25000 });
+          await page.waitForTimeout(600);
+          const png = await page.screenshot({ type: "png" });
+          return senden(res, 200, png, "image/png");
+        } finally {
+          await browser.close().catch(() => {});
+        }
+      }
       if (u.pathname === "/api/job" && req.method === "POST") { const { name, params } = await body(req); return senden(res, 200, { id: jobStarten(name, params || {}) }); }
       if (u.pathname === "/api/job") { const j = jobs.get(u.searchParams.get("id")); return j ? senden(res, 200, { ...j, log: j.log.slice(-20000) }) : senden(res, 404, { fehler: "Auftrag unbekannt." }); }
       if (u.pathname === "/api/feedback" && req.method === "POST") {
@@ -93,10 +114,15 @@ export function server() {
         const b = await body(req);
         return senden(res, 200, await urteilSpeichern(b));
       }
+      if (u.pathname === "/api/auftraege" && req.method === "POST") {
+        const b = await body(req);
+        if (!b?.id) return senden(res, 400, { fehler: "Auftrags-ID fehlt." });
+        return senden(res, 200, await auftragMarkieren(b.id, { erledigt: b.erledigt !== false, notiz: b.notiz || "" }, projektWurzel()));
+      }
       if (u.pathname === "/api/auftraege") return senden(res, 200, await auftraegeLaden(projektWurzel()));
       if (u.pathname === "/api/berichte") {
         const basis = berichtBasis(), liste = [];
-        const lesen = async (d, tiefe) => { for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) { const p = path.join(d, e.name); if (e.isDirectory() && tiefe < 3) await lesen(p, tiefe + 1); else if (/\.(md)$/.test(e.name)) liste.push({ pfad: path.relative(projektWurzel(), p).replace(/\\/g, "/"), zeit: (await stat(p)).mtimeMs }); } };
+        const lesen = async (d, tiefe) => { for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) { const p = path.join(d, e.name); if (e.isDirectory() && tiefe < 3) await lesen(p, tiefe + 1); else if (/\.(md|html)$/.test(e.name)) liste.push({ pfad: path.relative(projektWurzel(), p).replace(/\\/g, "/"), zeit: (await stat(p)).mtimeMs }); } };
         await lesen(basis, 0); await lesen(path.join(projektWurzel(), ".leifui", "auftraege"), 2);
         return senden(res, 200, liste.sort((a, b) => b.zeit - a.zeit).slice(0, 30));
       }

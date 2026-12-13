@@ -49,7 +49,7 @@ Gemini liest dabei `gemini-extension.json` und `GEMINI.md`. Danach genügt in je
 ## Oberfläche und Werkzeuge für Claude
 
 ```
-leifui ui --offen                 # lokale Oberfläche (nur 127.0.0.1, Zugriffstoken in der Adresse)
+leifui ui --offen                 # vereinte Neo-Brutalismus-Workbench (Web/Android/Windows Live-Bild, Tester, Feedback-Postfach)
 leifui erkunden --url https://…   # App durchklicken, Inkonsistenzen + replay.html + ARIA-Snapshot erzeugen
 leifui bericht --android <paket>  # Gesamtbericht: getrennte Ebenen (●/◐/○), Marktposition & Schwachstellen (ohne Gesamtnote)
 leifui regression                 # Juror gegen das feste Goldset messen, mit Baseline vergleichen (Exit 1 nur bei deutlichem Rückgang)

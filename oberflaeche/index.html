@@ -4,187 +4,545 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="leifui-token" content="__TOKEN__">
-<title>LeifUI</title>
+<title>LeifUI Workbench</title>
 <style>
-:root{--papier:#fff8e7;--tinte:#111;--gelb:#ffd93d;--rosa:#ff99c8;--blau:#6bc5ff;--gruen:#7ee081;--rot:#ff5c5c;--rand:3px solid var(--tinte);--schatten:5px 5px 0 var(--tinte)}
+:root{
+  --papier:#fff8e7;
+  --weiss:#ffffff;
+  --tinte:#111111;
+  --gelb:#ffd93d;
+  --rosa:#ffb8d9;
+  --blau:#6bc5ff;
+  --gruen:#7ee081;
+  --rand:3px solid var(--tinte);
+  --schatten:4px 4px 0 var(--tinte);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--papier);color:var(--tinte);font:16px/1.45 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 20px;background:var(--gelb);border-bottom:var(--rand)}
-header h1{margin:0;font-size:28px;letter-spacing:-.5px;background:var(--tinte);color:var(--gelb);padding:2px 12px;transform:rotate(-1.5deg)}
-header .proj{font-weight:700}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:#fff;border:var(--rand);box-shadow:var(--schatten);padding:8px 14px;font-weight:700;min-height:44px;transition:transform .08s,box-shadow .08s}
-button:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--tinte)}
-button:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--tinte)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid var(--blau);outline-offset:2px}
-button.primaer{background:var(--rosa)} button.gut{background:var(--gruen)} button[aria-selected=true]{background:var(--tinte);color:var(--gelb)}
-input,select,textarea{border:var(--rand);background:#fff;padding:8px 10px;min-height:44px;width:100%}
-main{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:20px;padding:20px;max-width:1500px;margin:0 auto}
-@media(max-width:900px){main{grid-template-columns:1fr}}
-.karte{background:#fff;border:var(--rand);box-shadow:var(--schatten);padding:16px;margin-bottom:20px}
-.karte h2{margin:0 0 10px;font-size:20px;display:inline-block;background:var(--blau);border:var(--rand);padding:0 10px;transform:rotate(-1deg)}
-.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.zeile>*{flex:1 1 auto}
-label{font-weight:700;font-size:14px;display:block;margin-top:8px}
-.bildkasten{position:relative;display:inline-block;max-width:100%;border:var(--rand);box-shadow:var(--schatten);background:#ddd;line-height:0}
-.bildkasten img{max-width:100%;max-height:78vh;display:block;cursor:crosshair}
-.marke{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid var(--tinte);background:var(--rosa);border-radius:50%;box-shadow:2px 2px 0 var(--tinte);pointer-events:none}
-pre{background:var(--tinte);color:#d7ffd9;padding:12px;overflow:auto;max-height:340px;white-space:pre-wrap;word-break:break-word;font:13px/1.4 ui-monospace,Consolas,monospace;margin:8px 0 0}
-.stand{display:inline-block;border:var(--rand);padding:0 8px;font-weight:700;background:var(--gelb)}
-.ok{background:var(--gruen)}.fehler{background:var(--rot)}
-.leer{padding:24px;border:3px dashed var(--tinte);text-align:center;font-weight:700}
-.tab{display:none}.tab.an{display:block}
-ul.liste{list-style:none;margin:0;padding:0}ul.liste li{border:var(--rand);margin:6px 0;padding:6px 10px;background:var(--papier);cursor:pointer;font-weight:600}
-ul.liste li:hover{background:var(--gelb)}
-.hinweis{font-size:14px;margin:6px 0 0}
+body{
+  margin:0;
+  background:var(--papier);
+  color:var(--tinte);
+  font:16px/1.45 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+header{
+  background:var(--gelb);
+  border-bottom:var(--rand);
+  padding:16px 24px;
+}
+.kopf-oben{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:16px;
+}
+header h1{
+  margin:0;
+  font-size:24px;
+  line-height:1.2;
+  background:var(--tinte);
+  color:var(--gelb);
+  padding:8px 16px;
+  border:var(--rand);
+}
+.proj{font-weight:700;font-size:16px}
+.quellen-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-left:auto;
+}
+.quelle-leiste{
+  display:none;
+  flex-wrap:wrap;
+  gap:16px;
+  align-items:end;
+  margin-top:16px;
+  padding-top:16px;
+  border-top:var(--rand);
+}
+.quelle-leiste.an{display:flex}
+.feld{display:flex;flex-direction:column;gap:4px;min-width:144px;flex:1 1 192px}
+.feld.schmal{flex:0 1 160px;min-width:144px}
+.feld.knopf{flex:0 0 auto;min-width:auto}
+label{font-weight:700;font-size:14px;display:block}
+button,input,select{
+  font:16px/1.3 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--tinte);
+  border:var(--rand);
+  border-radius:0;
+  height:44px;
+}
+input,select{
+  background:var(--weiss);
+  padding:8px 12px;
+  width:100%;
+}
+button{
+  cursor:pointer;
+  background:var(--weiss);
+  box-shadow:var(--schatten);
+  padding:0 16px;
+  font-weight:700;
+  white-space:nowrap;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  transition:transform .08s,box-shadow .08s;
+}
+button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--tinte)}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--tinte)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{
+  outline:4px solid var(--tinte);
+  outline-offset:2px;
+}
+button.primaer{background:var(--rosa)}
+button[aria-selected=true]{background:var(--tinte);color:var(--gelb)}
+.werkbank{
+  display:grid;
+  grid-template-columns:minmax(270px,330px) 1fr minmax(280px,360px);
+  gap:24px;
+  padding:24px;
+  max-width:1600px;
+  margin:0 auto;
+  align-items:start;
+}
+@media(max-width:1120px){
+  .werkbank{grid-template-columns:1fr;padding:16px;gap:16px}
+  .quellen-tabs{margin-left:0}
+}
+.karte{
+  background:var(--weiss);
+  border:var(--rand);
+  box-shadow:var(--schatten);
+  padding:16px;
+  margin-bottom:24px;
+}
+.karte:last-child{margin-bottom:0}
+.karte-kopf{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:16px;
+}
+.karte h2{
+  margin:0;
+  font-size:18px;
+  background:var(--blau);
+  border:var(--rand);
+  padding:4px 12px;
+}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.panel{display:none}.panel.an{display:block}
+.aktionen{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.aktionen>button{flex:1 1 130px}
+.bildkasten{
+  position:relative;
+  display:inline-block;
+  max-width:100%;
+  border:var(--rand);
+  box-shadow:var(--schatten);
+  background:var(--papier);
+  line-height:0;
+}
+.bildkasten img{
+  max-width:100%;
+  max-height:72vh;
+  display:block;
+  cursor:crosshair;
+}
+.marke{
+  position:absolute;
+  width:24px;
+  height:24px;
+  margin:-12px 0 0 -12px;
+  border:var(--rand);
+  background:var(--rosa);
+  border-radius:50%;
+  box-shadow:2px 2px 0 var(--tinte);
+  pointer-events:none;
+}
+.leer{
+  padding:32px 16px;
+  border:3px dashed var(--tinte);
+  background:var(--papier);
+  text-align:center;
+  font-weight:700;
+  font-size:16px;
+}
+pre{
+  background:var(--tinte);
+  color:var(--weiss);
+  border:var(--rand);
+  padding:16px;
+  overflow:auto;
+  max-height:420px;
+  white-space:pre-wrap;
+  word-break:break-word;
+  font:14px/1.45 ui-monospace,Consolas,monospace;
+  margin:0;
+}
+.stand{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  border:var(--rand);
+  padding:4px 12px;
+  font-weight:700;
+  font-size:14px;
+  background:var(--weiss);
+}
+.stand.ok{background:var(--gruen)}
+.stand.fehler{background:var(--rosa)}
+ul.liste{list-style:none;margin:0;padding:0}
+ul.liste li{
+  border:var(--rand);
+  margin:0 0 8px 0;
+  padding:8px 12px;
+  background:var(--papier);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.eintrag-kopf{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  font-weight:700;
+  font-size:14px;
+}
+.eintrag-aktionen{display:flex;flex-wrap:wrap;gap:8px}
+.eintrag-aktionen button{height:44px;padding:0 16px;font-size:16px}
+.hinweis{font-size:14px;margin:8px 0 0}
+.meta{font-size:14px;display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.guete-box{margin-top:16px;padding-top:16px;border-top:var(--rand);font-size:14px;display:flex;flex-direction:column;gap:6px}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1>LeifUI</h1><span class="proj" id="proj">…</span>
-  <nav role="tablist" aria-label="Bereiche">
-    <button role="tab" aria-selected="true" data-tab="geraet">Gerät</button>
-    <button role="tab" aria-selected="false" data-tab="erkunden">Erkunden</button>
-    <button role="tab" aria-selected="false" data-tab="varianten">Varianten</button>
-    <button role="tab" aria-selected="false" data-tab="berichte">Berichte</button>
-    <button role="tab" aria-selected="false" data-tab="system">System</button>
-  </nav>
+  <div class="kopf-oben">
+    <h1>LeifUI</h1>
+    <span class="proj" id="proj">Projekt …</span>
+    <span class="stand" id="status" role="status">bereit</span>
+    <div class="quellen-tabs" role="tablist" aria-label="Testquelle">
+      <button role="tab" aria-selected="true" data-quelle="web">Web</button>
+      <button role="tab" aria-selected="false" data-quelle="android">Android / Emulator</button>
+      <button role="tab" aria-selected="false" data-quelle="windows">Windows</button>
+    </div>
+  </div>
+
+  <div class="quelle-leiste an" id="quelle-web">
+    <div class="feld"><label for="url">Web-Adresse</label><input id="url" placeholder="https://example.org" autocomplete="off"></div>
+    <div class="feld schmal"><label for="webgeraet">Ansicht</label><select id="webgeraet"><option value="handy">Handy (390 px)</option><option value="tablet">Tablet (768 px)</option><option value="desktop">Desktop (1280 px)</option></select></div>
+    <div class="feld schmal"><label for="auth">Auth-Datei (optional)</label><input id="auth" placeholder=".leifui/auth.json" autocomplete="off"></div>
+    <div class="feld knopf"><button id="anmelden">Anmelden</button></div>
+    <div class="feld knopf"><button id="liveWeb" class="primaer">Bild holen</button></div>
+    <div class="feld knopf"><button id="autoWeb">Auto-Bild: aus</button></div>
+  </div>
+
+  <div class="quelle-leiste" id="quelle-android">
+    <div class="feld"><label for="geraete">Android-Gerät</label><select id="geraete"></select></div>
+    <div class="feld knopf"><button id="neu">Neu laden</button></div>
+    <div class="feld"><label for="avd">Emulator</label><select id="avd"></select></div>
+    <div class="feld knopf"><button id="emu">Emulator starten</button></div>
+    <div class="feld"><label for="paket">App-Paket</label><input id="paket" placeholder="com.beispiel.app" autocomplete="off"></div>
+    <div class="feld knopf"><button id="liveAndroid" class="primaer">Bild holen</button></div>
+    <div class="feld knopf"><button id="autoAndroid">Auto-Bild: aus</button></div>
+  </div>
+
+  <div class="quelle-leiste" id="quelle-windows">
+    <div class="feld knopf"><button id="winliste">Fenster suchen</button></div>
+    <div class="feld"><label for="wintitel">Windows-Fenstertitel</label><input id="wintitel" placeholder="z. B. Editor oder Leifplanner" autocomplete="off"></div>
+    <div class="feld knopf"><button id="winpruef" class="primaer">Windows prüfen</button></div>
+  </div>
 </header>
-<main>
-  <section aria-label="Steuerung">
-    <div class="karte tab an" id="tab-geraet">
-      <h2>Gerät</h2>
-      <label for="geraete">Angeschlossen</label>
-      <div class="zeile"><select id="geraete"></select><button id="neu">Neu laden</button></div>
-      <label for="avd">Emulator starten</label>
-      <div class="zeile"><select id="avd"></select><button id="emu" class="gut">Start</button></div>
-      <label for="paket">App (Paketname, hybride App)</label>
-      <input id="paket" placeholder="com.beispiel.app" autocomplete="off">
-      <label for="url">… oder Adresse im Browser</label>
-      <input id="url" placeholder="https://…" autocomplete="off">
-      <div class="zeile"><button id="live" class="primaer">Bild holen</button><button id="auto">Auto-Bild: aus</button></div>
-      <p class="hinweis">Klick ins Bild wählt eine Stelle. Daneben erscheint das Element.</p>
-    </div>
-    <div class="karte tab" id="tab-erkunden">
-      <h2>Erkunden</h2>
-      <p>Klickt die App durch (nichts löschen, nichts senden) und meldet Unstimmigkeiten.</p>
-      <label for="anbieter">KI-Anbieter für Gesamtbericht &amp; Juror</label>
-      <select id="anbieter"><option value="claude">Claude Code (claude)</option><option value="codex">Codex CLI (codex)</option><option value="gemini">Gemini CLI (gemini)</option></select>
-      <div class="zeile"><button id="erk" class="primaer">Erkunden starten</button><button id="pruef">Testpersonen-Prüfung</button><button id="bericht" class="gut">Gesamtbericht</button></div>
-    </div>
-    <div class="karte tab" id="tab-varianten">
-      <h2>Varianten</h2>
-      <label for="vordner">Ordner mit Bildern (PNG)</label>
-      <input id="vordner" placeholder=".leifui/berichte/…">
-      <label for="vurls">… oder Adressen (Komma)</label>
-      <input id="vurls" placeholder="https://a, https://b, …">
-      <label for="vzielprofil">Designziel-Profil</label>
-      <select id="vzielprofil"><option value="">(Standard)</option></select>
-      <label for="vziel">Designziel (Freitext)</label>
-      <input id="vziel" placeholder="klar, ruhig, einhändig bedienbar">
-      <div class="zeile"><button id="rennen" class="primaer">Rennen starten</button></div>
-      <p class="hinweis">LeifUI ordnet ein (Bradley-Terry). Du wählst.</p>
-    </div>
-    <div class="karte tab" id="tab-berichte"><h2>Berichte</h2><ul class="liste" id="berichte"></ul><h2 style="margin-top:14px">Aufträge an die KI</h2><ul class="liste" id="auftraegeListe"></ul></div>
-    <div class="karte tab" id="tab-system">
-      <h2>System &amp; Güte</h2>
-      <div class="zeile"><button id="doc" class="primaer">Doctor</button><button id="synthese">Sensibilitätstest (8 Eingriffe)</button><button id="trainieren" class="gut">Lernschicht trainieren</button></div>
-      <p class="hinweis">Prüft Installation, Browser, CLIs (Claude/Codex/Gemini), UIClip, Android sowie Regel-Recall.</p>
-      <div id="gueteinfo" class="hinweis">Lade Güte-Nachweis …</div>
-    </div>
-    <div class="karte" id="stellekarte" hidden>
-      <h2>Stelle</h2>
-      <div id="stelleinfo"></div>
-      <label for="wunsch">Was soll dort anders werden?</label>
-      <textarea id="wunsch" rows="3" placeholder="z. B. Knopf größer, Farbe ruhiger"></textarea>
-      <div class="zeile"><button id="senden" class="primaer">Auftrag für Claude erstellen</button></div>
-      <pre id="auftrag" hidden></pre>
+
+<main class="werkbank">
+  <section aria-label="Tester und Werkzeuge">
+    <div class="karte">
+      <div class="tabs" role="tablist" aria-label="Werkzeug-Bereiche">
+        <button role="tab" aria-selected="true" data-links="tester">Tester</button>
+        <button role="tab" aria-selected="false" data-links="varianten">Varianten</button>
+        <button role="tab" aria-selected="false" data-links="system">System</button>
+      </div>
+
+      <div class="panel an" id="links-tester">
+        <div class="karte-kopf"><h2>Live-Tester</h2></div>
+        <div class="feld"><label for="persona">Persona</label><select id="persona"><option value="sara-30">Sara (30 Jahre)</option><option value="jonas-18">Jonas (18 Jahre)</option><option value="alle">Alle Personas</option></select></div>
+        <div class="feld" style="margin-top:12px"><label for="aufgabe">Aufgaben (mit Semikolon)</label><input id="aufgabe" placeholder="suche;kontakt" autocomplete="off"></div>
+        <div class="feld" style="margin-top:12px"><label for="anbieter">KI-Anbieter (Juror &amp; Bericht)</label><select id="anbieter"><option value="claude">Claude Code</option><option value="codex">Codex CLI</option><option value="gemini">Gemini CLI</option></select></div>
+        <div class="feld" style="margin-top:12px"><label for="vzielprofil">Designziel-Profil</label><select id="vzielprofil"><option value="">(Standard)</option></select></div>
+        <div class="aktionen">
+          <button id="pruef">Prüfen</button>
+          <button id="erk">Erkunden</button>
+          <button id="bericht">Bericht</button>
+        </div>
+        <p class="hinweis">Prüft objektiv (●), Verhalten (◐) und KI (○) ohne Gesamtnote.</p>
+      </div>
+
+      <div class="panel" id="links-varianten">
+        <div class="karte-kopf"><h2>Varianten &amp; Urteil</h2></div>
+        <div class="feld"><label for="vordner">Ordner mit Bildern (PNG)</label><input id="vordner" placeholder=".leifui/berichte/entwuerfe"></div>
+        <div class="feld" style="margin-top:12px"><label for="vurls">… oder Adressen (Komma)</label><input id="vurls" placeholder="https://a, https://b"></div>
+        <div class="feld" style="margin-top:12px"><label for="vziel">Designziel (Freitext)</label><input id="vziel" placeholder="klar, ruhig, einhändig bedienbar"></div>
+        <div class="aktionen"><button id="rennen">Varianten-Rennen starten</button></div>
+        <div class="guete-box">
+          <strong>Eigenes Paarurteil (Goldset E)</strong>
+          <div class="feld"><label for="usieger">Sieger (Variante / Seite)</label><input id="usieger" placeholder="variante-a"></div>
+          <div class="feld"><label for="uverlierer">Verlierer</label><input id="uverlierer" placeholder="variante-b"></div>
+          <div class="aktionen"><button id="usenden">Paarurteil speichern</button></div>
+        </div>
+      </div>
+
+      <div class="panel" id="links-system">
+        <div class="karte-kopf"><h2>System &amp; Güte</h2></div>
+        <div class="aktionen">
+          <button id="doc">Doctor</button>
+          <button id="synthese">Sensibilitätstest</button>
+          <button id="trainieren">Lernschicht trainieren</button>
+        </div>
+        <div class="guete-box" id="gueteinfo">Lade Güte-Nachweis …</div>
+      </div>
     </div>
   </section>
-  <section aria-label="Anzeige">
-    <div class="karte"><h2>Live-Bild</h2><div id="bildplatz"><div class="leer">Noch kein Bild. Gerät wählen und „Bild holen“.</div></div></div>
-    <div class="karte"><h2>Ausgabe</h2><span class="stand" id="status" role="status">bereit</span><pre id="log">–</pre></div>
+
+  <section aria-label="Live-Bühne und Ausgabe">
+    <div class="karte">
+      <div class="karte-kopf">
+        <h2>Bühne</h2>
+        <div class="tabs" style="margin:0" role="tablist" aria-label="Bühnen-Ansicht">
+          <button role="tab" aria-selected="true" data-mitte="bild">Live-Bild</button>
+          <button role="tab" aria-selected="false" data-mitte="ausgabe">Ausgabe</button>
+          <button role="tab" aria-selected="false" data-mitte="berichte">Berichte &amp; Replay</button>
+        </div>
+      </div>
+
+      <div class="panel an" id="mitte-bild">
+        <div id="bildplatz"><div class="leer">Wähle oben ein Ziel. Klicke dann auf „Bild holen“.</div></div>
+        <p class="hinweis" id="bildhinweis">Klick ins Bild zeigt die Stelle rechts. Dort gibst du deinen Wunsch ein.</p>
+      </div>
+
+      <div class="panel" id="mitte-ausgabe">
+        <div class="aktionen" style="margin:0 0 12px 0"><button id="logLeeren">Ausgabe leeren</button></div>
+        <pre id="log">–</pre>
+      </div>
+
+      <div class="panel" id="mitte-berichte">
+        <ul class="liste" id="berichte"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Stelle und KI-Aufträge">
+    <div class="karte">
+      <div class="karte-kopf"><h2>Stelle &amp; Feedback</h2></div>
+      <div class="meta" id="stelleinfo"><div>Noch keine Stelle gewählt. Klick ins Bild zeigt Daten und Stil.</div></div>
+      <div class="feld"><label for="wunsch">Was ändern?</label><input id="wunsch" placeholder="z. B. Mehr Platz, Text kurz, starker Kontrast" autocomplete="off"></div>
+      <div class="aktionen">
+        <button id="senden">Speichern</button>
+        <button id="auftragKopieren">Kopieren</button>
+      </div>
+      <pre id="auftrag" style="margin-top:12px" hidden></pre>
+    </div>
+
+    <div class="karte">
+      <div class="karte-kopf">
+        <h2>KI-Postfach</h2>
+        <button id="auftraegeNeu" style="min-height:44px">Aktualisieren</button>
+      </div>
+      <ul class="liste" id="auftraegeListe"></ul>
+    </div>
   </section>
 </main>
+
 <script>
 "use strict";
 const T = document.querySelector('meta[name=leifui-token]').content;
 const $ = (id) => document.getElementById(id);
-const api = (p, o = {}) => fetch(p + (p.includes("?") ? "&" : "?") + "t=" + T, { ...o, headers: { "x-leifui-token": T, "content-type": "application/json" } }).then(async (r) => { const j = r.headers.get("content-type")?.includes("json") ? await r.json() : r; if (!r.ok) throw new Error(j.fehler || r.statusText); return j; });
-let stelle = null, bildInfo = null, autoUhr = null;
+const api = (p, o = {}) => fetch(p + (p.includes("?") ? "&" : "?") + "t=" + T, {
+  ...o,
+  headers: { "x-leifui-token": T, "content-type": "application/json", ...(o.headers || {}) },
+}).then(async (r) => {
+  const j = r.headers.get("content-type")?.includes("json") ? await r.json() : r;
+  if (!r.ok) throw new Error(j.fehler || r.statusText);
+  return j;
+});
 
-document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b));
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("an", t.id === "tab-" + b.dataset.tab));
-  if (b.dataset.tab === "berichte") berichte();
-  if (b.dataset.tab === "system") gueteLaden();
+let aktiveQuelle = "web";
+let stelle = null;
+let bildInfo = null;
+let autoUhr = null;
+let letzterAuftragText = "";
+
+const status = (text, cls = "") => {
+  const s = $("status");
+  s.textContent = text;
+  s.className = "stand" + (cls ? " " + cls : "");
+};
+
+function mitteWechseln(name) {
+  document.querySelectorAll("[data-mitte]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mitte === name)));
+  document.querySelectorAll("[id^='mitte-']").forEach((p) => p.classList.toggle("an", p.id === "mitte-" + name));
+  if (name === "berichte") berichteLaden();
+}
+
+document.querySelectorAll("[data-quelle]").forEach((b) => b.addEventListener("click", () => {
+  aktiveQuelle = b.dataset.quelle;
+  document.querySelectorAll("[data-quelle]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  document.querySelectorAll(".quelle-leiste").forEach((l) => l.classList.toggle("an", l.id === "quelle-" + aktiveQuelle));
+  autoAus();
 }));
-const status = (t, k = "") => { $("status").textContent = t; $("status").className = "stand " + k; };
-const ziel = () => ($("paket").value.trim() && !$("url").value.trim() ? { paket: $("paket").value.trim(), seriell: $("geraete").value || undefined } : { url: $("url").value.trim() });
 
-async function geraete() {
+document.querySelectorAll("[data-links]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-links]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  document.querySelectorAll("[id^='links-']").forEach((p) => p.classList.toggle("an", p.id === "links-" + b.dataset.links));
+}));
+
+document.querySelectorAll("[data-mitte]").forEach((b) => b.addEventListener("click", () => mitteWechseln(b.dataset.mitte)));
+
+function zielParams() {
+  if (aktiveQuelle === "android") {
+    return {
+      paket: $("paket").value.trim(),
+      seriell: $("geraete").value || undefined,
+    };
+  }
+  const u = $("url").value.trim();
+  const a = $("auth").value.trim();
+  return {
+    ...(u ? { url: u } : { sitzung: true }),
+    geraet: $("webgeraet").value,
+    ...(a ? { auth: a } : {}),
+  };
+}
+
+async function geraeteLaden() {
   const g = await api("/api/geraete");
   $("proj").textContent = g.projekt;
-  $("geraete").replaceChildren(...g.geraete.filter((d) => d.zustand === "device").map((d) => Object.assign(document.createElement("option"), { value: d.serie, textContent: `${d.art === "emulator" ? "Emulator" : "Handy"} · ${d.serie}` })));
-  $("avd").replaceChildren(...g.avds.map((a) => Object.assign(document.createElement("option"), { value: a, textContent: a })));
-  if (!g.adb) status("adb nicht gefunden (System → Doctor)", "fehler");
+  $("geraete").replaceChildren(...(g.geraete.length
+    ? g.geraete.map((d) => Object.assign(document.createElement("option"), { value: d.id, textContent: `${d.id} (${d.stand})` }))
+    : [Object.assign(document.createElement("option"), { value: "", textContent: g.adb ? "Kein Gerät" : "ADB fehlt" })]));
+  $("avd").replaceChildren(...(g.avds.length
+    ? g.avds.map((a) => Object.assign(document.createElement("option"), { value: a, textContent: a }))
+    : [Object.assign(document.createElement("option"), { value: "", textContent: "Kein Emulator" })]));
 }
-$("neu").onclick = () => geraete().catch((e) => status(e.message, "fehler"));
-$("emu").onclick = async () => { try { await api("/api/emulator", { method: "POST", body: JSON.stringify({ avd: $("avd").value }) }); status("Emulator startet … in ca. 1 Minute „Neu laden“", ""); } catch (e) { status(e.message, "fehler"); } };
+
+async function bildZeigen(pfad) {
+  status("hole Bild …", "");
+  const r = await fetch(pfad + (pfad.includes("?") ? "&" : "?") + "t=" + T, { headers: { "x-leifui-token": T } });
+  if (!r.ok) {
+    let fehler = r.statusText;
+    try { fehler = (await r.json()).fehler || fehler; } catch {}
+    throw new Error(fehler);
+  }
+  const blob = await r.blob();
+  const img = new Image();
+  img.alt = "Live-Ansicht der getesteten Oberfläche";
+  img.src = URL.createObjectURL(blob);
+  const kasten = document.createElement("div");
+  kasten.className = "bildkasten";
+  kasten.append(img);
+  $("bildplatz").replaceChildren(kasten);
+  bildInfo = { img, kasten, blob };
+  img.onclick = (e) => {
+    const rec = img.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rec.left) / rec.width) * 1000) / 10;
+    const y = Math.round(((e.clientY - rec.top) / rec.height) * 1000) / 10;
+    stelleWaehlen(x, y, e.clientX - rec.left, e.clientY - rec.top);
+  };
+  mitteWechseln("bild");
+  status("Bild aktuell", "ok");
+}
 
 async function bildHolen() {
-  const platz = $("bildplatz");
-  if (!$("url").value.trim() && $("geraete").value) {
-    const r = await fetch("/api/live?serie=" + encodeURIComponent($("geraete").value) + "&t=" + T + "&_=" + Date.now(), { headers: { "x-leifui-token": T } });
-    if (!r.ok) throw new Error((await r.json()).fehler || "Kein Bild");
-    const blob = await r.blob(), url = URL.createObjectURL(blob);
-    const img = new Image(); img.alt = "Live-Bild des Geräts"; img.src = url; await img.decode();
-    const kasten = document.createElement("div"); kasten.className = "bildkasten"; kasten.append(img); platz.replaceChildren(kasten);
-    bildInfo = { img, kasten, blob };
-    img.addEventListener("click", (e) => { const r2 = img.getBoundingClientRect(); stelleWaehlen((e.clientX - r2.left) / r2.width * 100, (e.clientY - r2.top) / r2.height * 100, e.clientX - r2.left, e.clientY - r2.top); });
-  } else { platz.replaceChildren(Object.assign(document.createElement("div"), { className: "leer", textContent: "Für Adressen: Stelle über x/y im Auftrag wählen oder Gerät/Emulator nutzen." })); }
+  try {
+    if (aktiveQuelle === "android") {
+      const s = $("geraete").value;
+      if (!s) throw new Error("Kein Android-Gerät gewählt.");
+      await bildZeigen("/api/live?serie=" + encodeURIComponent(s));
+    } else {
+      const u = $("url").value.trim();
+      if (!u) throw new Error("Bitte Web-Adresse eingeben.");
+      const q = new URLSearchParams({ url: u, geraet: $("webgeraet").value });
+      const a = $("auth").value.trim();
+      if (a) q.set("auth", a);
+      await bildZeigen("/api/web-bild?" + q.toString());
+    }
+  } catch (e) {
+    status(e.message, "fehler");
+  }
 }
-$("live").onclick = () => bildHolen().then(() => status("Bild da", "ok")).catch((e) => status(e.message, "fehler"));
-$("auto").onclick = () => { if (autoUhr) { clearInterval(autoUhr); autoUhr = null; $("auto").textContent = "Auto-Bild: aus"; } else { autoUhr = setInterval(() => bildHolen().catch(() => {}), 2500); $("auto").textContent = "Auto-Bild: an"; } };
+
+function autoAus() {
+  if (autoUhr) { clearInterval(autoUhr); autoUhr = null; }
+  $("autoWeb").textContent = "Auto-Bild: aus";
+  $("autoAndroid").textContent = "Auto-Bild: aus";
+}
+
+function autoToggle(knopf) {
+  if (autoUhr) { autoAus(); return; }
+  knopf.textContent = "Auto-Bild: an";
+  bildHolen();
+  autoUhr = setInterval(bildHolen, 3000);
+}
+
+async function warten(id, zeigeLog = true) {
+  status("läuft …", "");
+  if (zeigeLog) mitteWechseln("ausgabe");
+  for (;;) {
+    const j = await api("/api/job?id=" + id);
+    if (zeigeLog) $("log").textContent = j.log || "…";
+    if (j.status !== "läuft") {
+      status(j.status, j.status === "fertig" ? "ok" : "fehler");
+      if (j.status === "fehler") throw new Error("Auftrag fehlgeschlagen: " + (j.log || "").slice(-250));
+      return j;
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
+const job = (name, params, zeigeLog = true) => api("/api/job", { method: "POST", body: JSON.stringify({ name, params }) })
+  .then((r) => warten(r.id, zeigeLog))
+  .catch((e) => { status(e.message, "fehler"); return null; });
 
 async function stelleWaehlen(x, y, px, py) {
   document.querySelectorAll(".marke").forEach((m) => m.remove());
-  const m = document.createElement("div"); m.className = "marke"; m.style.left = px + "px"; m.style.top = py + "px"; bildInfo.kasten.append(m);
-  $("stellekarte").hidden = false; $("stelleinfo").textContent = "Lese Element …";
+  const m = document.createElement("div");
+  m.className = "marke";
+  m.style.left = px + "px";
+  m.style.top = py + "px";
+  bildInfo.kasten.append(m);
+  $("stelleinfo").textContent = `Lese Element bei (${x} %, ${y} %) …`;
   try {
-    const id = (await api("/api/job", { method: "POST", body: JSON.stringify({ name: "stelle", params: { ...ziel(), x, y } }) })).id;
-    const j = await warten(id, false);
-    stelle = JSON.parse(j.log.slice(j.log.indexOf("{")));
-    const el = $("stelleinfo"); el.replaceChildren();
-    for (const [k, v] of [["Element", stelle.selektor], ["Text", stelle.text || "–"], ["Fläche", `${stelle.flaeche.b}×${stelle.flaeche.h} px`], ["Schrift", stelle.stil.schrift], ["Farbe", stelle.stil.farbe], ["Grund", stelle.stil.grund]]) { const p = document.createElement("div"); const b = document.createElement("b"); b.textContent = k + ": "; p.append(b, document.createTextNode(v)); el.append(p); }
-  } catch (e) { stelle = null; $("stelleinfo").textContent = "Stelle nicht lesbar: " + e.message; }
-}
-$("senden").onclick = async () => {
-  try {
-    const bild = bildInfo ? await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bildInfo.blob); }) : null;
-    const r = await api("/api/feedback", { method: "POST", body: JSON.stringify({ stelle, text: $("wunsch").value, bild, quelle: $("paket").value || $("url").value }) });
-    $("auftrag").hidden = false; $("auftrag").textContent = r.text + "\n\n→ gespeichert: " + r.datei + "\nIn Claude: „Setze " + r.datei + " um.“"; status("Auftrag gespeichert", "ok");
-  } catch (e) { status(e.message, "fehler"); }
-};
-
-async function warten(id, zeigen = true) {
-  status("läuft …", "");
-  for (;;) {
-    const j = await api("/api/job?id=" + id);
-    if (zeigen) $("log").textContent = j.log || "…";
-    if (j.status !== "läuft") { status(j.status, j.status === "fertig" ? "ok" : "fehler"); if (j.status === "fehler") throw new Error("Auftrag fehlgeschlagen: " + j.log.slice(-200)); return j; }
-    await new Promise((r) => setTimeout(r, 1200));
+    const r = await api("/api/job", { method: "POST", body: JSON.stringify({ name: "stelle", params: { ...zielParams(), x, y } }) });
+    const j = await warten(r.id, false);
+    const idx = j.log.indexOf("{");
+    if (idx < 0) throw new Error("Keine Elementdaten zurückgegeben.");
+    stelle = JSON.parse(j.log.slice(idx));
+    const el = $("stelleinfo");
+    el.replaceChildren();
+    for (const [k, v] of [
+      ["Element", stelle.selektor],
+      ["Text", stelle.text || "–"],
+      ["Fläche", `${stelle.flaeche?.b}×${stelle.flaeche?.h} px`],
+      ["Schrift", stelle.stil?.schrift || "–"],
+      ["Farbe / Grund", `${stelle.stil?.farbe || "–"} auf ${stelle.stil?.grund || "–"}`],
+    ]) {
+      const div = document.createElement("div");
+      const b = document.createElement("b");
+      b.textContent = k + ": ";
+      div.append(b, document.createTextNode(v));
+      el.append(div);
+    }
+  } catch (e) {
+    stelle = null;
+    $("stelleinfo").textContent = "Stelle nicht lesbar: " + e.message;
   }
 }
-const job = (name, params) => api("/api/job", { method: "POST", body: JSON.stringify({ name, params }) }).then((r) => warten(r.id)).catch((e) => status(e.message, "fehler"));
-$("erk").onclick = () => job("erkunden", ziel());
-$("pruef").onclick = () => job("pruefen", ziel());
-$("bericht").onclick = () => job("bericht", { ...ziel(), erkunden: true, anbieter: $("anbieter").value, zielprofil: $("vzielprofil").value || undefined });
-$("doc").onclick = () => job("doctor", {});
-$("synthese").onclick = () => job("synthese", $("url").value.trim() ? { url: $("url").value.trim() } : {});
-$("trainieren").onclick = () => job("trainieren", {}).then(() => gueteLaden());
-$("rennen").onclick = () => job("varianten", { ordner: $("vordner").value.trim() || undefined, urls: $("vurls").value.trim() || undefined, ziel: $("vziel").value.trim() || undefined, zielprofil: $("vzielprofil").value || undefined, anbieter: $("anbieter").value });
+
 async function zieleLaden() {
   try {
     const z = await api("/api/ziele");
@@ -194,13 +552,20 @@ async function zieleLaden() {
     );
   } catch {}
 }
+
 async function gueteLaden() {
   const el = $("gueteinfo");
   try {
     const g = await api("/api/guete");
     el.replaceChildren();
     const b = g.jurorBaseline?.kennzahlen;
-    const add = (titel, wert) => { const p = document.createElement("div"); const st = document.createElement("b"); st.textContent = titel + ": "; p.append(st, document.createTextNode(wert)); el.append(p); };
+    const add = (titel, wert) => {
+      const d = document.createElement("div");
+      const st = document.createElement("b");
+      st.textContent = titel + ": ";
+      d.append(st, document.createTextNode(wert));
+      el.append(d);
+    };
     if (b) add("Juror-Baseline", `${b.treffer}/${b.entschieden} = ${Math.round(b.quote * 100)} % (95 %: ${Math.round(b.untere * 100)}–${Math.round(b.obere * 100)} %, Einzelbewerter-Goldset ${g.jurorBaseline.goldset} Paare)`);
     else add("Juror-Baseline", "keine Baseline");
     const lowo = g.lernschicht?.lowo;
@@ -210,28 +575,153 @@ async function gueteLaden() {
       if (lowo) add("Lernschicht (LOWO, website-disjunkt)", `${lowo.treffer}/${lowo.entschieden} = ${Math.round(lowo.quote * 100)} % (95 %: ${Math.round(lowo.untere * 100)}–${Math.round(lowo.obere * 100)} %)${top ? ` · Top: ${top}` : ""}`);
       if (l) add("Lernschicht (Paar-LOO, überlappend)", `${l.treffer}/${l.entschieden} = ${Math.round(l.quote * 100)} %`);
     } else add("Lernschicht", "noch nicht trainiert");
-  } catch (e) { el.textContent = "Güte nicht lesbar: " + e.message; }
+  } catch (e) {
+    el.textContent = "Güte nicht lesbar: " + e.message;
+  }
 }
-async function berichte() {
-  const l = await api("/api/berichte"), ul = $("berichte"); ul.replaceChildren();
-  if (!l.length) ul.append(Object.assign(document.createElement("li"), { textContent: "Noch keine Berichte." }));
-  for (const b of l) { const li = document.createElement("li"); li.textContent = b.pfad; li.tabIndex = 0; const auf = async () => { $("log").textContent = await (await fetch("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, { headers: { "x-leifui-token": T } })).text(); }; li.onclick = auf; li.onkeydown = (e) => { if (e.key === "Enter") auf(); }; ul.append(li); }
-  try {
-    const a = await api("/api/auftraege"), al = $("auftraegeListe"); al.replaceChildren();
-    if (!a.length) al.append(Object.assign(document.createElement("li"), { textContent: "Noch keine Klick-Aufträge." }));
-    for (const x of a) {
-      const li = document.createElement("li");
-      li.textContent = `[${x.status}] ${x.wunsch}${x.notiz ? ` (${x.notiz})` : ""}`;
-      li.tabIndex = 0;
-      const auf = async () => { $("log").textContent = await (await fetch("/api/datei?pfad=" + encodeURIComponent(".leifui/auftraege/" + x.id + ".md") + "&t=" + T, { headers: { "x-leifui-token": T } })).text(); };
-      li.onclick = auf; li.onkeydown = (e) => { if (e.key === "Enter") auf(); };
-      al.append(li);
+
+async function berichteLaden() {
+  const l = await api("/api/berichte");
+  const ul = $("berichte");
+  ul.replaceChildren();
+  if (!l.length) {
+    const li = document.createElement("li");
+    li.textContent = "Noch keine Berichte oder Replays vorhanden.";
+    ul.append(li);
+    return;
+  }
+  for (const b of l) {
+    const li = document.createElement("li");
+    const kopf = document.createElement("div");
+    kopf.className = "eintrag-kopf";
+    const span = document.createElement("span");
+    span.textContent = b.pfad;
+    const akt = document.createElement("div");
+    akt.className = "eintrag-aktionen";
+    const kn = document.createElement("button");
+    if (/\.html$/i.test(b.pfad)) {
+      kn.textContent = "Im Tab öffnen";
+      kn.onclick = () => window.open("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, "_blank", "noopener");
+    } else {
+      kn.textContent = "Anzeigen";
+      kn.onclick = async () => {
+        const txt = await (await fetch("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, { headers: { "x-leifui-token": T } })).text();
+        $("log").textContent = txt;
+        mitteWechseln("ausgabe");
+      };
     }
-  } catch {}
+    akt.append(kn);
+    kopf.append(span, akt);
+    li.append(kopf);
+    ul.append(li);
+  }
 }
-geraete().catch((e) => status(e.message, "fehler"));
+
+async function auftraegeLaden() {
+  const ul = $("auftraegeListe");
+  try {
+    const liste = await api("/api/auftraege");
+    ul.replaceChildren();
+    if (!liste.length) {
+      const li = document.createElement("li");
+      li.textContent = "Noch keine Klick-Aufträge.";
+      ul.append(li);
+      return;
+    }
+    for (const x of liste) {
+      const li = document.createElement("li");
+      const kopf = document.createElement("div");
+      kopf.className = "eintrag-kopf";
+      const titel = document.createElement("span");
+      titel.textContent = `[${x.status}] ${x.wunsch}${x.notiz ? ` (${x.notiz})` : ""}`;
+      kopf.append(titel);
+      const akt = document.createElement("div");
+      akt.className = "eintrag-aktionen";
+      const lesenBtn = document.createElement("button");
+      lesenBtn.textContent = "Öffnen";
+      lesenBtn.onclick = async () => {
+        const txt = await (await fetch("/api/datei?pfad=" + encodeURIComponent(".leifui/auftraege/" + x.id + ".md") + "&t=" + T, { headers: { "x-leifui-token": T } })).text();
+        $("log").textContent = txt;
+        letzterAuftragText = txt;
+        mitteWechseln("ausgabe");
+      };
+      const erlBtn = document.createElement("button");
+      erlBtn.textContent = x.status === "erledigt" ? "Offen setzen" : "Erledigt";
+      erlBtn.onclick = async () => {
+        await api("/api/auftraege", { method: "POST", body: JSON.stringify({ id: x.id, erledigt: x.status !== "erledigt" }) });
+        await auftraegeLaden();
+      };
+      akt.append(lesenBtn, erlBtn);
+      li.append(kopf, akt);
+      ul.append(li);
+    }
+  } catch (e) {
+    ul.textContent = "Aufträge nicht lesbar: " + e.message;
+  }
+}
+
+$("neu").onclick = () => geraeteLaden().catch((e) => status(e.message, "fehler"));
+$("emu").onclick = () => api("/api/emulator", { method: "POST", body: JSON.stringify({ avd: $("avd").value }) })
+  .then((r) => status("Emulator startet: " + r.gestartet, "ok"))
+  .catch((e) => status(e.message, "fehler"));
+$("liveWeb").onclick = bildHolen;
+$("liveAndroid").onclick = bildHolen;
+$("autoWeb").onclick = () => autoToggle($("autoWeb"));
+$("autoAndroid").onclick = () => autoToggle($("autoAndroid"));
+$("anmelden").onclick = () => job("anmelden", { url: $("url").value.trim(), auth: $("auth").value.trim() || ".leifui/auth.json" });
+
+$("winliste").onclick = async () => {
+  const j = await job("windows", { liste: true });
+  if (!j?.log) return;
+  try {
+    const fenster = JSON.parse(j.log.slice(j.log.indexOf("[")));
+    if (Array.isArray(fenster) && fenster.length && !$("wintitel").value.trim()) $("wintitel").value = fenster[0].titel || "";
+  } catch {}
+};
+$("winpruef").onclick = () => job("windows", { titel: $("wintitel").value.trim() });
+
+$("pruef").onclick = () => job("pruefen", { ...zielParams(), persona: $("persona").value, aufgabe: $("aufgabe").value.trim() || undefined });
+$("erk").onclick = () => job("erkunden", zielParams()).then(() => berichteLaden());
+$("bericht").onclick = () => job("bericht", { ...zielParams(), erkunden: true, anbieter: $("anbieter").value, zielprofil: $("vzielprofil").value || undefined }).then(() => berichteLaden());
+$("rennen").onclick = () => job("varianten", { ordner: $("vordner").value.trim() || undefined, urls: $("vurls").value.trim() || undefined, ziel: $("vziel").value.trim() || undefined, zielprofil: $("vzielprofil").value || undefined, anbieter: $("anbieter").value });
+$("usenden").onclick = async () => {
+  try {
+    const res = await api("/api/urteil", { method: "POST", body: JSON.stringify({ sieger: $("usieger").value.trim(), verlierer: $("uverlierer").value.trim(), ziel: $("vziel").value.trim() || undefined }) });
+    $("log").textContent = JSON.stringify(res, null, 2);
+    mitteWechseln("ausgabe");
+    status("Paarurteil gespeichert", "ok");
+  } catch (e) { status(e.message, "fehler"); }
+};
+$("doc").onclick = () => job("doctor", {});
+$("synthese").onclick = () => job("synthese", $("url").value.trim() ? { url: $("url").value.trim() } : {});
+$("trainieren").onclick = () => job("trainieren", {}).then(() => gueteLaden());
+$("logLeeren").onclick = () => { $("log").textContent = "–"; };
+$("auftraegeNeu").onclick = auftraegeLaden;
+
+$("senden").onclick = async () => {
+  try {
+    const bild = bildInfo ? await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bildInfo.blob); }) : null;
+    const quelle = aktiveQuelle === "android" ? ($("paket").value || $("geraete").value) : ($("url").value || "Sitzung");
+    const r = await api("/api/feedback", { method: "POST", body: JSON.stringify({ stelle, text: $("wunsch").value, bild, quelle }) });
+    letzterAuftragText = r.text;
+    $("auftrag").hidden = false;
+    $("auftrag").textContent = r.text + "\n\n→ " + r.datei;
+    status("Auftrag gespeichert", "ok");
+    await auftraegeLaden();
+  } catch (e) { status(e.message, "fehler"); }
+};
+
+$("auftragKopieren").onclick = async () => {
+  const txt = letzterAuftragText || ($("wunsch").value.trim() ? `Wunsch: ${$("wunsch").value.trim()}${stelle ? `\nSelektor: ${stelle.selektor}` : ""}` : "");
+  if (!txt) { status("Kein Prompt zum Kopieren", "fehler"); return; }
+  await navigator.clipboard?.writeText(txt).catch(() => {});
+  status("Prompt kopiert", "ok");
+};
+
+geraeteLaden().catch((e) => status(e.message, "fehler"));
 zieleLaden();
 gueteLaden();
+auftraegeLaden();
 </script>
 </body>
 </html>

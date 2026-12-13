@@ -55,3 +55,25 @@ test("UI: --auth Pfadprüfung lässt relative JSON zu und blockt Traversal", () 
   assert.throws(() => auftragBauen("erkunden", { url: "https://example.org", auth: "../geheim.json" }), /Auth/);
   assert.throws(() => auftragBauen("stelle", { url: "https://example.org", x: 10, y: 10, auth: "nicht-json.txt" }), /Auth/);
 });
+
+test("UI: Prüfen mit Gerät/Aufgabe/Auth, Stelle mit Gerät, Windows und Anmelden", () => {
+  const p = auftragBauen("pruefen", { url: "https://example.org", persona: "jonas-18", geraet: "desktop", aufgabe: "suche;kontakt", auth: ".leifui/auth.json" });
+  assert.equal(p.skript, "testpersonen-browser-pruefung.mjs");
+  assert.ok(p.argumente.includes("--geraet") && p.argumente.includes("desktop"));
+  assert.ok(p.argumente.includes("--aufgabe") && p.argumente.includes("suche;kontakt"));
+  assert.ok(p.argumente.includes("--auth") && p.argumente.includes(".leifui/auth.json"));
+  assert.throws(() => auftragBauen("pruefen", { url: "https://example.org", geraet: "uhr" }), /Ungültiges Gerät/);
+
+  const st = auftragBauen("stelle", { url: "https://example.org", x: 40, y: 60, geraet: "desktop" });
+  assert.ok(st.argumente.includes("--geraet") && st.argumente.includes("desktop"));
+
+  const wl = auftragBauen("windows", { liste: true });
+  assert.deepEqual(wl, { skript: "windows-pruefung.mjs", argumente: ["--liste", "--json"] });
+  const wt = auftragBauen("windows", { titel: "Editor" });
+  assert.deepEqual(wt, { skript: "windows-pruefung.mjs", argumente: ["--titel", "Editor", "--json"] });
+  assert.throws(() => auftragBauen("windows", {}), /Fenstertitel/);
+
+  const an = auftragBauen("anmelden", { url: "https://example.org/login", auth: ".leifui/auth.json" });
+  assert.deepEqual(an, { skript: "anmelden.mjs", argumente: ["--url", "https://example.org/login", "--auth", ".leifui/auth.json"] });
+  assert.throws(() => auftragBauen("anmelden", { url: "ftp://example.org" }), /http/);
+});

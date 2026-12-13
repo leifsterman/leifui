@@ -90,7 +90,7 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui update` | Checks GitHub Releases for a newer LeifUI version and prints the safe manual update command. |
 | `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
 | `leifui bericht --url <url>` | App report with **separated evidence layers (`●`/`◐`/`○`, no artificial overall grade)**, market position vs. reference apps, and deduplicated issues. |
-| `leifui ui --offen` | Local web UI (`127.0.0.1` + random access token) with AI provider switch (`claude`/`codex`/`gemini`), design-goal profiles, sensitivity check, training dashboard, Android live screen, and click-to-prompt feedback. |
+| `leifui ui --offen` | Unified **Neo-Brutalism 3-column Workbench** (`127.0.0.1` + random access token) combining live Web/Android/Windows screen capture (`GET /api/web-bild`, ADB emulator, UI Automation), click-to-element inspection, Live Tester / Explorer / Replay launcher, training dashboard (`LOWO`), and AI order inbox (`POST /api/auftraege`). |
 | `leifui android --paket <id>` | Audit native/hybrid Android apps via `adb` (`uiautomator` + `screencap` / WebView). |
 | `leifui windows --titel "<name>"` | Audit native Windows desktop programs via built-in UI Automation (Narrator names, target size, estimated contrast; `--liste` lists windows). |
 | `leifui vorbilder` | Learn common patterns from well-designed reference apps to quiet pure-taste false positives (never weakens objective a11y rules). |

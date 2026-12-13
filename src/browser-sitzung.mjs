@@ -2,6 +2,7 @@
 // Netzsperre (nur lokale Adressen), eigener Server aus dem Projektprofil (leifui.json → "sitzung") und Wartebedingung.
 // Das Profil gehört zum Projekt (wie ein npm-Skript): Befehle stehen nur dort, nie in Eingaben von Oberfläche oder MCP.
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { browserPfad, projektWurzel } from "./orte.mjs";
@@ -33,7 +34,12 @@ export async function browserSitzung(o, wurzel = projektWurzel()) {
   try {
     browser = await chromium.launch(browserPfad() ? { executablePath: browserPfad() } : { channel: "chrome" }).catch(() => chromium.launch());
     const mobil = o.geraet !== "desktop";
-    const context = await browser.newContext(mobil ? { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, locale: "de-DE", timezoneId: "Europe/Berlin" } : { viewport: { width: 1280, height: 800 }, locale: "de-DE" });
+    const authDatei = o.auth ? path.resolve(wurzel, o.auth) : null;
+    const ctxOpt = {
+      ...(mobil ? { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, locale: "de-DE", timezoneId: "Europe/Berlin" } : { viewport: { width: 1280, height: 800 }, locale: "de-DE" }),
+      ...(authDatei && existsSync(authDatei) ? { storageState: authDatei } : {}),
+    };
+    const context = await browser.newContext(ctxOpt);
     if (o.netzSperre) {
       await context.routeWebSocket("**", (s) => s.close());
       await context.route(/https?:\/\//, (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()));

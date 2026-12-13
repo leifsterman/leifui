@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // LeifUI Stelle wählen: aus einem Punkt im Bild (Prozent von Breite/Höhe) das Element machen, damit Claude genau dort ändern kann.
 //   leifui stelle --url <adresse> --x 50 --y 80 [--geraet handy] | --android <paket> [--seriell …]
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { browserPfad } from "./orte.mjs";
+import { browserPfad, projektWurzel } from "./orte.mjs";
 import { browserSitzung, sitzungsProfil } from "./browser-sitzung.mjs";
 
 /** Im Seitenkontext: Element am Punkt, Selektor, Text, Maße, Stil, Eltern. */
@@ -34,7 +35,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const { chromium } = await import("@playwright/test");
     const browser = await chromium.launch(browserPfad() ? { executablePath: browserPfad() } : { channel: "chrome" }).catch(() => chromium.launch());
     const gross = arg("geraet", "handy") === "desktop";
-    page = await (await browser.newContext(gross ? { viewport: { width: 1280, height: 800 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+    const auth = arg("auth", null);
+    const authPfad = auth ? path.resolve(projektWurzel(), auth) : null;
+    const ctxBase = gross ? { viewport: { width: 1280, height: 800 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+    page = await (await browser.newContext({ ...ctxBase, ...(authPfad && existsSync(authPfad) ? { storageState: authPfad } : {}) })).newPage();
     schliessen = () => browser.close(); await page.goto(arg("url", ""), { waitUntil: "load", timeout: 30000 }); await page.waitForTimeout(500);
   }
   try { console.log(JSON.stringify(await stelleFinden(page, { x, y }), null, 2)); } finally { await Promise.race([schliessen(), new Promise((r) => setTimeout(r, 4000))]); process.exit(0); }

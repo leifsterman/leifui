@@ -11,9 +11,9 @@ import { rubrikFuerZiel } from "./ziele-regeln.mjs";
 import { paarungen, rangliste, hinweiseJeVariante, rennenBericht } from "./varianten-regeln.mjs";
 
 /** @param {{name:string, bild:string}[]} varianten */
-export async function rennen(varianten, { ziel = "klar verständlich und einfach zu bedienen", zielprofil = null, gegner = 4, parallel = 4, modell = "sonnet", anbieter = process.env.LEIFUI_ANBIETER || "claude", protokoll = () => {} } = {}) {
+export async function rennen(varianten, { ziel = "klar verständlich und einfach zu bedienen", zielprofil = null, rubrikName = "rubrik", gegner = 4, parallel = 4, modell = "sonnet", anbieter = process.env.LEIFUI_ANBIETER || "claude", protokoll = () => {} } = {}) {
   const profil = zielprofil ? (typeof zielprofil === "string" ? await zielProfilAufloesen(zielprofil) : zielprofil) : null;
-  const rubrik = rubrikFuerZiel(await rubrikLaden(), profil);
+  const rubrik = rubrikFuerZiel(await rubrikLaden(rubrikName), profil);
   const zielText = ziel || profil?.beschreibung || "klar verständlich und einfach zu bedienen";
   const namen = varianten.map((v) => v.name);
   const paare = paarungen(varianten.length, { gegner });
@@ -35,7 +35,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const ausgabe = path.resolve(arg("ausgabe", path.join(berichtBasis(), "varianten")));
   await mkdir(path.join(ausgabe, "bilder"), { recursive: true });
   let varianten = [];
-  const ordner = process.argv.slice(2).find((a, i, l) => !a.startsWith("--") && !["--ziel", "--zielprofil", "--gegner", "--parallel", "--ausgabe", "--urls", "--modell", "--anbieter"].includes(l[i - 1]));
+  const ordner = process.argv.slice(2).find((a, i, l) => !a.startsWith("--") && !["--ziel", "--zielprofil", "--rubrik", "--gegner", "--parallel", "--ausgabe", "--urls", "--modell", "--anbieter"].includes(l[i - 1]));
   if (ordner) varianten = (await readdir(ordner)).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort().map((f) => ({ name: f.replace(/\.[^.]+$/, ""), bild: path.join(ordner, f) }));
   else if (arg("urls", null)) {
     const { chromium } = await import("@playwright/test");
@@ -45,7 +45,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await browser.close();
   } else { console.error("Aufruf: leifui varianten <ordner> | --urls a,b,c"); process.exit(2); }
   if (varianten.length < 2) { console.error("Mindestens zwei Varianten nötig."); process.exit(2); }
-  const e = await rennen(varianten, { ziel: arg("ziel", undefined), zielprofil: arg("zielprofil", undefined), gegner: Number(arg("gegner", 4)), parallel: Number(arg("parallel", 4)), modell: arg("modell", "sonnet"), anbieter: arg("anbieter", process.env.LEIFUI_ANBIETER || "claude"), protokoll: (t) => console.log(t) });
+  const e = await rennen(varianten, { ziel: arg("ziel", undefined), zielprofil: arg("zielprofil", undefined), rubrikName: arg("rubrik", "rubrik"), gegner: Number(arg("gegner", 4)), parallel: Number(arg("parallel", 4)), modell: arg("modell", "sonnet"), anbieter: arg("anbieter", process.env.LEIFUI_ANBIETER || "claude"), protokoll: (t) => console.log(t) });
   await writeFile(path.join(ausgabe, "rennen.md"), e.bericht);
   await writeFile(path.join(ausgabe, "rennen.json"), JSON.stringify({ ziel: e.ziel, rang: e.rang, ergebnisse: e.ergebnisse.map(({ a, b, urteil }) => ({ a: varianten[a].name, b: varianten[b].name, urteil })), hinweise: Object.fromEntries(e.hinweise) }, null, 2));
   console.log(`\n${e.rang.slice(0, 5).map((r) => `${r.platz}. ${r.name} (${(r.quote * 100).toFixed(0)} %)`).join("\n")}\nBericht: ${path.join(ausgabe, "rennen.md")}`);

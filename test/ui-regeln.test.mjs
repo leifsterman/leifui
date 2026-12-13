@@ -48,3 +48,10 @@ test("UI: Synthese- und Trainieren-Aufträge", () => {
   const v = auftragBauen("varianten", { ordner: "entwuerfe", zielprofil: "ultra-minimal:70,verspielt:30", anbieter: "codex" });
   assert.ok(v.argumente.includes("--zielprofil") && v.argumente.includes("--anbieter") && v.argumente.includes("codex"));
 });
+
+test("UI: --auth Pfadprüfung lässt relative JSON zu und blockt Traversal", () => {
+  const e = auftragBauen("erkunden", { url: "https://example.org", auth: ".leifui/auth.json" });
+  assert.ok(e.argumente.includes("--auth") && e.argumente.includes(".leifui/auth.json"));
+  assert.throws(() => auftragBauen("erkunden", { url: "https://example.org", auth: "../geheim.json" }), /Auth/);
+  assert.throws(() => auftragBauen("stelle", { url: "https://example.org", x: 10, y: 10, auth: "nicht-json.txt" }), /Auth/);
+});

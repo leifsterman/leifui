@@ -28,6 +28,9 @@ export const BEFEHLE = {
   bericht: ["bericht.mjs", "Gesamtbericht der eigenen App: Marktposition, Schwachstellen, Vorschläge (--url … | --android <paket> | --bild …)"],
   regression: ["regression.mjs", "Juror gegen das feste Goldset messen und mit der Baseline vergleichen (--aus, --baseline-schreiben)"],
   doctor: ["doctor.mjs", "Installation prüfen und Lösungen nennen (--json, --report, --ohne-optional)"],
+  init: ["init.mjs", "Projektprofil leifui.json und MCP-Einrichtung anlegen (--ziel …, --mcp)"],
+  anmelden: ["anmelden.mjs", "Browser für einmalige Anmeldung öffnen und Sitzung speichern (--url … --ausgabe .leifui/auth.json)"],
+  datenschutz: ["datenschutz.mjs", "Repo/PR auf Secrets, private Pfade und Bilder prüfen (--ordner ., --json)"],
   mcp: ["leifui-mcp.mjs", "MCP-Server für Claude Code, Codex und Gemini CLI (stdio)"],
 };
 

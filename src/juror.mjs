@@ -1,6 +1,7 @@
 // LeifUI – Juror als Bibliothek: zwei Bilder in beiden Reihenfolgen per lokalem KI-CLI vergleichen lassen.
 // Unterstützt Claude Code (`claude -p`, Standard), Codex CLI (`codex exec -i ... --output-schema`) und Gemini CLI (`gemini -p ... -o json`).
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -8,7 +9,13 @@ import { DATEN } from "./orte.mjs";
 import { claudeUmgebung, kiNachricht } from "./claude.mjs";
 import { JUROR_SCHEMA, anbieterNormalisieren, jurorAuftrag, jurorAntwortLesen, urteilVerbinden } from "./juror-regeln.mjs";
 
-export async function rubrikLaden() { return JSON.parse(await readFile(path.join(DATEN, "rubrik.json"), "utf8")); }
+export async function rubrikLaden(name = "rubrik") {
+  const clean = String(name || "rubrik").trim();
+  if (clean === "rubrik" || clean === "standard") return JSON.parse(await readFile(path.join(DATEN, "rubrik.json"), "utf8"));
+  if (clean === "prinzipien") return JSON.parse(await readFile(path.join(DATEN, "rubrik-prinzipien.json"), "utf8"));
+  const pfad = existsSync(path.join(DATEN, clean)) ? path.join(DATEN, clean) : path.resolve(clean);
+  return JSON.parse(await readFile(pfad, "utf8"));
+}
 
 function prozess(cmd, args, { stdinText = "", cwd = process.cwd(), env = process.env } = {}) {
   const versuch = (mitShell) => new Promise((ok, fehlschlag) => {
@@ -79,9 +86,9 @@ async function alsTempBild(b, tmp, name) {
  * Vergleicht zwei Bilder (Dateipfade oder { data (base64), media_type }). Fragt zweimal, zweites Mal vertauscht.
  * @returns {{ urteil: "erste"|"zweite"|"gleich"|"unsicher", l1, l2 }}
  */
-export async function jurorVergleich(erstes, zweites, { ziel = "klar verständlich und einfach zu bedienen", rubrik = null, modell = "sonnet", anbieter = process.env.LEIFUI_ANBIETER || "claude", cwd } = {}) {
+export async function jurorVergleich(erstes, zweites, { ziel = "klar verständlich und einfach zu bedienen", rubrik = null, rubrikName = "rubrik", modell = "sonnet", anbieter = process.env.LEIFUI_ANBIETER || "claude", cwd } = {}) {
   const provider = anbieterNormalisieren(anbieter);
-  const r = rubrik || await rubrikLaden();
+  const r = rubrik || await rubrikLaden(rubrikName);
   const { system, prompt } = jurorAuftrag(ziel, r);
   if (provider === "claude") {
     const bild = async (b) => (typeof b === "string" ? { media_type: /\.jpe?g$/i.test(b) ? "image/jpeg" : "image/png", data: (await readFile(b)).toString("base64") } : b);

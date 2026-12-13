@@ -4,10 +4,11 @@
 //   leifui erkunden --android <paket> [--seriell emulator-5554]   (hybride App im Emulator/Handy)
 //   Optionen: --max 20 (Bildschirme) --tiefe 3 --klicks 12 (je Bildschirm) --ausgabe <ordner> --gefaehrlich (auch Löschen u. ä.)
 // Sicher: tippt nichts ein, klickt keine „Löschen/Kaufen/Senden/Abmelden“-Elemente (ohne --gefaehrlich), bleibt auf der Seite/App.
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { berichtBasis, browserPfad } from "./orte.mjs";
+import { berichtBasis, browserPfad, projektWurzel } from "./orte.mjs";
 import { browserSitzung, sitzungsProfil } from "./browser-sitzung.mjs";
 import { bildschirmAbdruck, graphBauen, inkonsistenzen, istGefaehrlich, erkunderBericht } from "./erkunder-regeln.mjs";
 
@@ -115,7 +116,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const url = arg("url", null); if (!url) { console.error("Aufruf: leifui erkunden --url https://… | --android <paket>"); process.exit(2); }
     const { chromium } = await import("@playwright/test");
     const browser = await chromium.launch(browserPfad() ? { executablePath: browserPfad() } : { channel: "chrome" }).catch(() => chromium.launch());
-    page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
+    const auth = arg("auth", null);
+    const authPfad = auth ? path.resolve(projektWurzel(), auth) : null;
+    page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...(authPfad && existsSync(authPfad) ? { storageState: authPfad } : {}) })).newPage();
     schliessen = () => browser.close(); await page.goto(url, { waitUntil: "load", timeout: 30000 });
   }
   try {

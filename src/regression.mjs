@@ -27,7 +27,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const goldset = await lesen(path.join(DATEN, "goldset-markt.json"));
   const basisDatei = path.join(DATEN, "regression-baseline.json");
   const baseline = existsSync(basisDatei) ? await lesen(basisDatei) : null;
-  const rubrik = await rubrikLaden();
+  const rubrik = await rubrikLaden(arg("rubrik", "rubrik"));
   let paare, bilderHash = null;
   if (arg("aus", null)) {
     const alt = await lesen(path.resolve(arg("aus")));

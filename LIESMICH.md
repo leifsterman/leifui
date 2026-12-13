@@ -61,6 +61,9 @@ leifui synthese [--url …|--sitzung] # Sensibilitätstest: 8 synthetische Desig
 leifui trainieren                 # Merkmals-Lernschicht (Bradley-Terry/Logistik) trainieren & LOO-Güte berichten
 leifui pruefstand                 # Phase-7-Marktvergleich (Regeln, UIClip, Lernschicht, KI-Juror) als Tabelle
 leifui update                     # Auf neue GitHub-Release-Version prüfen
+leifui init [--mcp]              # Projektprofil leifui.json und MCP-Einrichtung anlegen
+leifui anmelden --url https://…   # Browser einmalig zur Anmeldung öffnen & Sitzung lokal speichern (--auth)
+leifui datenschutz                # Repo/PR auf Secrets, private Pfade und Bilder prüfen
 leifui windows --liste            # offene Windows-Programme auflisten (UI Automation)
 leifui windows --titel "…"        # natives Windows-Programm prüfen (Narrator-Namen, Zielgröße, Kontrast)
 leifui stelle --url … --x 50 --y 80   # Punkt im Bild → Element, Selektor, Stil

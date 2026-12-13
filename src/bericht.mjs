@@ -22,9 +22,9 @@ export function referenzenWaehlen(daten, ordner, n = 3, seed = 3) {
   return [...waehle("gut"), ...waehle("schwach")].map((d) => ({ name: d.design, gruppe: d.gruppe, bild: bildVon(d) }));
 }
 
-export async function bericht({ eigenesBild, app, ziel, zielprofil = null, referenzen, parallel = 3, modell = "sonnet", anbieter = process.env.LEIFUI_ANBIETER || "claude", erkunder = [], personen = [], erkunderBildschirme = 0, protokoll = () => {} }) {
+export async function bericht({ eigenesBild, app, ziel, zielprofil = null, rubrikName = "rubrik", referenzen, parallel = 3, modell = "sonnet", anbieter = process.env.LEIFUI_ANBIETER || "claude", erkunder = [], personen = [], erkunderBildschirme = 0, protokoll = () => {} }) {
   const profil = zielprofil ? (typeof zielprofil === "string" ? await zielProfilAufloesen(zielprofil) : zielprofil) : null;
-  const rubrik = rubrikFuerZiel(await rubrikLaden(), profil);
+  const rubrik = rubrikFuerZiel(await rubrikLaden(rubrikName), profil);
   const zielText = ziel || profil?.beschreibung || "klar verständlich und einfach zu bedienen";
   const ergebnisse = []; let n = 0;
   await Promise.all(Array.from({ length: parallel }, async () => {
@@ -64,13 +64,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     } else if (arg("url", null)) {
       const { chromium } = await import("@playwright/test");
       const browser = await chromium.launch(browserPfad() ? { executablePath: browserPfad() } : { channel: "chrome" }).catch(() => chromium.launch());
-      page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); schliessen = () => browser.close();
+      const auth = arg("auth", null);
+      const authPfad = auth ? path.resolve(projektWurzel(), auth) : null;
+      page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, ...(authPfad && existsSync(authPfad) ? { storageState: authPfad } : {}) })).newPage(); schliessen = () => browser.close();
       await page.goto(arg("url"), { waitUntil: "load", timeout: 30000 }); await page.waitForTimeout(1000); app = arg("url");
     } else { console.error("Aufruf: leifui bericht --url … | --android <paket> | --bild datei.png"); process.exit(2); }
     eigenes = path.join(ausgabe, "eigene-app.png"); await page.screenshot({ path: eigenes });
     if (process.argv.includes("--erkunden")) { const { erkunden } = await import("./erkunder.mjs"); const e = await erkunden(page, { max: 12, tiefe: 2, klicks: 8 }); erk = e.befunde; erkBild = e.bildschirme.length; }
   }
-  const b = await bericht({ eigenesBild: eigenes, app, ziel, zielprofil: arg("zielprofil", undefined), referenzen, erkunder: erk, erkunderBildschirme: erkBild, modell: arg("modell", "sonnet"), anbieter: arg("anbieter", process.env.LEIFUI_ANBIETER || "claude"), protokoll: (t) => console.log(t) });
+  const b = await bericht({ eigenesBild: eigenes, app, ziel, zielprofil: arg("zielprofil", undefined), rubrikName: arg("rubrik", "rubrik"), referenzen, erkunder: erk, erkunderBildschirme: erkBild, modell: arg("modell", "sonnet"), anbieter: arg("anbieter", process.env.LEIFUI_ANBIETER || "claude"), protokoll: (t) => console.log(t) });
   await writeFile(path.join(ausgabe, "gesamtbericht.md"), b.md);
   await writeFile(path.join(ausgabe, "gesamtbericht.json"), JSON.stringify({ app, ziel, note: b.note, markt: b.markt, stellen: b.stellen }, null, 2));
   console.log(`\nGesamtnote ${b.note}/100 · ${b.markt.stufe}\n${b.stellen.slice(0, 5).map((s) => `  [${s.schwere}] ${s.stelle}: ${s.problem}`).join("\n")}\nBericht: ${path.join(ausgabe, "gesamtbericht.md")}`);

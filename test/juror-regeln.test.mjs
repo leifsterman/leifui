@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { jurorAntwortLesen, urteilVerbinden, jurorGuete, jurorAuftrag, anbieterNormalisieren } from "../src/juror-regeln.mjs";
 
 test("Juror: Antwort lesen (structured_output, Text, Müll)", () => {
@@ -42,4 +43,13 @@ test("Juror: Anbieter-Normalisierung (claude, codex, gemini)", () => {
   assert.equal(anbieterNormalisieren("Codex"), "codex");
   assert.equal(anbieterNormalisieren("GEMINI"), "gemini");
   assert.throws(() => anbieterNormalisieren("unbekannt"), /Unbekannter KI-Anbieter/);
+});
+
+test("Juror: Prinzipien-Rubrik v2 (HIG, Material 3, Encore, GOV.UK) lädt sauber", () => {
+  const r = JSON.parse(readFileSync(new URL("../daten/rubrik-prinzipien.json", import.meta.url), "utf8"));
+  assert.equal(r.version, 2);
+  assert.equal(r.kriterien.length, 8);
+  const { prompt } = jurorAuftrag("klar und ruhig", r);
+  assert.match(prompt, /hierarchie/i);
+  assert.match(prompt, /kohaesion/i);
 });

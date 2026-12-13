@@ -46,9 +46,12 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 
 | Command | Purpose |
 |---|---|
+| `leifui init [--mcp]` | Create `leifui.json` and ready-to-use MCP configuration for Claude Code, Codex, and Gemini CLI in one command. |
+| `leifui anmelden --url <url>` | Open a browser once for manual login and save Playwright `storageState` locally (`--auth .leifui/auth.json`) for authenticated app exploration. |
+| `leifui datenschutz` | Scan repository or PR changes for secrets, private paths, auth files, and accidental screenshots (also enforced via `privacy-guard.yml`). |
 | `leifui pruefen --url <url>` | Simulate personas (perception, comprehension, motor/thumb, findability, conventions, moments, visual design, WCAG 2.2). |
-| `leifui erkunden --url <url>` | Safely crawl screens, build a navigation graph, and report cross-screen inconsistencies and dead ends. |
-| `leifui varianten <dir>` | Pairwise tournament of 2–20 design variants with **Bradley-Terry strength scores**, `--zielprofil`, and multi-provider judge (`--anbieter claude\|codex\|gemini`). |
+| `leifui erkunden --url <url>` | Safely crawl screens (`--auth` supported), build a navigation graph, and report cross-screen inconsistencies and dead ends. |
+| `leifui varianten <dir>` | Pairwise tournament of 2–20 design variants with **Bradley-Terry strength scores**, `--zielprofil`, `--rubrik prinzipien`, and multi-provider judge (`--anbieter claude\|codex\|gemini`). |
 | `leifui vertiefen --rennen <file>` | Generates a concrete refinement brief plus a ready-to-run Playwright regression test (`Sperrklinke`) for the chosen variant. |
 | `leifui urteil --sieger A --verlierer B` | Records human pairwise judgments locally (`.leifui/gold/urteile.json`) and tracks self-consistency. |
 | `leifui ziele [profile]` | List or blend **design-goal profiles** (`ultra-minimal`, `dicht-profi`, `verspielt`, `barrierearm`, `neobrutalismus`, e.g. `ultra-minimal:70,verspielt:30`). |

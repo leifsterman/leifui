@@ -55,13 +55,13 @@ leifui bericht --android <paket>  # Gesamtbericht: Marktposition, Note, Schwachs
 leifui regression                 # Juror gegen das feste Goldset messen, mit Baseline vergleichen (Exit 1 nur bei deutlichem Rückgang)
 leifui varianten <ordner>         # 2–20 Entwürfe bewerten und per Bradley-Terry einordnen (--anbieter claude|codex|gemini)
 leifui ziele [profil]             # Designziel-Profile anzeigen oder mischen (z. B. ultra-minimal:70,verspielt:30)
-leifui synthese                   # Sensibilitätstest: 8 synthetische Designfehler prüfen (Recall-Gate)
+leifui synthese [--url …|--sitzung] # Sensibilitätstest: 8 synthetische Designfehler prüfen (offline oder live im Browser)
 leifui trainieren                 # Merkmals-Lernschicht (Bradley-Terry/Logistik) trainieren & LOO-Güte berichten
 leifui stelle --url … --x 50 --y 80   # Punkt im Bild → Element, Selektor, Stil
 ```
 
-In der Oberfläche: Emulator starten, Gerät wählen, Live-Bild holen, ins Bild klicken (Stelle), Wunsch schreiben →
-Auftrag für Claude in `.leifui/auftraege/`. Dieselben Funktionen gibt es als MCP-Werkzeuge (`leifui_erkunden`,
+In der Oberfläche (`leifui ui`): Emulator starten, Gerät wählen, Live-Bild holen, ins Bild klicken (Stelle), Wunsch schreiben →
+Auftrag für Claude in `.leifui/auftraege/`. Außerdem wählst du dort Zielprofil (`--zielprofil`), KI-Anbieter (`claude`/`codex`/`gemini`), startest den Sensibilitätstest oder trainierst die Lernschicht mit direktem Güte-Nachweis (`/api/guete`). Dieselben Funktionen gibt es als MCP-Werkzeuge (`leifui_erkunden`,
 `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_ziele`, `leifui_synthese`, `leifui_guete`, `leifui_doctor`). Der Juror unterstützt `--anbieter claude|codex|gemini` (Standard `claude -p`, lokale Anmeldung, kein API-Schlüssel).
 Grenze: Das Live-Bild eines Geräts zeigt auch Statusleiste und Navigation; die Stelle wird aus dem Anteil im Bild berechnet und kann bei Hybrid-Apps leicht abweichen.
 

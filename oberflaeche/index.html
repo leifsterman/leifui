@@ -69,6 +69,8 @@ ul.liste li:hover{background:var(--gelb)}
     <div class="karte tab" id="tab-erkunden">
       <h2>Erkunden</h2>
       <p>Klickt die App durch (nichts löschen, nichts senden) und meldet Unstimmigkeiten.</p>
+      <label for="anbieter">KI-Anbieter für Gesamtbericht &amp; Juror</label>
+      <select id="anbieter"><option value="claude">Claude Code (claude)</option><option value="codex">Codex CLI (codex)</option><option value="gemini">Gemini CLI (gemini)</option></select>
       <div class="zeile"><button id="erk" class="primaer">Erkunden starten</button><button id="pruef">Testpersonen-Prüfung</button><button id="bericht" class="gut">Gesamtbericht</button></div>
     </div>
     <div class="karte tab" id="tab-varianten">
@@ -77,13 +79,20 @@ ul.liste li:hover{background:var(--gelb)}
       <input id="vordner" placeholder=".leifui/berichte/…">
       <label for="vurls">… oder Adressen (Komma)</label>
       <input id="vurls" placeholder="https://a, https://b, …">
-      <label for="vziel">Designziel</label>
+      <label for="vzielprofil">Designziel-Profil</label>
+      <select id="vzielprofil"><option value="">(Standard)</option></select>
+      <label for="vziel">Designziel (Freitext)</label>
       <input id="vziel" placeholder="klar, ruhig, einhändig bedienbar">
       <div class="zeile"><button id="rennen" class="primaer">Rennen starten</button></div>
-      <p class="hinweis">LeifUI ordnet ein. Du wählst.</p>
+      <p class="hinweis">LeifUI ordnet ein (Bradley-Terry). Du wählst.</p>
     </div>
     <div class="karte tab" id="tab-berichte"><h2>Berichte</h2><ul class="liste" id="berichte"></ul></div>
-    <div class="karte tab" id="tab-system"><h2>System</h2><div class="zeile"><button id="doc" class="primaer">Doctor</button></div><p class="hinweis">Prüft Installation, Browser, Claude, UIClip, Android.</p></div>
+    <div class="karte tab" id="tab-system">
+      <h2>System &amp; Güte</h2>
+      <div class="zeile"><button id="doc" class="primaer">Doctor</button><button id="synthese">Sensibilitätstest (8 Eingriffe)</button><button id="trainieren" class="gut">Lernschicht trainieren</button></div>
+      <p class="hinweis">Prüft Installation, Browser, CLIs (Claude/Codex/Gemini), UIClip, Android sowie Regel-Recall.</p>
+      <div id="gueteinfo" class="hinweis">Lade Güte-Nachweis …</div>
+    </div>
     <div class="karte" id="stellekarte" hidden>
       <h2>Stelle</h2>
       <div id="stelleinfo"></div>
@@ -109,6 +118,7 @@ document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click
   document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b));
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("an", t.id === "tab-" + b.dataset.tab));
   if (b.dataset.tab === "berichte") berichte();
+  if (b.dataset.tab === "system") gueteLaden();
 }));
 const status = (t, k = "") => { $("status").textContent = t; $("status").className = "stand " + k; };
 const ziel = () => ($("paket").value.trim() && !$("url").value.trim() ? { paket: $("paket").value.trim(), seriell: $("geraete").value || undefined } : { url: $("url").value.trim() });
@@ -170,15 +180,44 @@ async function warten(id, zeigen = true) {
 const job = (name, params) => api("/api/job", { method: "POST", body: JSON.stringify({ name, params }) }).then((r) => warten(r.id)).catch((e) => status(e.message, "fehler"));
 $("erk").onclick = () => job("erkunden", ziel());
 $("pruef").onclick = () => job("pruefen", ziel());
-$("bericht").onclick = () => job("bericht", { ...ziel(), erkunden: true });
+$("bericht").onclick = () => job("bericht", { ...ziel(), erkunden: true, anbieter: $("anbieter").value, zielprofil: $("vzielprofil").value || undefined });
 $("doc").onclick = () => job("doctor", {});
-$("rennen").onclick = () => job("varianten", { ordner: $("vordner").value.trim() || undefined, urls: $("vurls").value.trim() || undefined, ziel: $("vziel").value.trim() || undefined });
+$("synthese").onclick = () => job("synthese", $("url").value.trim() ? { url: $("url").value.trim() } : {});
+$("trainieren").onclick = () => job("trainieren", {}).then(() => gueteLaden());
+$("rennen").onclick = () => job("varianten", { ordner: $("vordner").value.trim() || undefined, urls: $("vurls").value.trim() || undefined, ziel: $("vziel").value.trim() || undefined, zielprofil: $("vzielprofil").value || undefined, anbieter: $("anbieter").value });
+async function zieleLaden() {
+  try {
+    const z = await api("/api/ziele");
+    $("vzielprofil").replaceChildren(
+      Object.assign(document.createElement("option"), { value: "", textContent: "(Standard)" }),
+      ...z.map((p) => Object.assign(document.createElement("option"), { value: p.id, textContent: `${p.name} (${p.id})` })),
+    );
+  } catch {}
+}
+async function gueteLaden() {
+  const el = $("gueteinfo");
+  try {
+    const g = await api("/api/guete");
+    el.replaceChildren();
+    const b = g.jurorBaseline?.kennzahlen;
+    const add = (titel, wert) => { const p = document.createElement("div"); const st = document.createElement("b"); st.textContent = titel + ": "; p.append(st, document.createTextNode(wert)); el.append(p); };
+    if (b) add("Juror-Baseline", `${b.treffer}/${b.entschieden} = ${Math.round(b.quote * 100)} % (95 %: ${Math.round(b.untere * 100)}–${Math.round(b.obere * 100)} %, Goldset ${g.jurorBaseline.goldset} Paare)`);
+    else add("Juror-Baseline", "keine Baseline");
+    const l = g.lernschicht?.loo;
+    if (l) {
+      const top = Object.entries(g.lernschicht.gewichte || {}).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3).map(([k, v]) => `${k} ${v >= 0 ? "+" : ""}${v.toFixed(2)}`).join(", ");
+      add("Lernschicht (LOO)", `${l.treffer}/${l.entschieden} = ${Math.round(l.quote * 100)} %${top ? ` · Top: ${top}` : ""}`);
+    } else add("Lernschicht (LOO)", "noch nicht trainiert");
+  } catch (e) { el.textContent = "Güte nicht lesbar: " + e.message; }
+}
 async function berichte() {
   const l = await api("/api/berichte"), ul = $("berichte"); ul.replaceChildren();
   if (!l.length) ul.append(Object.assign(document.createElement("li"), { textContent: "Noch keine Berichte." }));
   for (const b of l) { const li = document.createElement("li"); li.textContent = b.pfad; li.tabIndex = 0; const auf = async () => { $("log").textContent = await (await fetch("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, { headers: { "x-leifui-token": T } })).text(); }; li.onclick = auf; li.onkeydown = (e) => { if (e.key === "Enter") auf(); }; ul.append(li); }
 }
 geraete().catch((e) => status(e.message, "fehler"));
+zieleLaden();
+gueteLaden();
 </script>
 </body>
 </html>

@@ -6,6 +6,18 @@ export function auftragBauen(name, p = {}) {
   const adresseOk = (u) => /^(https?:\/\/|file:\/\/\/)/i.test(u);
   const paketOk = (x) => /^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/.test(x);
   const serieOk = (x) => !x || /^[\w:.\-]{3,40}$/.test(x);
+  const anbieter = () => {
+    if (!p.anbieter) return [];
+    const a = String(p.anbieter).trim().toLowerCase();
+    if (!["claude", "codex", "gemini"].includes(a)) throw new Error(`Ungültiger KI-Anbieter „${p.anbieter}“.`);
+    return ["--anbieter", a];
+  };
+  const zielprofil = () => {
+    if (!p.zielprofil) return [];
+    const z = text(p.zielprofil, 120).trim();
+    if (!/^[a-z0-9\-:.,\s]{1,120}$/i.test(z)) throw new Error("Ungültiges Designziel-Profil.");
+    return ["--zielprofil", z];
+  };
   const ziel = () => {
     if (p.paket) { if (!paketOk(p.paket) || !serieOk(p.seriell)) throw new Error("Ungültiges Paket oder Gerät."); return ["--android", p.paket, ...(p.seriell ? ["--seriell", p.seriell] : [])]; }
     if (p.sitzung) return ["--sitzung"];
@@ -16,9 +28,15 @@ export function auftragBauen(name, p = {}) {
     case "doctor": return { skript: "doctor.mjs", argumente: ["--json"] };
     case "erkunden": return { skript: "erkunder.mjs", argumente: [...ziel(), "--max", String(Math.min(Number(p.max) || 12, 40)), "--tiefe", String(Math.min(Number(p.tiefe) || 2, 4))] };
     case "pruefen": return { skript: "testpersonen-browser-pruefung.mjs", argumente: p.paket ? ["--android", ...ziel().slice(1), "--persona", text(p.persona || "sara-30", 20)] : [...ziel(), "--persona", text(p.persona || "sara-30", 20)] };
-    case "bericht": return { skript: "bericht.mjs", argumente: [...ziel(), ...(p.erkunden ? ["--erkunden"] : []), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : [])] };
+    case "bericht": return { skript: "bericht.mjs", argumente: [...ziel(), ...(p.erkunden ? ["--erkunden"] : []), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : []), ...zielprofil(), ...anbieter()] };
     case "stelle": { const x = Number(p.x), y = Number(p.y); if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100)) throw new Error("x und y in Prozent (0–100)."); return { skript: "stelle.mjs", argumente: [...ziel(), "--x", String(x), "--y", String(y)] }; }
-    case "varianten": { if (p.ordner) return { skript: "varianten.mjs", argumente: [text(p.ordner, 300), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : [])] }; if (p.urls) { const l = String(p.urls).split(",").map((u) => u.trim()).filter(Boolean); if (!l.length || !l.every(adresseOk)) throw new Error("Adressen mit http(s):// angeben, durch Komma getrennt."); return { skript: "varianten.mjs", argumente: ["--urls", l.join(","), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : [])] }; } throw new Error("Ordner oder Adressen angeben."); }
+    case "varianten": { if (p.ordner) return { skript: "varianten.mjs", argumente: [text(p.ordner, 300), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : []), ...zielprofil(), ...anbieter()] }; if (p.urls) { const l = String(p.urls).split(",").map((u) => u.trim()).filter(Boolean); if (!l.length || !l.every(adresseOk)) throw new Error("Adressen mit http(s):// angeben, durch Komma getrennt."); return { skript: "varianten.mjs", argumente: ["--urls", l.join(","), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : []), ...zielprofil(), ...anbieter()] }; } throw new Error("Ordner oder Adressen angeben."); }
+    case "synthese": {
+      if (p.sitzung) return { skript: "synthese.mjs", argumente: ["--sitzung"] };
+      if (p.url) { if (!adresseOk(p.url)) throw new Error("Adresse muss mit http(s):// beginnen."); return { skript: "synthese.mjs", argumente: ["--url", p.url] }; }
+      return { skript: "synthese.mjs", argumente: [] };
+    }
+    case "trainieren": return { skript: "trainieren.mjs", argumente: [] };
     default: throw new Error(`Unbekannter Auftrag „${name}“.`);
   }
 }

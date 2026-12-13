@@ -38,7 +38,7 @@ export const EINGRIFFE = [
     id: "kante-versetzt",
     titel: "Linke Kanten 2–3 px versetzt statt bündig",
     erwarteteBefunde: ["ausrichtung"],
-    css: "section:nth-of-type(odd), article:nth-of-type(odd), .card:nth-of-type(odd), p:nth-of-type(odd) { margin-left: 3px !important; }",
+    css: "h2:nth-of-type(odd), p:nth-of-type(odd), li:nth-of-type(odd), label:nth-of-type(odd), button:nth-of-type(odd), input:nth-of-type(odd) { transform: translateX(3px) !important; }",
     messungEingriff: (m) => ({
       ...m,
       gestaltung: {
@@ -99,7 +99,7 @@ export const EINGRIFFE = [
     id: "zu-eng",
     titel: "Bedienelemente zu dicht zusammengeschoben (< 8 px Lücke)",
     erwarteteBefunde: ["zu-eng"],
-    css: "button, a, input { margin: 0 !important; gap: 2px !important; }",
+    css: "* { gap: 2px !important; row-gap: 2px !important; column-gap: 2px !important; } button, a, input, select { min-height: 0 !important; min-width: 0 !important; height: 20px !important; padding: 2px 6px !important; margin: 1px !important; }",
     messungEingriff: (m) => ({
       ...m,
       gestaltung: {

@@ -9,9 +9,10 @@ import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PAKET, SRC, berichtBasis, projektWurzel, browserPfad } from "./orte.mjs";
+import { DATEN, PAKET, SRC, berichtBasis, projektWurzel, browserPfad } from "./orte.mjs";
 import { auftragBauen, zugriffErlaubt, feedbackAuftrag } from "./ui-regeln.mjs";
 import { adbGeraete } from "./doctor-regeln.mjs";
+import { zieleLaden } from "./ziele.mjs";
 
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
 const win = process.platform === "win32";
@@ -79,6 +80,12 @@ export function server() {
         const t = feedbackAuftrag({ stelle: b.stelle, text: b.text, bild: bildPfad, quelle: b.quelle });
         const datei = path.join(".leifui", "auftraege", `${name}.md`); await writeFile(path.join(projektWurzel(), datei), t);
         return senden(res, 200, { datei, text: t });
+      }
+      if (u.pathname === "/api/ziele") return senden(res, 200, await zieleLaden());
+      if (u.pathname === "/api/guete") {
+        const jurorBaseline = await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").then(JSON.parse).catch(() => null);
+        const training = await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").then(JSON.parse).catch(() => null);
+        return senden(res, 200, { jurorBaseline, lernschicht: training ? { zeit: training.zeit, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
       }
       if (u.pathname === "/api/berichte") {
         const basis = berichtBasis(), liste = [];

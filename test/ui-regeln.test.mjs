@@ -30,7 +30,21 @@ test("UI: Feedback-Auftrag und Prozent", () => {
 });
 
 test("UI: Bericht-Auftrag", () => {
-  const a = auftragBauen("bericht", { paket: "de.x.app", erkunden: true });
+  const a = auftragBauen("bericht", { paket: "de.x.app", erkunden: true, anbieter: "gemini", zielprofil: "neobrutalismus" });
   assert.equal(a.skript, "bericht.mjs"); assert.ok(a.argumente.includes("--erkunden"));
+  assert.ok(a.argumente.includes("--anbieter") && a.argumente.includes("gemini"));
+  assert.ok(a.argumente.includes("--zielprofil") && a.argumente.includes("neobrutalismus"));
   assert.throws(() => auftragBauen("bericht", { paket: "a b" }), /Ungültig/);
+  assert.throws(() => auftragBauen("bericht", { url: "https://a", anbieter: "evil" }), /KI-Anbieter/);
+  assert.throws(() => auftragBauen("varianten", { ordner: "x", zielprofil: "bad;rm" }), /Designziel-Profil/);
+});
+
+test("UI: Synthese- und Trainieren-Aufträge", () => {
+  assert.deepEqual(auftragBauen("synthese", {}), { skript: "synthese.mjs", argumente: [] });
+  assert.deepEqual(auftragBauen("synthese", { url: "https://example.org" }), { skript: "synthese.mjs", argumente: ["--url", "https://example.org"] });
+  assert.deepEqual(auftragBauen("synthese", { sitzung: true }), { skript: "synthese.mjs", argumente: ["--sitzung"] });
+  assert.throws(() => auftragBauen("synthese", { url: "ftp://x" }), /http/);
+  assert.deepEqual(auftragBauen("trainieren", {}), { skript: "trainieren.mjs", argumente: [] });
+  const v = auftragBauen("varianten", { ordner: "entwuerfe", zielprofil: "ultra-minimal:70,verspielt:30", anbieter: "codex" });
+  assert.ok(v.argumente.includes("--zielprofil") && v.argumente.includes("--anbieter") && v.argumente.includes("codex"));
 });

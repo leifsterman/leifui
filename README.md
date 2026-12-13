@@ -50,11 +50,11 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui erkunden --url <url>` | Safely crawl screens, build a navigation graph, and report cross-screen inconsistencies and dead ends. |
 | `leifui varianten <dir>` | Pairwise tournament of 2–20 design variants with **Bradley-Terry strength scores**, `--zielprofil`, and multi-provider judge (`--anbieter claude\|codex\|gemini`). |
 | `leifui ziele [profile]` | List or blend **design-goal profiles** (`ultra-minimal`, `dicht-profi`, `verspielt`, `barrierearm`, `neobrutalismus`, e.g. `ultra-minimal:70,verspielt:30`). |
-| `leifui synthese` | **Synthetic defect sensitivity gate:** injects 8 known UI/UX defects and verifies rule recall (**8/8 = 100 %**). |
+| `leifui synthese [--url <url>]` | **Synthetic defect sensitivity gate:** injects 8 known UI/UX defects offline (**8/8 = 100 %**) or live into Playwright via CSS (**88 %** in browser probe). |
 | `leifui trainieren` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with Leave-One-Out validation and drift guard (**71 % LOO** on 42 market pairs). |
 | `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
 | `leifui bericht --url <url>` | Overall app report with market position vs. reference apps and deduplicated prioritized issues. |
-| `leifui ui --offen` | Local web UI (`127.0.0.1` + random access token) for Android emulator/device live screen, click-to-prompt feedback, explorer, and reports. |
+| `leifui ui --offen` | Local web UI (`127.0.0.1` + random access token) with AI provider switch (`claude`/`codex`/`gemini`), design-goal profiles, sensitivity check, training dashboard, Android live screen, and click-to-prompt feedback. |
 | `leifui android --paket <id>` | Audit native/hybrid Android apps via `adb` (`uiautomator` + `screencap` / WebView). |
 | `leifui vorbilder` | Learn common patterns from well-designed reference apps to quiet pure-taste false positives (never weakens objective a11y rules). |
 | `leifui regression` | Measure the pairwise judge against the fixed goldset (`daten/goldset-markt.json`) with Wilson confidence intervals. |

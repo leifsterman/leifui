@@ -53,9 +53,10 @@ export function seiteMessen() {
     if (!e.hasAttribute("data-tp-k") && kontraste.length < 400) {
       e.setAttribute("data-tp-k", "");
       const vg = farbe(s.color), hg = hintergrund(e);
-      if (vg && hg) { const [a, b] = [lum(vg), lum(hg)].sort((x, y) => y - x); kontraste.push({ text: t.slice(0, 40), verhaeltnis: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, gross: px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) }); }
+      if (vg && hg) { const [a, b] = [lum(vg), lum(hg)].sort((x, y) => y - x); kontraste.push({ text: t.slice(0, 40), verhaeltnis: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, gross: px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700), textFarbe: [vg.r, vg.g, vg.b], grundFarbe: [hg.r, hg.g, hg.b], schriftPx: Math.round(px * 10) / 10, gewicht: Number(s.fontWeight) || 400 }); }
     }
   }
+  for (const e of document.querySelectorAll("[data-tp-k]")) e.removeAttribute("data-tp-k");
   for (const b of document.querySelectorAll("img, svg, video, canvas")) if (sichtbar(b) && imBild(b.getBoundingClientRect())) bloecke.add(b);
   // Muster, die Menschen aus anderen Apps kennen.
   const allesText = (e) => `${e.innerText || ""} ${e.getAttribute("aria-label") || ""} ${e.getAttribute("title") || ""}`;

@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // LeifUI Synthetische Verschlechterung & Sensibilitätstest (TRAINING-KONZEPT.md, Baustein B).
 //   leifui synthese                  (schneller Offline-Selbsttest aller 8 Eingriffe gegen die Regelschicht)
-//   leifui synthese --url https://…  (injiziert alle 8 Eingriffe per CSS im Browser und misst Recall)
-//   leifui synthese --sitzung        (nutzt leifui.json → sitzung)
+//   leifui synthese --url https://…  (injiziert alle 8 Eingriffe per CSS im echten Browser und misst Recall)
+//   leifui synthese --sitzung        (nutzt leifui.json → sitzung für lokale Apps ohne Anmeldung)
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { berichtBasis } from "./orte.mjs";
+import { berichtBasis, browserPfad } from "./orte.mjs";
 import { EINGRIFFE, sensibilitaetAuswerten, syntheseBericht } from "./synthese-regeln.mjs";
 import { bewerten, personasLaden } from "./testpersonen-regeln.mjs";
+import { seiteMessen, gestaltungMessen } from "./testpersonen-browser.mjs";
+import { browserSitzung, sitzungsProfil } from "./browser-sitzung.mjs";
 
 const SAUBERE_BASIS = {
   url: "https://beispiel.local/",
@@ -42,14 +44,64 @@ export async function selbsttest() {
   return sensibilitaetAuswerten(laeufe);
 }
 
+/** Live-Browser-Sensibilitätstest: injiziert jeden der 8 CSS-Eingriffe auf einer echten Playwright-Seite. */
+export async function browserSynthese(page, { schwelle = 0.8 } = {}) {
+  const { personas } = await personasLaden();
+  const persona = personas.find((p) => p.id === "jonas-18") || personas[0];
+  const geraet = { id: "handy", breite: 390, hoehe: 844, eingabe: "daumen", einhaendig: true };
+  const messen = async () => {
+    const basis = await page.evaluate(seiteMessen);
+    const gestaltung = await page.evaluate(gestaltungMessen);
+    return bewerten({ ...basis, gestaltung }, persona, geraet, { vorbilder: null }).befunde.map((b) => b.art);
+  };
+  const vorher = await messen();
+  const laeufe = [];
+  for (const e of EINGRIFFE) {
+    await page.evaluate((css) => {
+      const s = document.createElement("style");
+      s.setAttribute("data-leifui-synthese", "1");
+      s.textContent = css;
+      document.head.append(s);
+    }, e.css);
+    await page.waitForTimeout(80);
+    const gefunden = await messen();
+    await page.evaluate(() => document.querySelectorAll("style[data-leifui-synthese]").forEach((s) => s.remove()));
+    laeufe.push({ id: e.id, titel: e.titel, erwartet: e.erwarteteBefunde, gefunden, vorher });
+  }
+  return sensibilitaetAuswerten(laeufe, { schwelle });
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
   const json = process.argv.includes("--json");
-  const aus = await selbsttest();
+  const url = arg("url", null);
+  const sitzung = process.argv.includes("--sitzung");
+  let aus, quelle = "Offline-Regelprüfung (8 Eingriffe)";
+  if (url || sitzung) {
+    let page, schliessen = async () => {};
+    if (sitzung) {
+      const prof = await sitzungsProfil();
+      if (!prof) { console.error("Kein „sitzung“ in leifui.json."); process.exit(2); }
+      const v = await browserSitzung(prof); page = v.page; schliessen = v.schliessen;
+      quelle = `Live-Browser Sitzung (${prof.url})`;
+    } else {
+      const { chromium } = await import("@playwright/test");
+      const browser = await chromium.launch(browserPfad() ? { executablePath: browserPfad() } : { channel: "chrome" }).catch(() => chromium.launch());
+      page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+      schliessen = () => browser.close();
+      await page.goto(url, { waitUntil: "load", timeout: 30000 });
+      await page.waitForTimeout(500);
+      quelle = `Live-Browser (${url})`;
+    }
+    try { aus = await browserSynthese(page); }
+    finally { await Promise.race([schliessen(), new Promise((r) => setTimeout(r, 4000))]); }
+  } else {
+    aus = await selbsttest();
+  }
   const ausgabe = path.resolve(arg("ausgabe", path.join(berichtBasis(), "synthese")));
   await mkdir(ausgabe, { recursive: true });
   await writeFile(path.join(ausgabe, "sensibilitaet.json"), JSON.stringify(aus, null, 2));
-  await writeFile(path.join(ausgabe, "sensibilitaet.md"), syntheseBericht(aus, { quelle: "Offline-Regelprüfung (8 Eingriffe)" }));
-  console.log(json ? JSON.stringify(aus, null, 2) : syntheseBericht(aus, { quelle: "Offline-Regelprüfung (8 Eingriffe)" }));
+  await writeFile(path.join(ausgabe, "sensibilitaet.md"), syntheseBericht(aus, { quelle }));
+  console.log(json ? JSON.stringify(aus, null, 2) : syntheseBericht(aus, { quelle }));
   process.exit(aus.bestanden ? 0 : 1);
 }

@@ -329,6 +329,7 @@ es kann höchstens die Urteile sammeln (Paarvergleich als Seite) und Fotos liefe
 
 - Heute ist das Training klein: Merkmale + Paarurteile + Rubrik. Das läuft in **GitHub Actions** (kostenlos, CPU, geplant z. B. wöchentlich) oder
   in einer Cloud-Notebook-Sitzung (Colab/Kaggle, GPU kostenlos begrenzt; mit Google-AI-Abo auch direkt aus Claude Code, Antigravity oder Gemini CLI per offiziellem **Google Colab MCP-Server** `googlecolab/colab-mcp`). Der PC muss nicht laufen.
+- **Maintainer-GPU-Notebook (`training/leifui_colab_gpu_training.ipynb` + `daten/designer-vorbilder.json`):** Dient ausschließlich dazu, LeifUI selbst an Top-Designs und Design-Systemen mit website-disjunkter LOWO-Validierung auf einer kostenlosen Google-Colab-T4-GPU zu verbessern (kein Endkunden-Feature in der App-Oberfläche).
 - Der Juror braucht kein eigenes Training: er ist Claude plus Rubrik; verbessert wird die Rubrik anhand des Goldsets (Skript, in Actions lauffähig).
 - Ein Bildmodell zu feintunen (LoRA) lohnt erst bei klarem Bedarf; dann stundenweise gemietete Cloud-GPU, kein Dauerbetrieb.
 - **Daten:** Goldset (Urteile, Rubrik, Zahlen) darf öffentlich ins Repo; **Fotos fremder Seiten und Apps nicht** (Urheberrecht), nur Adressen und Skripte zum

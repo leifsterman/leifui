@@ -382,7 +382,6 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
   <span class="pill live" id="status" role="status">MCP Live</span>
   <div class="segment" role="tablist" aria-label="Bereiche">
     <button role="tab" aria-selected="true" data-view="dashboard">Dashboard</button>
-    <button role="tab" aria-selected="false" data-view="colab">Colab GPU</button>
     <button role="tab" aria-selected="false" data-view="manuell">Manuell</button>
   </div>
 </header>
@@ -456,26 +455,6 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
   </div>
 </section>
 
-<section class="ansicht" id="view-colab" aria-label="Google Colab GPU Training">
-  <div class="sub-pane">
-    <div class="karte-flat">
-      <div class="sektion-kopf">
-        <h2>Training auf kostenloser Google Colab GPU (T4)</h2>
-        <a href="https://colab.research.google.com/github/leifsterman/leifui/blob/main/training/leifui_colab_gpu_training.ipynb" target="_blank" rel="noopener">
-          <button type="button" class="primaer">In Google Colab öffnen</button>
-        </a>
-      </div>
-      <p style="margin:0">Das Notebook <code>training/leifui_colab_gpu_training.ipynb</code> klont LeifUI, fotografiert den kuratierten Designer-Katalog frisch in der Colab-Laufzeit (ohne urheberrechtliche Bilder im Repo), berechnet CLIP-Embeddings auf der kostenlosen GPU und validiert strikt website-disjunkt (<strong>LOWO</strong>).</p>
-      <div id="gueteColab" class="hinweis">Lade aktuellen Güte-Stand …</div>
-    </div>
-
-    <div class="karte-flat">
-      <div class="sektion-kopf"><h2>Kuratierte Top-Designs &amp; Design-Systeme</h2></div>
-      <div class="grid-2" id="designerListe"></div>
-    </div>
-  </div>
-</section>
-
 <section class="ansicht" id="view-manuell" aria-label="Manuelle Steuerung">
   <div class="sub-pane">
     <div class="karte-flat">
@@ -538,7 +517,6 @@ const setStatus = (txt, cls = "live") => {
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
   document.querySelectorAll(".ansicht").forEach((a) => a.classList.toggle("an", a.id === "view-" + b.dataset.view));
-  if (b.dataset.view === "colab") { designerLaden(); gueteLaden(); }
 }));
 
 document.querySelectorAll("[data-rechts]").forEach((b) => b.addEventListener("click", () => {
@@ -721,35 +699,6 @@ async function dashboardLaden() {
   } catch {}
 }
 
-async function designerLaden() {
-  try {
-    const kat = await api("/api/designer");
-    const box = $("designerListe");
-    box.replaceChildren(...(kat.vorbilder || []).map((v) => {
-      const c = document.createElement("div");
-      c.className = "tester-karte";
-      const t = document.createElement("strong");
-      t.textContent = `${v.name} (${v.kategorie})`;
-      const s = document.createElement("span");
-      s.textContent = (v.staerken || []).join(" · ");
-      c.append(t, s);
-      return c;
-    }));
-  } catch {}
-}
-
-async function gueteLaden() {
-  try {
-    const g = await api("/api/guete");
-    const lowo = g.lernschicht?.lowo;
-    const b = g.jurorBaseline?.kennzahlen;
-    $("gueteColab").textContent = [
-      b ? `Juror (Einzelbewerter-Goldset): ${b.treffer}/${b.entschieden} = ${Math.round(b.quote * 100)} %` : null,
-      lowo ? `Website-disjunktes LOWO: ${lowo.treffer}/${lowo.entschieden} = ${Math.round(lowo.quote * 100)} %` : null,
-    ].filter(Boolean).join(" · ") || "Noch keine Trainingswerte geladen.";
-  } catch {}
-}
-
 async function berichteLaden() {
   const l = await api("/api/berichte");
   const box = $("berichte");
@@ -818,7 +767,7 @@ $("pruef").onclick = () => jobStart("pruefen", { url: $("url").value.trim() || "
 $("erk").onclick = () => jobStart("erkunden", { url: $("url").value.trim() || "https://example.org" });
 $("doc").onclick = () => jobStart("doctor", {});
 $("synthese").onclick = () => jobStart("synthese", {});
-$("trainieren").onclick = () => jobStart("trainieren", {}).then(() => gueteLaden());
+$("trainieren").onclick = () => jobStart("trainieren", {});
 $("neu").onclick = geraeteLaden;
 $("emu").onclick = () => api("/api/emulator", { method: "POST", body: JSON.stringify({ avd: $("avd").value }) }).then(() => setStatus("Emulator startet", "live")).catch((e) => setStatus(e.message, "fehler"));
 $("liveAndroid").onclick = async () => {

@@ -6,8 +6,6 @@ Use it to audit a website, explore a web app, test Android interfaces, compare d
 
 **Project status:** actively developed; research and evaluation features are experimental. See [limitations and evaluation](#evaluation-and-limitations) before interpreting scores.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leifsterman/leifui/blob/main/training/leifui_colab_gpu_training.ipynb) — train the pairwise visual ranker on a free **Google Colab T4 GPU** using the curated top-designer reference catalog (`daten/designer-vorbilder.json`) and strict website-disjoint **LOWO** validation.
-
 *(Ausführliche deutsche Anleitung: [LIESMICH.md](LIESMICH.md) · Konzept: [KONZEPT.md](KONZEPT.md) · Training & Benchmarks: [TRAINING-KONZEPT.md](TRAINING-KONZEPT.md) · Wissenschaftliche Quellen: [QUELLEN.md](QUELLEN.md))*
 
 ---

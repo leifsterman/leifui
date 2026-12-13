@@ -279,12 +279,13 @@ export function daumenkarteSvg(ist, { geraet = "handy", hand = "rechts", titel =
   const taps = (ist.tapListe || []).map((t) => ({ ...t, ...pkt(t) }));
   const linie = [ruhe, ...taps].map((p) => `${p.x},${p.y}`).join(" ");
   const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
-  return [`<svg xmlns="http://www.w3.org/2000/svg" width="${b}" height="${h + 24}" viewBox="0 0 ${b} ${h + 24}" font-family="sans-serif" font-size="11">`,
+  return [`<svg xmlns="http://www.w3.org/2000/svg" width="${b}" height="${h + 38}" viewBox="0 0 ${b} ${h + 38}" font-family="sans-serif" font-size="11">`,
     `<title>${esc(titel || "Daumenkarte")}</title>`, `<g>${teile.join("")}</g>`,
     `<rect x="0.5" y="0.5" width="${b - 1}" height="${h - 1}" fill="none" stroke="#555"/>`,
     `<polyline points="${linie}" fill="none" stroke="#333" stroke-width="1.5" stroke-dasharray="4 3"/>`,
     `<circle cx="${ruhe.x}" cy="${ruhe.y}" r="4" fill="#fff" stroke="#333"/>`,
     ...taps.map((t) => `<g><circle cx="${t.x}" cy="${t.y}" r="9" fill="${t.wirkung === "keine" ? "#b3261e" : "#1d3557"}"/><text x="${t.x}" y="${t.y + 4}" fill="#fff" text-anchor="middle">${t.nr}</text><title>${esc(`${t.nr}: ${t.name} (${t.zone}, ${t.wegMm} mm)`)}</title></g>`),
-    `<text x="4" y="${h + 16}" fill="#333">${esc(`${titel ? `${titel}: ` : ""}${ist.taps} Taps, ${zahl(ist.daumenwegMm)} mm, ${ist.umgreifen}× umgreifen`)}</text>`,
+    ...(titel ? [`<text x="4" y="${h + 15}" fill="#333">${esc(titel)}</text>`] : []),
+    `<text x="4" y="${h + (titel ? 31 : 15)}" fill="#333">${esc(`${ist.taps} Taps · ${zahl(ist.daumenwegMm)} mm · ${ist.umgreifen}× umgreifen`)}</text>`,
     "</svg>"].join("");
 }

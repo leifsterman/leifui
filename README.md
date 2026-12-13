@@ -117,6 +117,8 @@ LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) prov
 
 ## Programmatic Usage (Playwright & Modules)
 
+The npm package name is configured in `package.json`, but **`leifui-tools` is not published to the npm registry yet**. Until a release is published, use the source checkout above. To link it into a separate local project, run `npm link` in the LeifUI directory and `npm link leifui-tools` in the consuming project.
+
 ```js
 import { test } from "@playwright/test";
 import { pruefeSeite, erwarteTestperson, geraetProfil } from "leifui-tools";
@@ -147,6 +149,14 @@ npm run doctor
 Every rule module (`src/*-regeln.mjs`) is pure JavaScript with zero network or filesystem dependencies, verified across **Ubuntu, Windows, and macOS** in GitHub Actions.
 
 ---
+
+## Community and project policies
+
+- [Contributing guidelines](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Open an issue](https://github.com/leifsterman/leifui/issues)
+- [View the source and releases](https://github.com/leifsterman/leifui)
 
 ## License
 

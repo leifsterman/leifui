@@ -16,6 +16,8 @@ import { auftragBauen } from "./ui-regeln.mjs";
 import { zieleLaden, zielProfilAufloesen } from "./ziele.mjs";
 import { zieleFormatieren } from "./ziele-regeln.mjs";
 import { selbsttest as syntheseSelbsttest } from "./synthese.mjs";
+import { vertiefenErstellen } from "./vertiefen.mjs";
+import { urteilSpeichern } from "./urteil.mjs";
 
 import { DATEN, SRC, berichtBasis, berichtOrdner } from "./orte.mjs";
 const BERICHT = () => path.join(berichtOrdner(), "testpersonen.md");
@@ -89,6 +91,16 @@ export const WERKZEUGE = [
     inputSchema: { type: "object", additionalProperties: false, properties: {} },
   },
   {
+    name: "leifui_vertiefen",
+    description: "Baustein H4: Erstellt für eine gewählte Variante (oder Platz 1 aus rennen.json) einen gezielten Verfeinerungsauftrag plus fertigen Playwright-Sperrklinken-Test.",
+    inputSchema: { type: "object", additionalProperties: false, properties: { rennen: { type: "string" }, variante: { type: "string" }, ziel: { type: "string" }, zielprofil: { type: "string" }, url: { type: "string" }, bild: { type: "string" }, geraet: { type: "string", enum: ["handy", "desktop"] }, persona: { type: "string" }, aufgaben: { type: "array", items: { type: "string" } } } },
+  },
+  {
+    name: "leifui_urteil",
+    description: "Baustein E: Speichert ein menschliches Paarurteil (Sieger vs. Verlierer) lokal unter .leifui/gold/urteile.json und liefert die aktuelle Selbststabilitäts-Statistik zurück.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["sieger", "verlierer"], properties: { sieger: { type: "string" }, verlierer: { type: "string" }, gleich: { type: "boolean" }, ziel: { type: "string" }, geraet: { type: "string" }, grund: { type: "string" } } },
+  },
+  {
     name: "leifui_profil",
     description: "Liest das Projektprofil des LeifUI Live-Testers (Designziel, Stil, Zielgruppe, Seiten, Aufgaben, Schalter, Empfehlungs-Entscheidungen) und nennt offene Fragen, die du dem Menschen stellen solltest, bevor du prüfst. Zuerst aufrufen.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -154,6 +166,14 @@ export async function werkzeugAufrufen(name, a = {}) {
     const baseline = JSON.parse(await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").catch(() => "null"));
     const training = JSON.parse(await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").catch(() => "null"));
     return text({ jurorBaseline: baseline, lernschicht: training ? { zeit: training.zeit, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
+  }
+  if (name === "leifui_vertiefen") {
+    try { return text(await vertiefenErstellen(a)); }
+    catch (e) { return fehler(e.message); }
+  }
+  if (name === "leifui_urteil") {
+    try { return text(await urteilSpeichern(a)); }
+    catch (e) { return fehler(e.message); }
   }
   if (name === "leifui_profil") {
     const { profil, vorhanden } = await profilLaden();

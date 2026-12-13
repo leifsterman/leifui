@@ -71,9 +71,33 @@ test("MCP: leifui_synthese und leifui_guete liefern strukturierte Nachweise", as
   assert.equal(g.jurorBaseline.goldset, 42);
 });
 
+test("MCP: leifui_vertiefen und leifui_urteil arbeiten lokal sauber", async () => {
+  const v = await werkzeugAufrufen("leifui_vertiefen", { variante: "entwurf-2", ziel: "ultra-minimal", url: "http://127.0.0.1:4199/" });
+  assert.ok(!v.isError);
+  const vd = JSON.parse(v.content[0].text);
+  assert.equal(vd.variante, "entwurf-2");
+  assert.match(vd.auftrag, /Vertiefungs-Auftrag/);
+  assert.match(vd.testCode, /erwarteTestperson/);
+
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "leifui-urteil-"));
+  const vorher = process.env.LEIFUI_PROJEKT;
+  try {
+    process.env.LEIFUI_PROJEKT = tmp;
+    const u = await werkzeugAufrufen("leifui_urteil", { sieger: "A", verlierer: "B", ziel: "ultra-minimal", grund: "klarer" });
+    assert.ok(!u.isError);
+    const ud = JSON.parse(u.content[0].text);
+    assert.equal(ud.statistik.gesamt, 1);
+    assert.equal(ud.stabilePaare, 1);
+  } finally {
+    if (vorher === undefined) delete process.env.LEIFUI_PROJEKT;
+    else process.env.LEIFUI_PROJEKT = vorher;
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("MCP: JSON-RPC initialize und tools/list", async () => {
   const init = await nachrichtBeantworten({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
   assert.equal(init.result.serverInfo.name, "leifui-live");
   const tools = await nachrichtBeantworten({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.ok(tools.result.tools.length >= 13);
+  assert.ok(tools.result.tools.length >= 15);
 });

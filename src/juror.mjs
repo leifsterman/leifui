@@ -54,7 +54,7 @@ async function codexFragen(system, text, bildPfade, { modell = "", cwd = process
 async function geminiFragen(system, text, bildPfade, { modell = "", cwd = process.cwd() } = {}) {
   const schemaText = JSON.stringify(JUROR_SCHEMA);
   const prompt = `${system}\n\n${text}\n\nBild 1 (A): @${bildPfade[0]}\nBild 2 (B): @${bildPfade[1]}\n\nAntworte ausschließlich als gültiges JSON gemäß diesem Schema (kein Markdown drumherum):\n${schemaText}`;
-  const args = ["-o", "json"];
+  const args = ["--skip-trust", "-o", "json"];
   if (modell && modell !== "sonnet") args.push("-m", modell);
   args.push("-p", prompt);
   const r = await prozess("gemini", args, { cwd });

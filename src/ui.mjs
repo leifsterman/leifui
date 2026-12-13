@@ -13,6 +13,7 @@ import { DATEN, PAKET, SRC, berichtBasis, projektWurzel, browserPfad } from "./o
 import { auftragBauen, zugriffErlaubt, feedbackAuftrag } from "./ui-regeln.mjs";
 import { adbGeraete } from "./doctor-regeln.mjs";
 import { zieleLaden } from "./ziele.mjs";
+import { urteilSpeichern } from "./urteil.mjs";
 
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
 const win = process.platform === "win32";
@@ -86,6 +87,10 @@ export function server() {
         const jurorBaseline = await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").then(JSON.parse).catch(() => null);
         const training = await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").then(JSON.parse).catch(() => null);
         return senden(res, 200, { jurorBaseline, lernschicht: training ? { zeit: training.zeit, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
+      }
+      if (u.pathname === "/api/urteil" && req.method === "POST") {
+        const b = await body(req);
+        return senden(res, 200, await urteilSpeichern(b));
       }
       if (u.pathname === "/api/berichte") {
         const basis = berichtBasis(), liste = [];

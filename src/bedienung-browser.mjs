@@ -9,8 +9,8 @@
 //   const k = r.kennzahlen();          // Taps, Daumenweg, Umgreifen, KLM …
 //
 // Wichtig: Der Rekorder scrollt nie heimlich. Liegt ein Ziel außerhalb des Bildschirms, wischt er sichtbar
-// dorthin und zählt den Weg als Scrollen. Getippt wird die Mitte des sichtbaren Ziels.
-import { kennzahlen, geraetMm, kontextFuer } from "./bedienung-regeln.mjs";
+// dorthin und zählt den Weg als Scrollen. Getippt wird der daumennächste sichere Punkt des Ziels (tapPunkt).
+import { kennzahlen, geraetMm, kontextFuer, tapPunkt } from "./bedienung-regeln.mjs";
 
 export { kontextFuer };
 
@@ -123,7 +123,8 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
     async tippe(ziel, { name = null } = {}) {
       if (ziel && typeof ziel.boundingBox === "function") {
         const box = await sichtbarMachen(ziel);
-        return tippeAuf(box.x + box.width / 2, box.y + box.height / 2, name);
+        const p = tapPunkt(box, g, hand);
+        return tippeAuf(p.x, p.y, name);
       }
       if (!(Number.isFinite(ziel?.x) && Number.isFinite(ziel?.y))) throw new Error("tippe: Locator oder { x, y } angeben.");
       return tippeAuf(ziel.x, ziel.y, name);

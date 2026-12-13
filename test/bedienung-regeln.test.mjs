@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import {
   GERAETE_MM, geraetMm, kontextFuer, daumenZone, abstandMm, kennzahlen, protokollPruefen, wirkungsgrad,
   sperrePruefen, baselineAus, aufgabeNormalisieren, wichtigkeit, befundeAus, berichtMd, daumenkarteSvg, ANNAHMEN,
+  fehlerquote, ruhepunktPx, tapPunkt,
 } from "../src/bedienung-regeln.mjs";
-import { MM_PRO_PX } from "../src/testpersonen-regeln.mjs";
+import { MM_PRO_PX, zeigezeit, FFITTS_BI2013 } from "../src/testpersonen-regeln.mjs";
+import { readFile } from "node:fs/promises";
 
 test("Gerät: echte mm je CSS-px statt CSS-Referenzpixel", () => {
   const g = geraetMm("handy");
@@ -21,21 +23,65 @@ test("Gerät: echte mm je CSS-px statt CSS-Referenzpixel", () => {
   assert.equal(kontextFuer("handy").hasTouch, true);
 });
 
-test("Daumenzonen: Mitte und unten bequem, oben umgreifen, Spiegelung für links", () => {
-  assert.equal(daumenZone(195, 420).zone, "bequem");
-  assert.equal(daumenZone(195, 800).zone, "bequem");
-  assert.equal(daumenZone(20, 20).zone, "umgreifen");
-  assert.equal(daumenZone(195, 30).zone, "umgreifen");
-  assert.equal(daumenZone(385, 700).zone, "dehnen", "direkt über der Daumenwurzel muss der Daumen stark beugen");
-  // Links gehalten: oben rechts weiter weg als oben links bei rechter Hand
-  assert.ok(daumenZone(370, 20, "handy", { hand: "links" }).abstandMm > daumenZone(370, 20).abstandMm);
-  // Großes Handy: derselbe Punkt oben liegt weiter weg
-  assert.ok(daumenZone(215, 100, "handy-gross").abstandMm > daumenZone(195, 100).abstandMm);
+test("Daumenzonen: bequem nach le2018, Reichweite nach bergstrom2014, Spiegelung für links", () => {
+  assert.equal(daumenZone(195, 420).zone, "bequem", "Bildmitte");
+  assert.equal(daumenZone(260, 400).zone, "bequem", "Schwerpunkt des bequemen Bereichs");
+  assert.equal(daumenZone(20, 20).zone, "umgreifen", "Ecke oben auf der Gegenseite");
+  assert.equal(daumenZone(195, 30).zone, "umgreifen", "oberer Rand");
+  assert.equal(daumenZone(385, 820).zone, "dehnen", "Ecke unten am Halterand: erreichbar, aber nicht bequem (Daumenballen)");
+  assert.equal(daumenZone(60, 800).zone, "umgreifen", "Ecke unten auf der Gegenseite");
+  assert.ok(daumenZone(20, 20).ueberReichweiteMm > daumenZone(195, 100).ueberReichweiteMm, "weiter weg heißt weiter jenseits der Reichweite");
+  // Links gehalten: gespiegelt
+  assert.equal(daumenZone(20, 820, "handy", { hand: "links" }).zone, "dehnen");
+  assert.equal(daumenZone(330, 800, "handy", { hand: "links" }).zone, "umgreifen");
+  // Großes Handy: derselbe Abstand vom oberen Rand liegt weiter jenseits der Reichweite
+  assert.ok(daumenZone(215, 100, "handy-gross").ueberReichweiteMm > daumenZone(195, 100).ueberReichweiteMm);
   assert.ok(Math.abs(abstandMm({ x: 0, y: 0 }, { x: 390, y: 0 }) - 64.6) < 0.01);
-  for (const a of Object.values(ANNAHMEN)) assert.ok(a.quelle, "jede Annahme hat eine Quelle");
+  const r = ruhepunktPx();
+  assert.equal(daumenZone(r.x, r.y).zone, "bequem", "Ruhepunkt liegt im bequemen Bereich");
+  // Gehäuse: Rand aus Datenblatt
+  assert.ok(Math.abs(geraetMm("handy").randXMm - 3.45) < 0.01);
 });
 
-const tap = (x, y, extra = {}) => ({ typ: "tap", x, y, ziel: { w: 48, h: 48, name: extra.name || "" }, wirkung: "aenderung", ...extra });
+test("Modellwerte: jede Zahl hat eine Quelle aus der Quellenliste oder ist als Annahme begründet", async () => {
+  const { quellen } = JSON.parse(await readFile(new URL("../daten/personas.json", import.meta.url), "utf8"));
+  for (const [name, a] of Object.entries(ANNAHMEN)) {
+    if (a.quelle === "annahme") assert.ok(a.begruendung, `${name}: Annahme ohne Begründung`);
+    else assert.ok(quellen[a.quelle], `${name}: Quelle ${a.quelle} fehlt in personas.json`);
+  }
+  // Fläche der bequemen Kontur: größer als der Mittelwert einer Person (36,4 cm²), weil sie ein Viertel der Personen abdeckt
+  const p = ANNAHMEN.bequemKontur.wert;
+  const flaeche = Math.abs(p.reduce((s, [x, y], i) => { const [x2, y2] = p[(i + 1) % p.length]; return s + x * y2 - x2 * y; }, 0) / 2) / 100;
+  assert.ok(flaeche > 36.4 && flaeche < 90, `Fläche ${flaeche} cm²`);
+});
+
+test("Tap-Punkt: großer Knopf wird am bequemsten Teil getroffen, kleiner in der Mitte", () => {
+  const breit = tapPunkt({ x: 0, y: 780, width: 390, height: 48 });
+  assert.ok(breit.x > 200, `x ${breit.x}`);
+  assert.equal(breit.y, 804, "flacher Knopf: vertikal die Mitte");
+  assert.notEqual(daumenZone(breit.x, breit.y).zone, "umgreifen");
+  assert.deepEqual(tapPunkt({ x: 10, y: 10, width: 40, height: 40 }), { x: 30, y: 30 }, "kleines Ziel: Mitte");
+  const links = tapPunkt({ x: 0, y: 780, width: 390, height: 48 }, "handy", "links");
+  assert.ok(links.x < 190, "linke Hand: linker Teil");
+});
+
+test("Fehlerquote nach Zielgröße (parhi2006)", () => {
+  assert.equal(fehlerquote(3.8), 0.299);
+  assert.equal(fehlerquote(11.5), 0.016);
+  assert.equal(fehlerquote(2), 0.299, "unter dem kleinsten Messpunkt der Randwert");
+  assert.equal(fehlerquote(20), 0.016, "über dem größten Messpunkt der Randwert");
+  assert.ok(fehlerquote(7) > fehlerquote(9.2) && fehlerquote(9.2) > fehlerquote(10));
+  assert.equal(fehlerquote(0), null);
+});
+
+test("Zeigezeit am Handy mit FFitts-Werten aus bi2013", () => {
+  // Gleich große Ziele: doppelte Entfernung kostet höchstens b je bit mehr
+  const nah = zeigezeit(100, 56, { eingabe: "daumen" }), fern = zeigezeit(200, 56, { eingabe: "daumen" });
+  assert.ok(fern > nah && fern - nah <= FFITTS_BI2013.b + 1e-9);
+  assert.ok(zeigezeit(0, 56, { eingabe: "daumen" }) - FFITTS_BI2013.a < 1e-9, "ohne Weg bleibt der Achsenabschnitt");
+});
+
+const tap = (x, y, extra = {}) => ({ typ: "tap", x, y, ziel: { w: 56, h: 56, name: extra.name || "" }, wirkung: "aenderung", ...extra });
 
 test("Kennzahlen: Taps, Weg, Zonen, Eingabe, Scrollen, Fehltaps, KLM", () => {
   const k = kennzahlen([
@@ -100,8 +146,11 @@ test("Aufgaben: Format, Wichtigkeit, Befunde mit Stelle", () => {
   const b = befundeAus(ist, { ideal: { taps: 1, daumenwegMm: 10, klmSekunden: 2 } });
   const arten = b.map((x) => x.art);
   for (const art of ["umgreifen", "fehltap", "rueckschritt", "umweg", "ziel-klein"]) assert.ok(arten.includes(art), art);
-  assert.equal(b.filter((x) => x.art === "ziel-klein").length, 1, "48-px-Ziele sind groß genug");
-  assert.match(b.find((x) => x.art === "ziel-klein").vorschlag, /43 CSS-px/);
+  assert.equal(b.filter((x) => x.art === "ziel-klein").length, 1, "56-px-Ziele (9,3 mm) sind groß genug");
+  const klein = b.find((x) => x.art === "ziel-klein");
+  assert.match(klein.vorschlag, /56 CSS-px/);
+  assert.match(klein.text, /Fehlerquote etwa 25,7 %/);
+  assert.ok(ist.erwarteteFehltaps > 0.25 && ist.erwarteteFehltaps < 0.5, `erwartet ${ist.erwarteteFehltaps}`);
   assert.ok(b.every((x) => x.stelle && x.vorschlag && ["●", "◐", "○"].includes(x.ebene)));
 });
 
@@ -112,7 +161,8 @@ test("Bericht und Daumenkarte", () => {
   assert.match(md, /\| abhaken \| 1 \|/);
   assert.match(md, /Keine Gesamtnote/);
   assert.match(md, /ohne Baseline: abhaken/);
-  assert.match(md, /Annahmen/);
+  assert.match(md, /Modellwerte/);
+  assert.match(md, /bequemKontur: Kontur mit \d+ Punkten \(le2018\)/);
   const svg = daumenkarteSvg(ist, { titel: "Abhaken <1>" });
   assert.match(svg, /^<svg/);
   assert.match(svg, /Abhaken &lt;1&gt;/);

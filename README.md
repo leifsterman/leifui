@@ -18,7 +18,7 @@ LLM juror, UIClip scoring, GPU training, variant picker, dashboard) is frozen; i
 | Layer | Examples | Status |
 |---|---|---|
 | `●` measured | taps, thumb travel, characters typed, scroll distance, dead taps, target size, WCAG findings | deterministic |
-| `◐` model | reach zones, KLM time, persona heuristics | assumptions with sources, to be calibrated with real people |
+| `◐` model | reach zones (Le 2018, Bergstrom-Lehtovirta 2014), expected miss rate (Parhi 2006), KLM time (Bi 2013, Palin 2019), persona heuristics | values from peer-reviewed studies, remaining assumptions marked; see EVIDENZ.md |
 | `○` hint | AI persona comments | opinion, never a score |
 
 There is no overall grade.

@@ -191,17 +191,26 @@ DOI 10.1145/1152215.1152248.
 
 ## Folgen für den Messkern
 
-Diese Punkte sind noch nicht umgesetzt; sie sind der Auftrag für den nächsten Schritt.
+Umgesetzt in `src/bedienung-regeln.mjs` (Werte in `ANNAHMEN`, je mit Quellenschlüssel).
 
-| Heute im Messkern | Befund | Vorschlag |
+| Vorher | Jetzt | Quelle |
 |---|---|---|
-| Daumenzonen als Ring um einen Drehpunkt außen (20–75 mm bequem, über 105 mm umgreifen), eigene Annahme | Le 2018: bequemes Zentrum etwa 25 mm vom Rand und 77 mm hoch, die Ecke unten rechts ist nicht bequem. BL 2014: maximale Reichweite als Parabel | zwei belegte Grenzen: „bequem“ nach Le 2018, „erreichbar“ nach BL 2014 (s = 189,7 mm, d für einen typischen Griff als Annahme), dahinter „umgreifen“ |
-| Mindestgröße 7 mm (hoober2013, Stufe C) | Parhi 2006 und Henze 2011: Fehler fallen bis etwa 9–10 mm deutlich | statt Ja/Nein die erwartete Fehlerquote je Größe aus Parhi 2006 (Labor) und Henze 2011 (Feld); Befund unter 9,2 mm |
-| Zeigezeit mit a = 0,1 s und b = 0,15 s ohne Quelle | Bi 2013: a = 109,8 ms, b = 115,4 ms/bit, σa = 1,5 mm | Werte aus Bi 2013 übernehmen, als Zeigefinger-Messung kennzeichnen |
-| Taste 0,35 s ohne Quelle | Palin 2019: rechter Daumen 30,2 WPM, also etwa 0,40 s je Zeichen | 0,40 s für Einhandbedienung |
-| Denkpause M = 1,35 s | Card 1983, Holleis 2007 | bleibt |
-| Umgreifen mit Gewicht 3 | Eardley 2017 misst keine Kosten | eigene Kennzahl ohne Gewichtung oder Gewicht als Annahme ausweisen |
-| Menütiefe nicht gemessen | Geven 2006 nur schwach | kein Messwert; höchstens Hinweis |
+| Daumenzonen als Ring um einen gedachten Drehpunkt (20–75 mm bequem, über 105 mm umgreifen) | **bequem:** Kontur aus Abb. 6, die mindestens ein Viertel der Personen bequem erreicht (Mittel der vier Geräte, 19 Punkte, Gehäusemaß). **dehnen:** außerhalb davon, aber innerhalb der Reichweiten-Parabel. **umgreifen:** jenseits der Parabel, der Griff muss sich ändern | Le 2018; BL 2014 |
+| – | Parabel mit s = 189,7 mm (Mittel der Studie) und dem Handy-Beispiel der Autoren: Griff 50 mm über der Unterkante, α = 110°, d = 80 mm. Dass die Zeigefingerlinie zur Oberkante kippt, ist eine Annahme | BL 2014 |
+| Ruhepunkt bei 60 % Breite und 72 % Höhe | Schwerpunkt des bequemen Bereichs: 25 mm vom Rand, 77 mm über der Unterkante | Le 2018 |
+| Tap in die Mitte jedes Ziels | daumennächster Punkt im Ziel mit halber Mindestgröße Abstand zum Rand (Vorgehen, Annahme) | – |
+| Mindestgröße 7 mm (Stufe C) | 9,2 mm für alle Alter; je Tap die erwartete Fehlerquote (lineare Interpolation der Labortabelle), Summe als `erwarteteFehltaps` | Parhi 2006 (Henze 2011: im Feld höher) |
+| Zeigezeit a = 0,1 s, b = 0,15 s ohne Quelle | a = 109,8 ms, b = 115,4 ms/bit, σa = 1,5 mm; gemessen mit dem Zeigefinger | Bi 2013 |
+| Taste 0,35 s ohne Quelle | 0,40 s je Zeichen | Palin 2019 |
+| Denkpause M = 1,35 s | bleibt | Card 1983, Holleis 2007 |
+| Umgreifen mit Gewicht 3 | Gewicht bleibt nur für die Rangfolge im Daumenaufwand und ist als Annahme ausgewiesen; die Sperre nutzt die ungewichtete Zahl | Eardley 2017 misst keine Kosten |
+| Menütiefe | kein Messwert | Geven 2006 zu schwach |
+
+**Empfindlichkeit:** Am stärksten hängt das Ergebnis an der Griffhöhe. Mit dem Griff der Autoren
+liegt die Mitte einer unteren Leiste auf einem 6,1-Zoll-Handy knapp (etwa 10 mm) jenseits der
+Reichweite; ein 10 mm tieferer Griff würde sie erreichen und dafür oben verlieren. Le 2018 stützt das:
+Ihr bequemer Bereich endet 15–30 mm über der Unterkante. Der Befund heißt deshalb „Griff anpassen“
+(Handy verschieben oder umgreifen) und ist ◐ Modell, kein gemessener Fehler.
 
 ## Offene Lücken
 
@@ -212,6 +221,8 @@ Diese Punkte sind noch nicht umgesetzt; sie sind der Auftrag für den nächsten 
 - **Ältere Menschen und motorische Einschränkungen:** Zielgröße und Reichweite bei
   über 60-Jährigen.
 - **Kosten eines Griffwechsels** in Zeit und Fehlern.
+- **Griffhöhe am heutigen Handy:** die wichtigste Stellgröße des Reichweitenmodells; bisher nur aus dem
+  Beispiel von BL 2014 (Lumia 900). Eigene Messung mit wenigen Personen würde das Modell am meisten verbessern.
 
 ## Volltexte holen
 

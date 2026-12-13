@@ -45,7 +45,7 @@ export function personaFuerAlter(alter) {
       gelesenerAnteil: w(0.28, "weinreich2008"),
       geduldSekunden: w(10, "nielsen1993"),
       ladezeitMaxSekunden: w(3, "google2016"),
-      zielMinMm: a >= 65 ? w(9.2, "parhi2006", "Ab 65 die Daumengröße mit niedriger Fehlerquote (Parhi u. a. 2006), etwa 56 CSS-px.") : w(7, "hoober2013", "Untergrenze für Daumenziele, etwa 44 CSS-px am Handy (wie WCAG 2.5.5 und Apple 44 pt)."),
+      zielMinMm: w(9.2, "parhi2006", "Kleinste Daumen-Zielgröße ohne deutlichen Fehleranstieg (Parhi u. a. 2006), etwa 56 CSS-px. Für Ältere fehlt ein eigener Messwert."),
       zielMinPxMaus: a >= 65 ? w(44, "wcag22") : w(24, "wcag22"),
       fingerUngenauigkeitMm: w(1.5, "bi2013"),
       fittsFaktor: a <= 40 ? w(1, "annahme", "Basiswert jüngerer Erwachsener.") : w(Math.round((1 + 0.5 * Math.min(1, (a - 40) / 40)) * 100) / 100, "sleimen2013", "Ältere werden mit steigender Schwierigkeit stärker langsamer; Steigung als Startwert bis ×1,5 mit 80."),
@@ -136,10 +136,17 @@ export function verstaendnis(text, stufe) {
 }
 
 // ── Bewegung und Suche ───────────────────────────────────────────────────
-/** Zeigezeit in s. Maus: Fitts (Shannon). Finger: FFitts mit Fingerungenauigkeit σa (bi2013). */
-export function zeigezeit(abstandPx, kantePx, { eingabe = "maus", sigmaMm = 1.5, a = 0.1, b = 0.15, faktor = 1 } = {}) {
-  if (eingabe !== "daumen") return a + b * faktor * Math.log2(abstandPx / Math.max(kantePx, 1) + 1);
-  const d = abstandPx * MM_PRO_PX, wmm = Math.max(kantePx, 1) * MM_PRO_PX;
+/** FFitts-Werte aus Bi, Li, Zhai 2013 (Zeigefinger, 2D-Ziele): T = a + b · log2(A / We + 1), a in s, b in s je bit. */
+export const FFITTS_BI2013 = { a: 0.1098, b: 0.1154, sigmaMm: 1.5 };
+
+/**
+ * Zeigezeit in s. Finger: FFitts mit Fingerungenauigkeit σa und den Werten aus bi2013.
+ * Maus: Fitts (Shannon) mit a = 0,1 s und b = 0,15 s (Annahme, nicht belegt).
+ */
+export function zeigezeit(abstandPx, kantePx, { eingabe = "maus", sigmaMm = FFITTS_BI2013.sigmaMm, a, b, faktor = 1, mmProPx = MM_PRO_PX } = {}) {
+  if (eingabe !== "daumen") return (a ?? 0.1) + (b ?? 0.15) * faktor * Math.log2(abstandPx / Math.max(kantePx, 1) + 1);
+  a ??= FFITTS_BI2013.a; b ??= FFITTS_BI2013.b;
+  const d = abstandPx * mmProPx, wmm = Math.max(kantePx, 1) * mmProPx;
   const sigma = wmm / 4.133;
   const we = Math.sqrt(2 * Math.PI * Math.E) * Math.sqrt(Math.max(sigma ** 2 - sigmaMm ** 2, 0.01));
   return a + b * faktor * Math.log2(d / we + 1);
@@ -958,7 +965,7 @@ export function vergleichen(neu, alt) {
   });
 }
 
-const QUELLEN_KURZ = "Lesen: Brysbaert 2019, Weinreich u. a. 2008, PIAAC 2023 · Verständlichkeit: Amstad 1978, Bamberger & Vanecek 1984 · Bedienen: Fitts/FFitts (Bi u. a. 2013), Hick 1952, Parhi u. a. 2006, Hoober 2013 · Alter: Sleimen-Malkoun 2013, Leung u. a. 2009, WCAG 2.2 · Eindruck: Lindgaard u. a. 2006, Reinecke u. a. 2013/2014 · Gewohnheiten: Nielsen 2000, Bitkom 2026, JIM 2025 · Aufgaben: Fu & Pirolli 2007";
+const QUELLEN_KURZ = "Lesen: Brysbaert 2019, Weinreich u. a. 2008, PIAAC 2023 · Verständlichkeit: Amstad 1978, Bamberger & Vanecek 1984 · Bedienen: Fitts/FFitts (Bi u. a. 2013), Hick 1952, Parhi u. a. 2006, Le u. a. 2018, Hoober 2013 · Alter: Sleimen-Malkoun 2013, Leung u. a. 2009, WCAG 2.2 · Eindruck: Lindgaard u. a. 2006, Reinecke u. a. 2013/2014 · Gewohnheiten: Nielsen 2000, Bitkom 2026, JIM 2025 · Aufgaben: Fu & Pirolli 2007";
 
 /**
  * Markdown-Bericht über alle Läufe.

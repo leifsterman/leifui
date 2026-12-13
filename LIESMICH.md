@@ -28,7 +28,7 @@ r.kennzahlen(); // Taps, daumenwegMm, umgreifen, fehltaps, scrollBildschirme, ei
 - Der Rekorder scrollt nie heimlich; liegt ein Ziel außerhalb, wischt er sichtbar und zählt den Weg.
 - `sperrePruefen(baseline, aktuell)` meldet jede schlechtere Kennzahl, `berichtMd` und `daumenkarteSvg` zeigen das Ergebnis.
 - Geräte mit echten Maßen: `handy` (390 × 844 px = 64,6 × 139,8 mm), `handy-klein`, `handy-gross`, `pixel-8`.
-- Alle Modellwerte (Daumenzonen, KLM) stehen mit Quelle in `ANNAHMEN` und im Bericht.
+- Alle Modellwerte (Daumenzonen, Fehlerquote, KLM) stehen mit Quelle in `ANNAHMEN` und im Bericht; die Belege und Evidenzstufen in `EVIDENZ.md`.
 
 ## 0. Einrichten und in der KI nutzen
 
@@ -265,6 +265,6 @@ ein und klickt nie Kaufen, Senden, Löschen oder Abmelden.
 
 ## Grenzen und Einordnung (Methodik)
 
-- **Bedienbarkeit:** Taps, Wege, Zeichen und Fehltaps sind gemessen (`●`). Daumenzonen, Drehpunkt und KLM-Zeiten sind Annahmen mit Quelle (`◐`), Gerätemaße stammen aus Datenblättern. Beides wird mit echten Menschen kalibriert.
+- **Bedienbarkeit:** Taps, Wege, Zeichen und Fehltaps sind gemessen (`●`). Daumenzonen, Fehlerquoten und KLM-Zeiten sind Modellwerte aus Studien (`◐`), wenige Rest-Annahmen sind als solche markiert, Gerätemaße stammen aus Datenblättern. Beides wird mit echten Menschen kalibriert.
 - **Simulierte Testpersonen:** Alters-Profile (12–90 Jahre) sind parametrisierte Heuristiken. Menschen gleichen Alters unterscheiden sich erheblich in Lesetempo, Geduld, Motorik und Suchverhalten; deshalb ersetzen Simulationen niemals echte Testpersonen (`TESTPROTOKOLL.md`, `leifui kalibrieren`).
 - **Keine künstliche Gesamtnote:** Kontrast, Zielgrößen und Abstände sind gut messbar (`●`); Verständlichkeit, Hierarchie, Passung und Ästhetik bleiben heuristisch oder geschmacksabhängig (`◐`/`○`). Berichte trennen deshalb diese Ebenen und verzichtet bewusst auf eine scheinobjektive 0–100-Gesamtnote.

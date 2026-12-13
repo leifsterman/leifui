@@ -1,6 +1,6 @@
 # LeifUI – Konzept Bedienbarkeit: messen, Schwarm testen, verbessern
 
-Fassung 2 vom 13.12.2026 (Phase 0 und 1 umgesetzt, v3.0.0). Ersetzt die Schwerpunkte des früheren
+Fassung 2 vom 13.12.2026 (Phase 0, 1 und 1b umgesetzt, v3.1.0). Ersetzt die Schwerpunkte des früheren
 TRAINING-KONZEPT.md (Geschmacksurteile trainieren, eingefroren, im Verlauf bis `d116b9e`). [KONZEPT.md](KONZEPT.md) bleibt für Regelschicht, Personas und Erkunder gültig.
 
 ## 1. Ziel
@@ -43,7 +43,7 @@ und im Aufgabenkatalog der App festgehalten.
 |---|---|---|
 | Taps | Zahl der Berührungen bis zum Ziel | ● gemessen |
 | Daumenweg (mm) | Summe der Abstände zwischen aufeinanderfolgenden Tap-Punkten, mit kalibrierter px→mm-Umrechnung | ● gemessen, ◐ in mm |
-| Daumenkosten | Daumenweg je Tap gewichtet nach Erreichbarkeit (bequem, Streckung, Umgreifen nötig); Umgreifen zählt als eigener Strafpunkt | ◐ Modell (Hoober 2013) |
+| Daumenkosten | Daumenweg je Tap gewichtet nach Erreichbarkeit (bequem, Streckung, Griff anpassen); Griffwechsel zählt als eigene Kennzahl „umgreifen“, das Gewicht ist eine Annahme | ◐ Modell (Le 2018, Bergstrom-Lehtovirta 2014) |
 | Scrolldistanz | Summe der Scrollwege in Bildschirmhöhen | ● gemessen |
 | Eingabeaufwand | Zeichen, Feldwechsel, Auswahllisten | ● gemessen |
 | Verlauf | Rückschritte, Sackgassen, Wiederholungen, Fehltaps (Tap ohne Wirkung), Rückgängig | ● gemessen |
@@ -60,7 +60,8 @@ und eine Rangliste der Aufgaben nach Aufwand und Verwirrung.
 ### Daumenmodell, ehrlich kalibriert
 
 - **px→mm:** Gerätprofil mit echter Bildschirmbreite in mm (Pixel 8 ≈ 64 mm, iPhone 15 ≈ 65 mm). Die CSS-px-Annahme entfällt.
-- **Zonen:** Erreichbarkeit nach Hoober als Raster 3 × 4 über dem Bildschirm; einhändig rechts und links getrennt (Standard rechts, Rechtshänder).
+- **Zonen:** bequem nach der gemessenen Kontur von Le u. a. 2018, erreichbar nach der Reichweiten-Parabel von Bergstrom-Lehtovirta & Oulasvirta 2014, dahinter Griff anpassen; rechts und links gespiegelt (Standard rechts). Gerechnet in Gehäusekoordinaten mit Rand aus dem Datenblatt.
+- **Tap-Punkt:** Bei großen Zielen tippt der Rekorder den daumennächsten sicheren Punkt (halbe Mindestgröße Abstand zum Rand), nicht die Mitte.
 - **Umgreifen:** Tap im schwer erreichbaren Bereich, auf den ein Tap im bequemen Bereich folgt, zählt als ein Griffwechsel.
 - **Fehltap-Wahrscheinlichkeit:** nach FFitts aus Zielbreite und Fingerungenauigkeit. Der Tester darf daneben tippen, wie ein Mensch.
 
@@ -163,7 +164,7 @@ Eingefroren heißt: Code bleibt im Verlauf, wird aus Standardbefehlen, Doku und 
 |---|---|---|
 | 0 Aufräumen ✅ | Eine Quelle entschieden und eingerichtet; eingefrorene Teile aus Befehlen und Doku genommen | Tests grün in beiden Repos |
 | 1 Messkern ✅ | Gerätprofile mit echten mm, Tap-Protokoll, Kennzahlen (Taps, Daumenweg, Umgreifen, KLM), Aufgabenformat mit Idealweg | Node-Tests der Regeln, Sensitivitätsprüfung mit schlechterer Fassung |
-| 1b Evidenz | Acht Studien im Volltext gelesen, Evidenzstufen A–D, Vorschläge für den Umbau: [EVIDENZ.md](EVIDENZ.md) | Umbau des Messkerns steht aus |
+| 1b Evidenz ✅ | Acht Studien im Volltext gelesen, Evidenzstufen A–D ([EVIDENZ.md](EVIDENZ.md)); Messkern umgestellt: Zonen nach Le 2018 und Bergstrom-Lehtovirta 2014, Fehlerquote nach Parhi 2006, Zeigen nach Bi 2013, Taste nach Palin 2019, Tap-Punkt am bequemsten Teil großer Ziele | Node-Tests, Gegenprobe im Browser, Quellenprüfung für jeden Modellwert |
 | 2 Sitzungsdienst | Koordinatenbedienung im Browser mit Protokoll, Fehltaps möglich | Skriptlauf an Leifplanner, 3 Aufgaben, Protokoll plausibel |
 | 3 Schwarm klein | Matrix, Subagenten, Auswerter, Bericht (Smoke: 6 Tester) | Bericht mit Befunden „n von N“, Wiederholbarkeit sichtbar |
 | 4 Schleife | 3 echte Verbesserungen aus Befunden, vorher/nachher | Kennzahlen besser, Sperre aktiv |
@@ -173,7 +174,7 @@ Eingefroren heißt: Code bleibt im Verlauf, wird aus Standardbefehlen, Doku und 
 ## Stand nach Phase 0 und 1
 
 - Eingefroren und entfernt: siehe Abschnitt 7; wiederherstellbar mit `git checkout d116b9e -- <pfad>`.
-- `src/bedienung-regeln.mjs`: Gerätemaße (`GERAETE_MM`), Daumenzonen mit Drehpunkt, `kennzahlen`, `wirkungsgrad`,
+- `src/bedienung-regeln.mjs`: Gerätemaße mit Gehäuse (`GERAETE_MM`), Daumenzonen nach Studien, `fehlerquote`, `tapPunkt`, `kennzahlen`, `wirkungsgrad`,
   `sperrePruefen`, `baselineAus`, `aufgabeNormalisieren`, `befundeAus` (umgreifen, ziel-klein, fehltap, scrollen,
   rueckschritt, umweg), `berichtMd`, `daumenkarteSvg`. Alle Modellwerte in `ANNAHMEN` mit Quelle.
 - `src/bedienung-browser.mjs`: Rekorder (`tippe`, `eingeben`, `taste`, `wische`, `zurueck`, `kennzahlen`).

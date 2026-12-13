@@ -6,9 +6,15 @@
     "weinreich2008": "Weinreich, H., Obendorf, H., Herder, E., Mayer, M. (2008): Not quite the average. ACM Transactions on the Web 2(1). Nutzer lesen höchstens rund 28 % der Wörter einer Seite.",
     "nielsen1993": "Nielsen, J. (1993): Usability Engineering, Kap. 5 (nach Miller 1968): 0,1 s / 1 s / 10 s Antwortgrenzen; ab 10 s reißt die Aufmerksamkeit ab.",
     "google2016": "Google/SOASTA (2016): 53 % der mobilen Besuche werden abgebrochen, wenn das Laden länger als 3 s dauert.",
-    "parhi2006": "Parhi, P., Karlson, A., Bederson, B. (2006): Target size study for one-handed thumb use on small touchscreen devices. MobileHCI. Mindestens 9,2 mm (einzelne Ziele) bzw. 9,6 mm (Folgen).",
+    "parhi2006": "Parhi, P., Karlson, A., Bederson, B. (2006): Target size study for one-handed thumb use on small touchscreen devices. MobileHCI. 20 Personen, Fehler 29,9 % bei 3,8 mm bis 1,6 % bei 11,5 mm. Mindestens 9,2 mm (einzelne Ziele) bzw. 9,6 mm (Folgen).",
     "hoober2013": "Hoober, S. (2013): How do users really hold mobile devices? UXmatters. 1.333 Beobachtungen, 49 % einhändig mit Daumen.",
-    "bi2013": "Bi, X., Li, Y., Zhai, S. (2013): FFitts Law. CHI. Finger-Fitts mit absoluter Fingerungenauigkeit σa ≈ 1,5 mm.",
+    "le2018": "Le, H. V., Mayer, S., Bader, P., Henze, N. (2018): Fingers' Range and Comfortable Area for One-Handed Smartphone Interaction Beyond the Touchscreen. CHI. 16 Personen, 4 Handys, Motion-Capture: bequemer Daumenbereich etwa 36 cm², Schwerpunkt etwa 25 mm vom Rand und 77 mm über der Unterkante.",
+    "bergstrom2014": "Bergstrom-Lehtovirta, J., Oulasvirta, A. (2014): Modeling the functional area of the thumb on mobile touchscreen surfaces. CHI. 20 Personen: maximale Daumenreichweite als Parabel aus Fingerspanne und Griff (R² 0,95 im Mittel, kreuzvalidiert 0,68).",
+    "palin2019": "Palin, K., Feit, A. M., Kim, S., Kristensson, P. O., Oulasvirta, A. (2019): How do People Type on Mobile Devices? MobileHCI. 37.370 Personen: 36,2 Wörter/min, mit dem rechten Daumen allein 30,2.",
+    "henze2011": "Henze, N., Rukzio, E., Boll, S. (2011): 100,000,000 Taps: Analysis and Improvement of Touch Performance in the Large. MobileHCI. 120 Mio. Taps im Feld: Fehlerquoten deutlich über Laborwerten, am Rand höher.",
+    "holleis2007": "Holleis, P., Otto, F., Hussmann, H., Schmidt, A. (2007): Keystroke-Level Model for Advanced Mobile Phone Interaction. CHI. Mentaler Operator M = 1,35 s am Handy bestätigt.",
+    "card1983": "Card, S. K., Moran, T. P., Newell, A. (1983): The Psychology of Human-Computer Interaction. Keystroke-Level Model, Operator M = 1,35 s.",
+    "bi2013": "Bi, X., Li, Y., Zhai, S. (2013): FFitts Law: Modeling Finger Touch with Fitts' Law. CHI. Zeigefinger, 12 Personen: σa ≈ 1,5 mm (2D), T = 109,8 ms + 115,4 ms · ID.",
     "hick1952": "Hick (1952) / Hyman (1953): Entscheidungszeit wächst mit log2(n+1) der Alternativen.",
     "wcag22": "W3C WCAG 2.2: 1.4.3 Kontrast 4,5:1 (große Schrift 3:1), 2.5.8 Zielgröße mindestens 24×24 CSS-px, 2.5.5 empfohlen 44×44.",
     "amstad1978": "Amstad, T. (1978): Wie verständlich sind unsere Zeitungen? Deutsche Flesch-Formel: 180 − Satzlänge − 58,5 × Silben/Wort.",
@@ -101,9 +107,9 @@
           "quelle": "google2016"
         },
         "zielMinMm": {
-          "wert": 7,
-          "quelle": "hoober2013",
-          "begruendung": "Untergrenze für Daumenziele, etwa 44 CSS-px am Handy. Früher 9,2 mm, aber mit falscher Umrechnung 25,4/96 mm je px (ergab 35 px)."
+          "wert": 9.2,
+          "quelle": "parhi2006",
+          "begruendung": "Kleinste Daumen-Zielgröße ohne deutlichen Fehleranstieg, etwa 56 CSS-px am Handy (Umrechnung über echte mm je px, siehe EVIDENZ.md)."
         },
         "fingerUngenauigkeitMm": {
           "wert": 1.5,
@@ -190,9 +196,9 @@
           "quelle": "google2016"
         },
         "zielMinMm": {
-          "wert": 7,
-          "quelle": "hoober2013",
-          "begruendung": "Untergrenze für Daumenziele, etwa 44 CSS-px am Handy. Früher 9,2 mm, aber mit falscher Umrechnung 25,4/96 mm je px (ergab 35 px)."
+          "wert": 9.2,
+          "quelle": "parhi2006",
+          "begruendung": "Kleinste Daumen-Zielgröße ohne deutlichen Fehleranstieg, etwa 56 CSS-px am Handy (Umrechnung über echte mm je px, siehe EVIDENZ.md)."
         },
         "zielMinPxMaus": {
           "wert": 24,

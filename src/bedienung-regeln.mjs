@@ -2,49 +2,87 @@
 // Kennzahlen aus einem Tap-Protokoll, Wirkungsgrad gegen den Idealweg, Sperre gegen Verschlechterung,
 // Bericht und Daumenkarte (SVG). Konzept: BEDIENBARKEIT-KONZEPT.md.
 //
-// Ebenen wie überall in LeifUI: ● gemessen (Taps, Wege, Zeichen), ◐ Modell (Daumenzonen, KLM-Zeit),
-// ○ Hinweis. Alle Modellwerte stehen mit Quelle in ANNAHMEN und werden mit echten Menschen kalibriert.
+// Ebenen wie überall in LeifUI: ● gemessen (Taps, Wege, Zeichen), ◐ Modell (Daumenzonen, Fehlerquote,
+// KLM-Zeit), ○ Hinweis. Alle Modellwerte stehen mit Quelle in ANNAHMEN; die Belege dazu in EVIDENZ.md.
 import { zeigezeit } from "./testpersonen-regeln.mjs";
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
+const zahl = (x) => (x == null ? "–" : String(x).replace(".", ","));
 
 /**
- * Handys mit Viewport (CSS-px) und sichtbarer Bildfläche (mm). Werte aus Datenblättern
- * (Auflösung ÷ ppi), bis sie am eigenen Gerät nachgemessen sind.
+ * Handys mit Viewport (CSS-px), sichtbarer Bildfläche und Gehäuse (mm). Werte aus Datenblättern
+ * (Auflösung ÷ ppi, Gehäusemaße), bis sie am eigenen Gerät nachgemessen sind. Die Bildfläche liegt
+ * mittig im Gehäuse; der Rand ist die halbe Differenz.
  */
 export const GERAETE_MM = {
-  handy: { name: "Referenzhandy 6,1 Zoll (z. B. iPhone 14/15)", breitePx: 390, hoehePx: 844, breiteMm: 64.6, hoeheMm: 139.8, quelle: "datenblatt" },
-  "handy-klein": { name: "Kleines Handy 5,4 Zoll (z. B. iPhone 13 mini)", breitePx: 375, hoehePx: 812, breiteMm: 57.6, hoeheMm: 124.7, quelle: "datenblatt" },
-  "handy-gross": { name: "Großes Handy 6,7 Zoll (z. B. iPhone 15 Pro Max)", breitePx: 430, hoehePx: 932, breiteMm: 71.2, hoeheMm: 154.4, quelle: "datenblatt" },
-  "pixel-8": { name: "Android 6,2 Zoll (Pixel 8)", breitePx: 412, hoehePx: 915, breiteMm: 64.1, hoeheMm: 142.4, quelle: "datenblatt" },
+  handy: { name: "Referenzhandy 6,1 Zoll (z. B. iPhone 14/15)", breitePx: 390, hoehePx: 844, breiteMm: 64.6, hoeheMm: 139.8, gehaeuseBreiteMm: 71.5, gehaeuseHoeheMm: 146.7, quelle: "datenblatt" },
+  "handy-klein": { name: "Kleines Handy 5,4 Zoll (z. B. iPhone 13 mini)", breitePx: 375, hoehePx: 812, breiteMm: 57.6, hoeheMm: 124.7, gehaeuseBreiteMm: 64.2, gehaeuseHoeheMm: 131.5, quelle: "datenblatt" },
+  "handy-gross": { name: "Großes Handy 6,7 Zoll (z. B. iPhone 15 Pro Max)", breitePx: 430, hoehePx: 932, breiteMm: 71.2, hoeheMm: 154.4, gehaeuseBreiteMm: 76.7, gehaeuseHoeheMm: 159.9, quelle: "datenblatt" },
+  "pixel-8": { name: "Android 6,2 Zoll (Pixel 8)", breitePx: 412, hoehePx: 915, breiteMm: 64.1, hoeheMm: 142.4, gehaeuseBreiteMm: 70.8, gehaeuseHoeheMm: 150.5, quelle: "datenblatt" },
 };
 
-/** Modellannahmen mit Quelle. Werden nur über Kalibrierung mit echten Menschen geändert. */
+/**
+ * Modellwerte mit Quelle (Schlüssel in daten/personas.json unter „quellen“, Belege in EVIDENZ.md).
+ * Nur Studien der Stufen A und B liefern Messwerte; alles andere heißt „annahme“ und braucht eine Begründung.
+ * Gehäusekoordinaten: u = mm vom Rand der haltenden Hand nach innen, v = mm über der Unterkante.
+ */
 export const ANNAHMEN = {
-  // Daumen: Drehpunkt (Daumensattelgelenk) beim einhändigen Halten rechts außerhalb der Bildkante, etwas über dem unteren Rand.
-  drehpunktAussenMm: { wert: 10, quelle: "annahme", begruendung: "Daumenwurzel liegt seitlich neben dem Gerät (hoober2013, Haltebilder)." },
-  drehpunktUntenMm: { wert: 25, quelle: "annahme", begruendung: "Handy liegt auf dem kleinen Finger, Daumenwurzel etwa 2–3 cm über der Unterkante." },
-  bequemVonMm: { wert: 20, quelle: "annahme", begruendung: "Näher am Gelenk muss der Daumen stark beugen (äußerste Ecke unten an der Halteseite)." },
-  bequemBisMm: { wert: 75, quelle: "annahme", begruendung: "Bequemer Bogen des Daumens; ergibt die bekannte Zone in der Mitte und unten (hoober2013)." },
-  reichweiteMm: { wert: 105, quelle: "annahme", begruendung: "Darüber reicht der Daumen nicht, die Hand muss umgreifen oder die zweite Hand hilft." },
-  zielMinMm: { wert: 7, quelle: "hoober2013", begruendung: "Untergrenze für Daumenziele (etwa 44 CSS-px am Handy, wie WCAG 2.5.5)." },
-  zonenGewicht: { wert: { bequem: 1, dehnen: 1.5, umgreifen: 3 }, quelle: "annahme", begruendung: "Aufwand je mm Daumenweg nach Ziel-Zone; nur für die Rangfolge, nicht als Zeit." },
+  bequemKontur: {
+    wert: [[0, 58], [0, 126], [20, 127], [30, 125], [41, 115], [50, 110], [59, 100], [65, 90], [69, 80], [72, 70], [72, 60], [71, 50], [69, 40], [63, 30], [50, 20], [35, 18], [20, 22], [12, 30], [5, 45]],
+    quelle: "le2018",
+    begruendung: "Bereich, den mindestens ein Viertel der 16 Personen ohne Griffwechsel bequem erreicht (Abb. 6, Mittel der vier Geräte, abgelesen ±5 mm). Die Ecke unten am Halterand liegt außerhalb (Daumenballen).",
+  },
+  fingerspanneMm: { wert: 189.7, quelle: "bergstrom2014", begruendung: "Mittlere Spanne Daumen–Zeigefinger der 20 Personen; einziges Handmaß, das die Reichweite vorhersagt." },
+  griffHoeheMm: { wert: 50, quelle: "bergstrom2014", begruendung: "Beispiel der Autoren für einhändigen Griff am Handy: Zeigefingerlinie trifft den Halterand 50 mm über der Unterkante." },
+  griffWinkelGrad: { wert: 110, quelle: "bergstrom2014", begruendung: "Beispiel der Autoren (α = 110°). Dass die Zeigefingerlinie zur Oberkante kippt, ist eine Annahme (Hand kommt von unten)." },
+  zeigefingerAbstandMm: { wert: 80, quelle: "bergstrom2014", begruendung: "Beispiel der Autoren für den gestreckten Zeigefinger hinter dem Handy (d = 80 mm)." },
+  zielMinMm: { wert: 9.2, quelle: "parhi2006", begruendung: "Kleinste Zielgröße ohne deutlichen Fehleranstieg bei einzelnen Daumen-Taps (9,6 mm bei Folgen)." },
+  zonenGewicht: { wert: { bequem: 1, dehnen: 1.5, umgreifen: 3 }, quelle: "annahme", begruendung: "Nur für die Rangfolge im Daumenaufwand; kein Messwert (Eardley 2017 misst keine Kosten für Griffwechsel). Nicht in der Sperre." },
   // KLM (Card, Moran, Newell 1983), für Touch angepasst.
-  denkenS: { wert: 1.35, quelle: "card1983", begruendung: "Operator M: sich orientieren und entscheiden." },
-  tasteS: { wert: 0.35, quelle: "annahme", begruendung: "Bildschirmtastatur langsamer als K = 0,28 s am PC (card1983); zu kalibrieren." },
-  scrollS: { wert: 1, quelle: "annahme", begruendung: "Wischen und neu orientieren je Bildschirmhöhe (wie scrollzeit im Suchmodell)." },
-  zurueckS: { wert: 0.5, quelle: "annahme", begruendung: "Zurück-Geste oder Systemtaste." },
+  denkenS: { wert: 1.35, quelle: "card1983", begruendung: "Operator M: sich orientieren und entscheiden; am Handy bestätigt (holleis2007)." },
+  zeigenA: { wert: 0.1098, quelle: "bi2013", begruendung: "FFitts-Achsenabschnitt in s (Zeigefinger, 2D-Ziele); für den Daumen nicht eigens gemessen." },
+  zeigenB: { wert: 0.1154, quelle: "bi2013", begruendung: "FFitts-Steigung in s je bit (Zeigefinger, 2D-Ziele)." },
+  fingerSigmaMm: { wert: 1.5, quelle: "bi2013", begruendung: "Absolute Fingerungenauigkeit σa bei 2D-Zielen." },
+  tasteS: { wert: 0.4, quelle: "palin2019", begruendung: "Rechter Daumen allein 30,2 Wörter/min, etwa 0,40 s je Zeichen (37.370 Personen)." },
+  scrollS: { wert: 1, quelle: "annahme", begruendung: "Wischen und neu orientieren je Bildschirmhöhe; kein belegter Wert." },
+  zurueckS: { wert: 0.5, quelle: "annahme", begruendung: "Zurück-Geste oder Systemtaste; kein belegter Wert." },
 };
 const A = (name) => ANNAHMEN[name].wert;
 
-/** Gerät mit mm-je-px; akzeptiert Namen aus GERAETE_MM oder ein eigenes Objekt mit breitePx/breiteMm. */
+/** Bergstrom-Lehtovirta & Oulasvirta 2014, Gleichung 5: y = a·(x + h)² + s − d·(1 + a_k) − b_k (mm). */
+export const BL2014 = { a: -0.013, h: -15.996, ak: -0.257, bk: 64.655 };
+
+/**
+ * Fehlerquote einzelner Daumen-Taps nach Zielgröße (Parhi u. a. 2006, Tabelle der diskreten Aufgabe,
+ * einhändig, Labor). Im Feld liegen die Quoten höher (Henze u. a. 2011).
+ */
+export const FEHLER_PARHI2006 = [[3.8, 0.299], [5.8, 0.129], [7.7, 0.05], [9.6, 0.028], [11.5, 0.016]];
+
+/** Erwartete Fehlerquote (0–1) für ein Ziel mit kleinster Kante in mm; außerhalb der Messpunkte der Randwert. */
+export function fehlerquote(kanteMm) {
+  const t = FEHLER_PARHI2006;
+  if (!(kanteMm > 0)) return null;
+  if (kanteMm <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) {
+    if (kanteMm <= t[i][0]) {
+      const [x0, y0] = t[i - 1], [x1, y1] = t[i];
+      return Math.round((y0 + ((y1 - y0) * (kanteMm - x0)) / (x1 - x0)) * 1000) / 1000;
+    }
+  }
+  return t[t.length - 1][1];
+}
+
+/** Gerät mit mm-je-px und Gehäuserand; akzeptiert Namen aus GERAETE_MM oder ein eigenes Objekt mit breitePx/breiteMm. */
 export function geraetMm(geraet = "handy") {
   const g = typeof geraet === "string" ? GERAETE_MM[geraet] : geraet;
   if (!g) throw new Error(`Unbekanntes Gerät „${geraet}“. Möglich: ${Object.keys(GERAETE_MM).join(", ")}`);
   if (!(g.breitePx > 0 && g.breiteMm > 0 && g.hoehePx > 0)) throw new Error("Gerät braucht breitePx, hoehePx und breiteMm.");
   const mmProPx = g.breiteMm / g.breitePx;
-  return { ...g, id: typeof geraet === "string" ? geraet : g.id || "eigenes", mmProPx, hoeheMm: g.hoeheMm ?? g.hoehePx * mmProPx };
+  const hoeheMm = g.hoeheMm ?? g.hoehePx * mmProPx;
+  const randXMm = g.gehaeuseBreiteMm ? (g.gehaeuseBreiteMm - g.breiteMm) / 2 : 3.5;
+  const randYMm = g.gehaeuseHoeheMm ? (g.gehaeuseHoeheMm - hoeheMm) / 2 : 3.5;
+  return { ...g, id: typeof geraet === "string" ? geraet : g.id || "eigenes", mmProPx, hoeheMm, randXMm, randYMm };
 }
 
 /** Playwright-Kontext für ein Handy aus GERAETE_MM (Touch, Handy-Ansicht). */
@@ -53,26 +91,73 @@ export function kontextFuer(geraet = "handy") {
   return { viewport: { width: g.breitePx, height: g.hoehePx }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 }
 
-/** Drehpunkt des Daumens in mm (Ursprung oben links der Bildfläche). */
-export function drehpunkt(g, hand = "rechts") {
-  const x = hand === "links" ? -A("drehpunktAussenMm") : g.breiteMm + A("drehpunktAussenMm");
-  return { x, y: g.hoeheMm - A("drehpunktUntenMm") };
+/** Punkt im Bildausschnitt (CSS-px) in Gehäusekoordinaten: u vom Halterand nach innen, v über der Unterkante (mm). */
+export function gehaeusePunkt(xPx, yPx, g, hand = "rechts") {
+  const xmm = xPx * g.mmProPx;
+  return { u: (hand === "links" ? xmm : g.breiteMm - xmm) + g.randXMm, v: g.hoeheMm - yPx * g.mmProPx + g.randYMm };
 }
 
-/** Ruhestellung des Daumens vor dem ersten Tap (mitten im bequemen Bogen). */
+/** Gehäusekoordinaten (mm) zurück in CSS-px. */
+function pxAusGehaeuse(u, v, g, hand = "rechts") {
+  const xmm = u - g.randXMm;
+  return { x: (hand === "links" ? xmm : g.breiteMm - xmm) / g.mmProPx, y: (g.hoeheMm - (v - g.randYMm)) / g.mmProPx };
+}
+
+function imVieleck([x, y], punkte) {
+  let innen = false;
+  for (let i = 0, j = punkte.length - 1; i < punkte.length; j = i++) {
+    const [xi, yi] = punkte[i], [xj, yj] = punkte[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) innen = !innen;
+  }
+  return innen;
+}
+
+/**
+ * Maximale Daumenreichweite (bergstrom2014) für einen Punkt in Gehäusekoordinaten.
+ * Gibt zurück, wie weit der Punkt jenseits der Reichweite liegt (mm, 0 = erreichbar).
+ */
+export function ueberReichweiteMm(u, v) {
+  const t = ((A("griffWinkelGrad") - 90) * Math.PI) / 180;
+  const dv = v - A("griffHoeheMm");
+  const yh = u * Math.cos(t) + dv * Math.sin(t); // entlang der Zeigefingerlinie ins Gerät
+  const xh = -u * Math.sin(t) + dv * Math.cos(t); // entlang des Rands
+  const grenze = BL2014.a * (xh + BL2014.h) ** 2 + A("fingerspanneMm") - A("zeigefingerAbstandMm") * (1 + BL2014.ak) - BL2014.bk;
+  return Math.max(0, yh - grenze);
+}
+
+/** Ruhestellung des Daumens vor dem ersten Tap: Schwerpunkt des bequemen Bereichs (le2018, etwa 25 mm vom Rand, 77 mm hoch). */
 export function ruhepunktPx(geraet = "handy", hand = "rechts") {
   const g = geraetMm(geraet);
-  const xAnteil = hand === "links" ? 0.4 : 0.6;
-  return { x: g.breitePx * xAnteil, y: g.hoehePx * 0.72 };
+  const p = pxAusGehaeuse(25, 77, g, hand);
+  return { x: Math.min(g.breitePx, Math.max(0, p.x)), y: Math.min(g.hoehePx, Math.max(0, p.y)) };
 }
 
-/** Zone eines Punkts (CSS-px im Bildausschnitt): bequem, dehnen oder umgreifen. */
+/**
+ * Zone eines Punkts (CSS-px im Bildausschnitt):
+ * bequem (le2018), dehnen (erreichbar nach bergstrom2014, aber nicht bequem) oder umgreifen (Griff muss sich ändern).
+ */
 export function daumenZone(xPx, yPx, geraet = "handy", { hand = "rechts" } = {}) {
   const g = geraetMm(geraet);
-  const p = drehpunkt(g, hand);
-  const d = Math.hypot(xPx * g.mmProPx - p.x, yPx * g.mmProPx - p.y);
-  const zone = d > A("reichweiteMm") ? "umgreifen" : d >= A("bequemVonMm") && d <= A("bequemBisMm") ? "bequem" : "dehnen";
-  return { zone, abstandMm: r1(d) };
+  const { u, v } = gehaeusePunkt(xPx, yPx, g, hand);
+  if (imVieleck([u, v], A("bequemKontur"))) return { zone: "bequem", ueberReichweiteMm: 0 };
+  const ueber = ueberReichweiteMm(u, v);
+  return { zone: ueber > 0 ? "umgreifen" : "dehnen", ueberReichweiteMm: r1(ueber) };
+}
+
+/**
+ * Wo ein Daumen ein Ziel trifft: der Punkt im Ziel, der dem Schwerpunkt des bequemen Bereichs am nächsten liegt.
+ * Bei großen Zielen (breite Knöpfe, Listenzeilen) tippt man nicht die Mitte, sondern den bequemsten Teil.
+ * Zum Rand bleibt eine halbe Mindestgröße Abstand (zielMinMm / 2), damit der Tap sicher trifft. Annahme zum Vorgehen.
+ */
+export function tapPunkt(box, geraet = "handy", hand = "rechts") {
+  const g = geraetMm(geraet);
+  const r = ruhepunktPx(g, hand);
+  const rand = A("zielMinMm") / 2 / g.mmProPx;
+  const achse = (start, laenge, ziel) => {
+    const innen = Math.min(laenge / 2, rand);
+    return Math.min(start + laenge - innen, Math.max(start + innen, ziel));
+  };
+  return { x: achse(box.x, box.width, r.x), y: achse(box.y, box.height, r.y) };
 }
 
 /** Abstand zweier Punkte (CSS-px) in mm auf dem Gerät. */
@@ -101,11 +186,11 @@ export function protokollPruefen(protokoll) {
  * @param {"rechts"|"links"} [o.hand]
  * @param {number} [o.sigmaMm]  Fingerungenauigkeit für FFitts (bi2013)
  */
-export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigmaMm = 1.5 } = {}) {
+export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigmaMm = A("fingerSigmaMm") } = {}) {
   protokollPruefen(protokoll);
   const g = geraetMm(geraet);
   let vorher = ruhepunktPx(g, hand);
-  let wegMm = 0, aufwand = 0, scrollPx = 0, zeichen = 0, felder = 0, tasten = 0, fehltaps = 0, zurueck = 0, ansichten = 0;
+  let wegMm = 0, aufwand = 0, fehlerErwartet = 0, scrollPx = 0, zeichen = 0, felder = 0, tasten = 0, fehltaps = 0, zurueck = 0, ansichten = 0;
   const zonen = { bequem: 0, dehnen: 0, umgreifen: 0 };
   const taps = [];
   let klm = A("denkenS"); // Orientierung am Anfang
@@ -115,14 +200,16 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
     neuOrientieren = false;
     if (a.typ === "tap") {
       const d = abstandMm(vorher, a, g);
-      const { zone, abstandMm: zum } = daumenZone(a.x, a.y, g, { hand });
+      const { zone, ueberReichweiteMm: ueber } = daumenZone(a.x, a.y, g, { hand });
       zonen[zone]++;
       wegMm += d;
       aufwand += d * A("zonenGewicht")[zone];
       const kantePx = Math.max(1, Math.min(a.ziel?.w || 44, a.ziel?.h || 44));
-      klm += zeigezeit(d / g.mmProPx, kantePx, { eingabe: "daumen", sigmaMm });
+      klm += zeigezeit(d / g.mmProPx, kantePx, { eingabe: "daumen", sigmaMm, a: A("zeigenA"), b: A("zeigenB"), mmProPx: g.mmProPx });
       const kanteMm = a.ziel?.w && a.ziel?.h ? r1(Math.min(a.ziel.w, a.ziel.h) * g.mmProPx) : null;
-      taps.push({ nr: taps.length + 1, x: Math.round(a.x), y: Math.round(a.y), zone, zumGelenkMm: zum, wegMm: r1(d), kanteMm, name: a.ziel?.name || "", wirkung: a.wirkung || null });
+      const quote = kanteMm == null ? null : fehlerquote(kanteMm);
+      if (quote != null) fehlerErwartet += quote;
+      taps.push({ nr: taps.length + 1, x: Math.round(a.x), y: Math.round(a.y), zone, ueberReichweiteMm: ueber, wegMm: r1(d), kanteMm, fehlerquote: quote, name: a.ziel?.name || "", wirkung: a.wirkung || null });
       if (a.wirkung === "keine") fehltaps++;
       vorher = { x: a.x, y: a.y };
     } else if (a.typ === "eingabe") {
@@ -154,6 +241,7 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
     eingabeFelder: felder,
     tasten,
     fehltaps,
+    erwarteteFehltaps: r2(fehlerErwartet),
     zurueck,
     ansichten,
     klmSekunden: r1(klm),
@@ -218,8 +306,11 @@ export const wichtigkeit = (a) => HAEUFIGKEIT[a.haeufigkeit || "woechentlich"] *
 export function befundeAus(ist, { ideal = null } = {}) {
   const b = [];
   for (const t of ist.tapListe || []) {
-    if (t.zone === "umgreifen") b.push({ art: "umgreifen", ebene: "◐", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} liegt außerhalb der Daumenreichweite (${t.zumGelenkMm} mm vom Daumengelenk): einhändig muss man umgreifen.`, vorschlag: "Aktion nach unten in den Daumenbogen legen oder per Geste erreichbar machen." });
-    if (t.kanteMm != null && t.kanteMm < A("zielMinMm")) b.push({ art: "ziel-klein", ebene: "●", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} trifft ein Ziel mit ${String(t.kanteMm).replace(".", ",")} mm Kantenlänge (Untergrenze ${A("zielMinMm")} mm).`, vorschlag: `Trefffläche auf mindestens ${Math.ceil(A("zielMinMm") / (ist.mmProPx || geraetMm("handy").mmProPx))} CSS-px vergrößern (Abstand oder unsichtbare Fläche reichen).` });
+    if (t.zone === "umgreifen") b.push({ art: "umgreifen", ebene: "◐", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} liegt ${zahl(t.ueberReichweiteMm)} mm jenseits der Daumenreichweite (bergstrom2014): einhändig muss man den Griff ändern.`, vorschlag: "Aktion in den bequemen Bereich (Mitte, etwa zwischen 20 und 125 mm über der Unterkante) legen oder per Geste erreichbar machen." });
+    if (t.kanteMm != null && t.kanteMm < A("zielMinMm")) {
+      const quote = t.fehlerquote != null ? `, erwartete Fehlerquote etwa ${zahl(Math.round(t.fehlerquote * 1000) / 10)} % (parhi2006, Labor; im Alltag höher)` : "";
+      b.push({ art: "ziel-klein", ebene: "●", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} trifft ein Ziel mit ${zahl(t.kanteMm)} mm Kantenlänge (Untergrenze ${zahl(A("zielMinMm"))} mm${quote}).`, vorschlag: `Trefffläche auf mindestens ${Math.ceil(A("zielMinMm") / (ist.mmProPx || geraetMm("handy").mmProPx))} CSS-px vergrößern (Abstand oder unsichtbare Fläche reichen).` });
+    }
     if (t.wirkung === "keine") b.push({ art: "fehltap", ebene: "●", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` auf „${t.name}“` : ""} hatte keine sichtbare Wirkung.`, vorschlag: "Sofortige Rückmeldung zeigen oder das Element nicht wie ein Bedienelement aussehen lassen." });
   }
   if (ist.scrollBildschirme >= 1) b.push({ art: "scrollen", ebene: "●", stelle: "Ansicht", text: `Für die Aufgabe muss man ${String(ist.scrollBildschirme).replace(".", ",")} Bildschirmhöhen wischen.`, vorschlag: "Das Ziel weiter nach oben holen oder eine Abkürzung anbieten." });
@@ -233,7 +324,6 @@ export function befundeAus(ist, { ideal = null } = {}) {
 }
 
 // ── Bericht ─────────────────────────────────────────────────────────────
-const zahl = (x) => (x == null ? "–" : String(x).replace(".", ","));
 
 /** Markdown-Bericht: eine Zeile je Aufgabe, danach Befunde und Annahmen. ergebnisse: [{ aufgabe, ist, ideal?, sperre? }] */
 export function berichtMd(ergebnisse, { titel = "Bedienbarkeit", geraet = "handy", sperre = null } = {}) {
@@ -257,8 +347,11 @@ export function berichtMd(ergebnisse, { titel = "Bedienbarkeit", geraet = "handy
     for (const s of sperre.besser) z.push(`- besser: ${s.aufgabe}: ${s.kennzahl} ${zahl(s.vorher)} → ${zahl(s.nachher)}`);
     if (sperre.neu.length) z.push(`- ohne Baseline: ${sperre.neu.join(", ")}`);
   }
-  z.push("", "## Annahmen (◐, zu kalibrieren)", "");
-  for (const [k, v] of Object.entries(ANNAHMEN)) z.push(`- ${k}: ${typeof v.wert === "object" ? JSON.stringify(v.wert) : zahl(v.wert)} (${v.quelle}) – ${v.begruendung}`);
+  z.push("", "## Modellwerte (◐) und Quellen", "", "Belege und Evidenzstufen: EVIDENZ.md. „annahme“ heißt: kein belegter Wert.", "");
+  for (const [k, v] of Object.entries(ANNAHMEN)) {
+    const wert = Array.isArray(v.wert) ? `Kontur mit ${v.wert.length} Punkten` : typeof v.wert === "object" ? JSON.stringify(v.wert) : zahl(v.wert);
+    z.push(`- ${k}: ${wert} (${v.quelle}) – ${v.begruendung}`);
+  }
   return z.join("\n");
 }
 

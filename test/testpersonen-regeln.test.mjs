@@ -67,7 +67,7 @@ test("Altersmodell: jede Quelle existiert, Ältere brauchen mehr Kontrast, Schri
   const jung = personaFuerAlter(18), alt = personaFuerAlter(70);
   assert.ok(alt.werte.kontrastMin.wert > jung.werte.kontrastMin.wert);
   assert.ok(alt.werte.schriftMinPx.wert > jung.werte.schriftMinPx.wert);
-  assert.ok(alt.werte.zielMinMm.wert > jung.werte.zielMinMm.wert);
+  assert.ok(alt.werte.zielMinMm.wert >= jung.werte.zielMinMm.wert);
   assert.ok(alt.werte.fittsFaktor.wert > 1 && alt.werte.woerterProMinute.wert < 238);
   assert.equal(jung.geraete[0].id, "handy");
   assert.equal(personaVollstaendig(sara).werte.kontrastMin.wert, 4.5);

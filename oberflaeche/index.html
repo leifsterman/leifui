@@ -19,6 +19,7 @@
   --gruen:#c8f0c8;
   --rosa:#ffb8d9;
   --rand:2px solid var(--tinte);
+  --linie:1px solid #c9c3b6;
   --rahmen:3px solid var(--tinte);
   --schatten:2px 2px 0 var(--tinte);
   --schatten-gross:4px 4px 0 var(--tinte);
@@ -70,25 +71,23 @@ header{
 .pill.warn{background:var(--gelb)}
 .segment{
   display:inline-flex;
-  border:var(--rand);
-  background:var(--papier);
   margin-left:auto;
 }
 .segment button{
   height:44px;
-  border:0;
-  border-right:var(--rand);
+  border:var(--rand);
+  margin-left:-2px;
   box-shadow:none;
-  background:transparent;
+  background:var(--papier);
   padding:0 16px;
   font:700 16px/1 var(--sans);
   cursor:pointer;
   white-space:nowrap;
   color:var(--tinte);
 }
-.segment button:last-child{border-right:0}
+.segment button:first-child{margin-left:0}
 .segment button:hover{transform:none;box-shadow:none;background:var(--weiss)}
-.segment button[aria-selected=true]{background:var(--tinte);color:var(--gelb)}
+.segment button[aria-selected=true]{background:var(--tinte);color:var(--gelb);z-index:1}
 
 button,input,select{
   font:16px/1.2 var(--sans);
@@ -202,7 +201,7 @@ button.gewaehlt-knopf{background:var(--gruen)}
 }
 .tester-karte{
   background:var(--weiss);
-  border:var(--rand);
+  border:var(--linie);
   padding:8px 12px;
   flex:1 1 170px;
   display:flex;
@@ -216,7 +215,7 @@ button.gewaehlt-knopf{background:var(--gruen)}
 .stellen-liste{display:flex;flex-direction:column;gap:8px}
 .stelle-item{
   background:var(--weiss);
-  border:var(--rand);
+  border:var(--linie);
   padding:12px 16px;
   display:flex;
   gap:12px;
@@ -286,18 +285,18 @@ button.gewaehlt-knopf{background:var(--gruen)}
   background:var(--weiss);
   flex-wrap:wrap;
 }
-.mini-tabs{display:inline-flex;border:var(--rand);background:var(--papier)}
+.mini-tabs{display:inline-flex}
 .mini-tabs button{
-  height:36px;
-  border:0;
-  border-right:var(--rand);
+  height:44px;
+  border:var(--rand);
+  margin-left:-2px;
   box-shadow:none;
-  background:transparent;
-  padding:0 12px;
-  font-size:14px;
+  background:var(--papier);
+  padding:0 14px;
+  font-size:16px;
 }
-.mini-tabs button:last-child{border-right:0}
-.mini-tabs button[aria-selected=true]{background:var(--tinte);color:var(--gelb)}
+.mini-tabs button:first-child{margin-left:0}
+.mini-tabs button[aria-selected=true]{background:var(--tinte);color:var(--gelb);z-index:1}
 
 .geraet-inhalt{
   flex:1 1 auto;
@@ -363,11 +362,24 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
 
 @media(max-width:1040px){
   html,body{height:auto;overflow:auto}
+  body{padding-bottom:72px}
+  header{padding:8px 16px}
   .dash-grid{grid-template-columns:minmax(0,1fr)}
   .links-pane{border-right:0;border-bottom:var(--rand);overflow:visible;padding:16px;gap:16px}
   .rechts-pane{overflow:visible;padding:16px}
-  .segment{margin-left:0;max-width:100%}
-  .segment button{padding:0 12px}
+  .mission-box{padding:16px}
+  .segment{
+    position:fixed;
+    bottom:0;
+    left:0;
+    right:0;
+    z-index:20;
+    margin-left:0;
+    padding:8px 16px;
+    background:var(--flaeche);
+    border-top:var(--rand);
+  }
+  .segment button{flex:1 1 0;padding:0 12px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
@@ -414,7 +426,7 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
       <div>
         <div class="sektion-kopf">
           <h2 id="variantenTitel">Entwürfe zur Auswahl</h2>
-          <button id="alleVarBtn" type="button" style="height:36px;padding:0 12px;font-size:14px;display:none">Alle 10 zeigen</button>
+          <button id="alleVarBtn" type="button" style="display:none">Alle 10 zeigen</button>
         </div>
         <div class="varianten-grid" id="variantenGrid" style="margin-top:12px">
           <div class="hinweis">Neue Bereichs-Entwürfe deiner KI landen hier bewertet zur Auswahl.</div>
@@ -431,8 +443,8 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
             <button role="tab" aria-selected="false" data-rechts="berichte">Berichte</button>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
-            <input id="quickUrl" placeholder="http://localhost:3000" aria-label="App-Adresse" style="height:36px;width:190px;font-size:14px">
-            <button id="appBildBtn" style="height:36px;padding:0 12px;font-size:14px">Laden</button>
+            <input id="quickUrl" placeholder="http://localhost:3000" aria-label="App-Adresse" style="width:200px">
+            <button id="appBildBtn">Laden</button>
           </div>
         </div>
 

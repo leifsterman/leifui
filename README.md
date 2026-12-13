@@ -1,132 +1,96 @@
-# LeifUI — Open-Source UI & UX Testing for Web and Android
+# LeifUI — measure how usable your app is
 
-**LeifUI is an experimental, open-source UI testing and UX review toolkit. It combines Playwright browser automation, WCAG 2.2 accessibility checks, APCA perceptual contrast, simulated user personas, cross-screen exploration, design-system consistency checks, pairwise AI design review, and an MCP server for Claude Code, Codex, and Gemini CLI.**
+**LeifUI measures how easy an app is to use, one task at a time: taps, thumb travel in real millimetres,
+reach zones for one-handed use, detours, tiny targets, dead taps and estimated task time (KLM).**
+It drives a real browser with Playwright, taps by coordinates like a thumb, and compares every path
+with the shortest known path for the same task. A ratchet keeps paths from getting worse.
 
-Use it to audit a website, explore a web app, test Android interfaces, compare design variants, or give an AI coding agent structured UI/UX feedback. LeifUI is built for developers, UX engineers, accessibility practitioners, and teams working with AI coding agents.
+Around that core it keeps a deterministic rule layer (WCAG 2.2 via axe-core, APCA contrast, target size,
+design-token fidelity), simulated personas (12–90 years) and an MCP server for Claude Code, Codex and Gemini CLI.
 
-**Project status:** actively developed; research and evaluation features are experimental. See [limitations and evaluation](#evaluation-and-limitations) before interpreting scores.
+*(Deutsch: [LIESMICH.md](LIESMICH.md) · Concept: [BEDIENBARKEIT-KONZEPT.md](BEDIENBARKEIT-KONZEPT.md) · Rules & personas: [KONZEPT.md](KONZEPT.md) · Sources: [QUELLEN.md](QUELLEN.md))*
 
-*(Ausführliche deutsche Anleitung: [LIESMICH.md](LIESMICH.md) · Konzept: [KONZEPT.md](KONZEPT.md) · Training & Benchmarks: [TRAINING-KONZEPT.md](TRAINING-KONZEPT.md) · Wissenschaftliche Quellen: [QUELLEN.md](QUELLEN.md))*
+**Status:** v3 refocuses the project on usability measurement. The earlier taste-judging work (goldset, Bradley-Terry ranking,
+LLM juror, UIClip scoring, GPU training, variant picker, dashboard) is frozen; it is in the git history up to `d116b9e`.
 
----
+## Evidence layers
 
-## Why LeifUI?
+| Layer | Examples | Status |
+|---|---|---|
+| `●` measured | taps, thumb travel, characters typed, scroll distance, dead taps, target size, WCAG findings | deterministic |
+| `◐` model | reach zones, KLM time, persona heuristics | assumptions with sources, to be calibrated with real people |
+| `○` hint | AI persona comments | opinion, never a score |
 
-Most UI/UX tools either return vague, uncalibrated LLM opinions ("Score: 84/100") or only check static accessibility rules. **LeifUI** separates every finding into three transparent layers:
+There is no overall grade.
 
-1. **Objective Rules (`●`):** WCAG 2.2 via `axe-core`, perceptual contrast via **APCA-W3 ($L^c$)**, target sizes (FFitts Law & thumb zones), CSS design-token fidelity, neo-brutalist shadow/border consistency, and interaction moments (menus, keyboard resize, focus order, press feedback).
-2. **Measurable Behavior (`◐`):** Simulated personas (12–90 years, mobile & desktop) navigating with an information-scent search model, plus an automated **App Explorer** (`leifui erkunden`) that maps screens, dead ends, and cross-screen inconsistencies without submitting forms or triggering destructive actions.
-3. **Experimental Design Judgment (`○` → `◐`):** Pairwise visual judging with order-swapping to measure position effects, weighted **design-goal profiles**, **Bradley-Terry ranking** for 2–20 design variants, and a regression gate (`leifui regression`) evaluated against a small, creator-labeled human goldset. Current benchmark numbers are preliminary internal results, not evidence of general human-level accuracy.
+## Measure a task (Playwright)
 
+```js
+import { test, expect } from "@playwright/test";
+import { bedienRekorder, kontextFuer } from "leifui-tools/bedienung-browser";
+import { berichtMd, daumenkarteSvg } from "leifui-tools/bedienung";
 
-## What you can use LeifUI for
+test("add a task", async ({ browser }) => {
+  const page = await (await browser.newContext(kontextFuer("handy"))).newPage();
+  await page.goto("http://localhost:5173");
+  const r = await bedienRekorder(page, { geraet: "handy" });   // 390 × 844 px = 64.6 × 139.8 mm
+  await r.tippe(page.getByRole("button", { name: "New task" }));
+  await r.eingeben(page.getByLabel("Title"), "Buy milk");
+  await r.taste("Enter");
+  const k = r.kennzahlen();
+  // { taps, daumenwegMm, umgreifen, fehltaps, scrollBildschirme, eingabeZeichen, klmSekunden, tapListe, … }
+  expect(k.umgreifen).toBe(0);
+});
+```
 
-- **Automated UI testing:** inspect rendered websites and browser-based applications with Playwright.
-- **UX and usability testing:** run task-oriented simulated personas and inspect findability, readability, interaction cost, and navigation paths.
-- **Accessibility testing:** combine axe-core / WCAG 2.2 checks with perceptual APCA contrast and target-size measurements.
-- **Visual design review:** check design-token consistency, layout patterns, hierarchy signals, and compare alternative designs.
-- **AI-assisted design workflows:** let an MCP-compatible coding agent request audits, inspect findings, compare variants, and create refinement briefs.
-- **Android UI auditing:** inspect supported native and hybrid Android screens through ADB.
+- The recorder never scrolls silently: if a target is off screen it swipes visibly and counts the distance.
+- A tap with no visible effect is a dead tap; a sheet, step or page change counts as a new view (adds a KLM think step).
+- `sperrePruefen(baseline, current)` reports every metric that got worse; `baselineAus(results)` writes a compact baseline.
+- `berichtMd(results)` and `daumenkarteSvg(metrics)` render a report and a thumb map (zones, numbered taps, path).
+- Devices with physical size: `handy`, `handy-klein`, `handy-gross`, `pixel-8` (`GERAETE_MM`).
 
-## Evaluation and limitations
+## Core commands
 
-LeifUI deliberately separates deterministic checks from behavioral models and AI-generated judgments. A rule-based accessibility finding is not the same kind of evidence as a simulated persona result or an LLM design opinion.
+| Command | Purpose |
+|---|---|
+| `leifui pruefen --url <url>` | Rule layer and personas (perception, comprehension, motor/thumb, findability, conventions, moments, WCAG 2.2) |
+| `leifui erkunden --url <url>` | Crawl screens safely, navigation graph, ARIA snapshots, empty/error states, `replay.html` |
+| `leifui synthese` | Sensitivity gate: 8 injected UI defects must be found |
+| `leifui kalibrieren` | Compare simulation with observations of real people (`TESTPROTOKOLL.md`) |
+| `leifui android --paket <id>` / `leifui windows --titel "<name>"` | Native Android (adb) and Windows (UI Automation) audits |
+| `leifui stelle`, `leifui diff`, `leifui vorbilder`, `leifui ki` | Point → element, layout diff, reference apps, AI persona comments |
+| `leifui init`, `leifui anmelden`, `leifui datenschutz`, `leifui doctor`, `leifui update` | Setup, login state, privacy scan, self-check, update check |
 
-- **Goldset & Website Leakage (A):** `daten/goldset-markt.json` contains 42 stable pairwise judgments from one evaluator across 18 public websites. It is useful for developing the workflow, not a representative measure of general human perception. Because pair-level Leave-One-Out (LOO) allows the same website to appear in both training and test folds, `leifui trainieren` and `leifui pruefstand` report strictly website-disjoint **Leave-Websites-Out (LOWO)** validation first (`goldset-experten.json`: **65 % LOWO** vs. 83 % pair-LOO; `goldset-markt.json`: **69 % LOWO** vs. 71 % pair-LOO). Independent datasets with unseen apps and multiple human evaluators are required for broader claims.
-- **Accuracy & Repeatability Claims (B):** The reported **84–87 %** reflects judge agreement with one rater on those 42 homepage pairs — **not** 84–87 % agreement with general human perception. Likewise, **94 % repeat-run self-consistency** (32/34) measures stability of the same LLM judge across two runs, **not** human inter-rater reliability.
-- **Simulated Personas (C):** Age-based personas (12–90 years) are parameterized heuristic probes (reading speed, patience, motor targeting, scent search), not representative demographic groups. Real people of the same age differ widely, so real-user observation (`TESTPROTOKOLL.md`, `leifui kalibrieren`) remains essential.
-- **No Single Overall Grade (D):** Contrast, target sizes, and spacing are measurable (`●`), while clarity, hierarchy, aesthetics, and goal fit are not (`◐`/`○`). `leifui bericht` therefore outputs separated evidence layers (`●` / `◐` / `○`) and never collapses them into a pseudo-objective 0–100 overall grade.
-
-## Search terms
-
-Open-source UI testing · automated UX testing · usability testing · Playwright testing · web app testing · Android UI testing · WCAG 2.2 accessibility testing · APCA contrast · visual design review · design-system consistency · AI design review · MCP server for AI coding agents.
-
----
-
-## Quick Start
+## Quick start
 
 Requires **Node.js ≥ 22**.
 
 ```bash
 git clone https://github.com/leifsterman/leifui.git
-cd leifui
-npm install
-npx playwright install chromium
-npm link
-```
-
-Verify your setup:
-
-```bash
+cd leifui && npm install && npx playwright install chromium && npm link
 leifui doctor
 ```
 
-Run your first persona audit:
+## MCP for AI coding agents
+
+`src/leifui-mcp.mjs` is a dependency-free stdio MCP server (`leifui_profil`, `leifui_profil_setzen`, `leifui_pruefen`,
+`leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_stelle`, `leifui_aria`, `leifui_diff`, `leifui_synthese`,
+`leifui_windows`, `leifui_doctor`).
 
 ```bash
-leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt"
+claude mcp add leifui -- node /path/to/leifui/src/leifui-mcp.mjs
+codex mcp add leifui -- node /path/to/leifui/src/leifui-mcp.mjs
+gemini extensions link /path/to/leifui
 ```
 
----
+## Roadmap
 
-## Core Commands
+See [BEDIENBARKEIT-KONZEPT.md](BEDIENBARKEIT-KONZEPT.md): task catalogue with ideal paths (done for the first app),
+a session service and a swarm of AI testers that only see the screen and tap by coordinates, then calibration with real people.
 
-| Command | Purpose |
-|---|---|
-| `leifui init [--mcp]` | Create `leifui.json` and ready-to-use MCP configuration for Claude Code, Codex, and Gemini CLI in one command. |
-| `leifui anmelden --url <url>` | Open a browser once for manual login and save Playwright `storageState` locally (`--auth .leifui/auth.json`) for authenticated app exploration. |
-| `leifui datenschutz` | Scan repository or PR changes for secrets, private paths, auth files, and accidental screenshots (also enforced via `privacy-guard.yml`). |
-| `leifui pruefen --url <url>` | Simulate personas (perception, comprehension, motor/thumb, findability, conventions, moments, visual design, WCAG 2.2). |
-| `leifui erkunden --url <url>` | Safely crawl screens (`--auth` supported), build a navigation graph, **ARIA snapshots**, **empty/error-state checks**, and an interactive **`replay.html`** timeline with 1-click fix prompts. |
-| `leifui varianten <dir>` | Pairwise tournament of 2–20 design variants with **Bradley-Terry strength scores**, `--zielprofil`, `--rubrik prinzipien`, and multi-provider judge (`--anbieter claude\|codex\|gemini`). |
-| `leifui vertiefen --rennen <file>` | Generates a concrete refinement brief plus a ready-to-run Playwright regression test (`Sperrklinke`) for the chosen variant. |
-| `leifui urteil --sieger A --verlierer B` | Records human pairwise judgments locally (`.leifui/gold/urteile.json`) and tracks self-consistency. |
-| `leifui ziele [profile]` | List or blend **design-goal profiles** (`ultra-minimal`, `dicht-profi`, `verspielt`, `barrierearm`, `neobrutalismus`, e.g. `ultra-minimal:70,verspielt:30`). |
-| `leifui synthese [--url <url>]` | **Synthetic defect sensitivity gate:** injects 8 known UI/UX defects offline (**8/8 = 100 %**) or live into Playwright via CSS (**7/8 = 88 %** in browser probe). |
-| `leifui trainieren [--goldset experten\|markt]` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with strictly website-disjoint **Leave-Websites-Out (LOWO)**, pair-level LOO, and drift guard. |
-| `leifui pruefstand [--goldset experten\|markt]` | **Exploratory benchmark:** compares rule scores, UIClip, feature learner (**65 % website-disjoint LOWO** / **83 % pair-LOO** on Designer/Expert goldset vs. **66 %** rules / **55 %** UIClip; **69 % LOWO** on market goldset), and LLM judge (**87 %** / **84 %** single-rater match on 42 market pairs). |
-| `leifui goldset [--schreiben]` | Build/refresh the **Designer & Expert Goldset** (`daten/goldset-experten.json`) from curated references and App Breakdown expert ratings (no self-bias). |
-| `leifui diff <a> <b>` | **Semantic layout diff:** detects vanished, clipped, overlapping, shrunken, and shifted UI elements without pixel-diff noise. |
-| `leifui update` | Checks GitHub Releases for a newer LeifUI version and prints the safe manual update command. |
-| `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
-| `leifui bericht --url <url>` | App report with **separated evidence layers (`●`/`◐`/`○`, no artificial overall grade)**, market position vs. reference apps, and deduplicated issues. |
-| `leifui ui --offen` | Passive **AI-first Neo-Brutalism Live Dashboard** (`127.0.0.1` + random token): watches live missions launched by Claude Code / Codex / Gemini (`leifui_mission`), renders your app on the right with numbered problem hotspots, and displays evaluated **2–10 area variants** (`leifui_varianten_vorschlagen`) for 1-click user selection (`leifui_auswahl`). |
-| `leifui mission --url <url> --zweck "…" --zielgruppe "…"` | Launch an autonomous tester & explorer fleet from app purpose + target audience and push hotspots directly to the live dashboard. |
-| `leifui android --paket <id>` | Audit native/hybrid Android apps via `adb` (`uiautomator` + `screencap` / WebView). |
-| `leifui windows --titel "<name>"` | Audit native Windows desktop programs via built-in UI Automation (Narrator names, target size, estimated contrast; `--liste` lists windows). |
-| `leifui vorbilder` | Learn common patterns from well-designed reference apps to quiet pure-taste false positives (never weakens objective a11y rules). |
-| `leifui regression` | Measure the pairwise judge against the fixed goldset (`daten/goldset-markt.json`) with Wilson confidence intervals. |
-| `leifui doctor` | Self-check Node, Playwright, axe-core, browser, optional Claude CLI, UIClip, and Android SDK/emulator (`--report` for AI self-repair). |
+## Persona check in Playwright
 
----
-
-## Connect to AI Coding Agents (MCP)
-
-LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 22 tools (`leifui_mission`, `leifui_varianten_vorschlagen`, `leifui_auswahl`, `leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_aria`, `leifui_diff`, `leifui_doctor`).
-
-### Autonomous AI Collaboration Loop
-1. **Your coding agent** sends app purpose, target audience, tasks, and URL/Android package via **`leifui_mission`**.
-2. **LeifUI** dispatches matching simulated personas + explorer automatically, measures durations and issues, and updates the live dashboard with numbered hotspots next to your app preview.
-3. **Your agent** generates up to 10 concrete UI variants for a weak spot (`leifui_varianten_vorschlagen`), **you pick your favorite in the dashboard**, and your agent reads your choice via **`leifui_auswahl`**.
-
-- **Claude Code:**
-  ```bash
-  claude mcp add leifui -- node /path/to/leifui/src/leifui-mcp.mjs
-  ```
-- **Codex:**
-  ```bash
-  codex mcp add leifui -- node /path/to/leifui/src/leifui-mcp.mjs
-  ```
-- **Gemini CLI:**
-  ```bash
-  gemini extensions link /path/to/leifui
-  ```
-
----
-
-## Programmatic Usage (Playwright & Modules)
-
-The npm package name is configured in `package.json`, but **`leifui-tools` is not published to the npm registry yet**. Until a release is published, use the source checkout above. To link it into a separate local project, run `npm link` in the LeifUI directory and `npm link leifui-tools` in the consuming project.
+`leifui-tools` is not on the npm registry. Use the source checkout (`npm link`, then `npm link leifui-tools` in your project).
 
 ```js
 import { test } from "@playwright/test";

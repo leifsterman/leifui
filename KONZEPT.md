@@ -7,6 +7,10 @@ Fassung 4 vom 12.12.2026: nach dem ersten echten Test überarbeitet, Ampeln, Suc
 UI-Test-Schnittstelle und Handy-Apps umgesetzt, auf die sechs Regeln von App Breakdown ausgerichtet.
 Schnellstart: [LIESMICH.md](LIESMICH.md) · Quellen und Formeln: [QUELLEN.md](QUELLEN.md) · Ablauf echter Tests: [TESTPROTOKOLL.md](TESTPROTOKOLL.md).
 
+> **Seit v3 (13.12.2026):** Schwerpunkt ist die Messung der Bedienbarkeit, siehe
+> [BEDIENBARKEIT-KONZEPT.md](BEDIENBARKEIT-KONZEPT.md). Dieses Dokument beschreibt weiterhin Regelschicht,
+> Testpersonen und Suchmodell. Abschnitte zu UIClip, KI-Werkstatt mit Varianten und Training sind eingefroren.
+
 ## Ziel
 
 Früh und ohne Kosten herausfinden, **wo** Menschen eines bestimmten Alters an einer Seite
@@ -274,7 +278,7 @@ sechs Punkten (schlechtester Stand über alle Läufe):
 
 Für „mächtig“ braucht der Check Aufgaben (`--aufgabe`): Ohne sie bleibt Punkt 4 offen.
 
-## Gelerntes Modell: UIClip (umgesetzt)
+## Gelerntes Modell: UIClip (eingefroren seit v3)
 
 `leifui modell -- --einrichten` legt einmalig eine Python-Umgebung an
 (`leifui/.venv`, etwa 1 GB mit Modell). Danach bewertet `leifui modell`
@@ -443,4 +447,4 @@ das Profil aus `leifui.json`.
 3. Befunde aus der App beheben: sichtbarer Hilfe-Weg, Name für die Erledigt-Checkbox.
 4. Appium-Adapter für rein native Apps.
 5. Nach 5 Personen je Gruppe: Komplexität und Überfliegen-Zeit kalibrieren.
-6. Bewerter trainieren und seine Güte gegen Menschen messen: [TRAINING-KONZEPT.md](TRAINING-KONZEPT.md).
+6. Bedienbarkeit messen und den Schwarm aufbauen: [BEDIENBARKEIT-KONZEPT.md](BEDIENBARKEIT-KONZEPT.md), Abschnitt 9.

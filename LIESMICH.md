@@ -1,18 +1,34 @@
-# LeifUI Tools – Apps prüfen wie echte Testpersonen
+# LeifUI – messen, wie gut sich eine App bedienen lässt
 
-**LeifUI Tools** ist der gemeinsame Name für drei Teile: den **Live-Tester** (simulierte
-Testpersonen, dieses Paket), die **KI-Werkstatt** (früher Design-Studio; liegt noch im Leifplanner,
-`npm run design-studio`) und die **Vorbilder** (lernen an guten Apps, `leifui vorbilder`). Ziel: jede
-Web-, Hybrid- und native App prüfen (zuerst Android, dann Windows; iOS und macOS später) und als
-eigenes Open-Source-Projekt auf GitHub.
+LeifUI misst für jede wichtige Aufgabe einer App, wie viel Mühe sie macht: **Taps, Daumenweg in echten
+Millimetern, Umgreifen beim einhändigen Halten, Umwege, zu kleine Ziele, Taps ohne Wirkung und die
+geschätzte Zeit (KLM).** Ein echter Browser wird wie mit dem Daumen über Koordinaten bedient; jeder Weg
+wird mit dem kürzesten bekannten Weg derselben Aufgabe verglichen, und eine Sperre verhindert, dass
+Wege schlechter werden. Konzept und Ausbaustufen: [BEDIENBARKEIT-KONZEPT.md](BEDIENBARKEIT-KONZEPT.md).
 
-Simulierte Menschen verschiedenen Alters prüfen Webseiten, Web-Apps und hybride Handy-Apps:
-Wahrnehmen, Verstehen, Bedienen, Finden, Gewohnheit. Ergebnis: Ampel je Bereich, Befunde
-mit Ich-Sicht der Person und konkrete Verbesserungsvorschläge.
-Ausgerichtet auf die sechs Design-Regeln von App Breakdown: nützlich vor hübsch, nur eine
-Sache einzigartig, eine Sache hervorheben, Zahlen statt Meinungen, echten Menschen zusehen,
-viele Entwürfe machen. Der Bericht zeigt für jede Regel, wo die App steht.
-Hintergrund: [KONZEPT.md](KONZEPT.md) · Quellen und Formeln: [QUELLEN.md](QUELLEN.md).
+Dazu gehören weiterhin die Regelschicht (WCAG 2.2, APCA-Kontrast, Zielgröße, Token-Treue), simulierte
+Testpersonen von 12 bis 90 Jahren und ein MCP-Server für Claude, Codex und Gemini.
+Hintergrund der Regeln und Personas: [KONZEPT.md](KONZEPT.md) · Quellen und Formeln: [QUELLEN.md](QUELLEN.md).
+
+Seit v3 eingefroren (im Git-Verlauf bis `d116b9e`): Goldset, Lernschicht, Juror, Prüfstand, UIClip-Wertung,
+GPU-Training, Varianten-Auswahl, Mission und Live-Dashboard.
+
+## Bedienbarkeit einer Aufgabe messen
+
+```js
+import { bedienRekorder, kontextFuer } from "leifui-tools/bedienung-browser";
+const page = await (await browser.newContext(kontextFuer("handy"))).newPage();
+const r = await bedienRekorder(page, { geraet: "handy" });
+await r.tippe(page.getByRole("button", { name: "Neue Aufgabe" }));
+await r.eingeben(page.getByLabel("Titel"), "Milch kaufen");
+await r.taste("Enter");
+r.kennzahlen(); // Taps, daumenwegMm, umgreifen, fehltaps, scrollBildschirme, eingabeZeichen, klmSekunden, tapListe
+```
+
+- Der Rekorder scrollt nie heimlich; liegt ein Ziel außerhalb, wischt er sichtbar und zählt den Weg.
+- `sperrePruefen(baseline, aktuell)` meldet jede schlechtere Kennzahl, `berichtMd` und `daumenkarteSvg` zeigen das Ergebnis.
+- Geräte mit echten Maßen: `handy` (390 × 844 px = 64,6 × 139,8 mm), `handy-klein`, `handy-gross`, `pixel-8`.
+- Alle Modellwerte (Daumenzonen, KLM) stehen mit Quelle in `ANNAHMEN` und im Bericht.
 
 ## 0. Einrichten und in der KI nutzen
 
@@ -46,40 +62,26 @@ gemini extensions link /pfad/zu/leifui
 Gemini liest dabei `gemini-extension.json` und `GEMINI.md`. Danach genügt in jeder KI ein Satz wie
 „Prüf meine App mit LeifUI“. Eigener Browser: `LEIFUI_BROWSER=/pfad/zu/chrome`.
 
-## Oberfläche und Werkzeuge für Claude
+## Werkzeuge für Claude
 
 ```
-leifui ui --offen                 # vereinte Neo-Brutalismus-Workbench (Web/Android/Windows Live-Bild, Tester, Feedback-Postfach)
-leifui erkunden --url https://…   # App durchklicken, Inkonsistenzen + replay.html + ARIA-Snapshot erzeugen
-leifui bericht --android <paket>  # Gesamtbericht: getrennte Ebenen (●/◐/○), Marktposition & Schwachstellen (ohne Gesamtnote)
-leifui regression                 # Juror gegen das feste Goldset messen, mit Baseline vergleichen (Exit 1 nur bei deutlichem Rückgang)
-leifui varianten <ordner>         # 2–20 Entwürfe bewerten und per Bradley-Terry einordnen (--anbieter claude|codex|gemini)
-leifui vertiefen --rennen …       # Gewählte Variante verfeinern + Playwright-Sperrklinken-Test erzeugen
-leifui urteil --sieger A --verlierer B  # Eigenes Paarurteil lokal speichern & Selbststabilität messen
-leifui ziele [profil]             # Designziel-Profile anzeigen oder mischen (z. B. ultra-minimal:70,verspielt:30)
-leifui synthese [--url …|--sitzung] # Sensibilitätstest: 8 synthetische Designfehler prüfen (offline oder live im Browser)
-leifui trainieren                 # Merkmals-Lernschicht trainieren: Leave-Websites-Out (website-disjunkt) & Paar-LOO
-leifui pruefstand [--goldset experten|markt] # Phase-7-Marktvergleich (Standard: Designer/Experten-Goldset)
-leifui goldset [--schreiben]      # Designer- & Experten-Goldset (goldset-experten.json) aktualisieren
+leifui pruefen --url https://…    # Regelschicht und Testpersonen
+leifui erkunden --url https://…   # App durchklicken, Inkonsistenzen, replay.html, ARIA-Snapshot
+leifui synthese [--url …|--sitzung] # Sensibilitätstest: 8 eingebaute Fehler müssen gefunden werden
+leifui kalibrieren                # Simulation mit echten Beobachtungen abgleichen
 leifui diff vorher.json nachher.json # Semantischer Layout-Diff (verschwunden, abgeschnitten, überlappt)
-leifui update                     # Auf neue GitHub-Release-Version prüfen
-leifui init [--mcp]              # Projektprofil leifui.json und MCP-Einrichtung anlegen
-leifui anmelden --url https://…   # Browser einmalig zur Anmeldung öffnen & Sitzung lokal speichern (--auth)
-leifui datenschutz                # Repo/PR auf Secrets, private Pfade und Bilder prüfen
-leifui windows --liste            # offene Windows-Programme auflisten (UI Automation)
-leifui windows --titel "…"        # natives Windows-Programm prüfen (Narrator-Namen, Zielgröße, Kontrast)
 leifui stelle --url … --x 50 --y 80   # Punkt im Bild → Element, Selektor, Stil
+leifui windows --liste | --titel "…"  # native Windows-Programme (UI Automation)
+leifui init [--mcp] · anmelden · datenschutz · doctor · update
 ```
 
-In der Oberfläche (`leifui ui`): Emulator starten, Gerät wählen, Live-Bild holen, ins Bild klicken (Stelle), Wunsch schreiben →
-Auftrag für Claude in `.leifui/auftraege/`. Außerdem wählst du dort Zielprofil (`--zielprofil`), KI-Anbieter (`claude`/`codex`/`gemini`), startest den Sensibilitätstest oder trainierst die Lernschicht mit direktem Güte-Nachweis (`/api/guete`). Dieselben Funktionen gibt es als MCP-Werkzeuge (`leifui_erkunden`,
-`leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_ziele`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_aria`, `leifui_diff`, `leifui_doctor`). Der Juror unterstützt `--anbieter claude|codex|gemini` (Standard `claude -p`, lokale Anmeldung, kein API-Schlüssel). Offene Klick-Aufträge aus `leifui ui` ruft die Host-KI direkt über `leifui_auftraege` ab und hakt sie dort ab.
-Grenze: Das Live-Bild eines Geräts zeigt auch Statusleiste und Navigation; die Stelle wird aus dem Anteil im Bild berechnet und kann bei Hybrid-Apps leicht abweichen.
+Dieselben Funktionen gibt es als MCP-Werkzeuge (`leifui_profil`, `leifui_profil_setzen`, `leifui_pruefen`, `leifui_befund`,
+`leifui_empfehlung`, `leifui_erkunden`, `leifui_stelle`, `leifui_aria`, `leifui_diff`, `leifui_synthese`, `leifui_windows`, `leifui_doctor`).
 
 ## Läuft etwas nicht? `leifui doctor`
 
 ```
-leifui doctor              # prüft Node, Browser, Pakete, Profil und Optionales (Claude, UIClip, Android, Emulator)
+leifui doctor              # prüft Node, Browser, Pakete, Profil und Optionales (Claude, Android, Emulator)
 leifui doctor --report     # schreibt .leifui/doctor-bericht.json (ohne persönliche Pfade) für deine KI
 ```
 
@@ -185,7 +187,6 @@ untereinander verglichen (Hauptknopf, Schrift, Akzentfarbe). Grenzen: [KONZEPT.m
   Abschalten mit `--ohne-momente` (API: `momente: false`).
 - **Stil:** z. B. Neo-Brutalismus, mit Schattenlogik (Richtung, Stufen, Höhe, Drücken).
 - **Minimal und mächtig:** sechs Punkte von „wenige Elemente“ bis „klar verständlich“.
-- **Gelernte Designqualität (UIClip):** nach `leifui modell`.
 - **Konkrete Änderungen:** z. B. „Speichern“ (button): Ecken 4, Höhe 40 → **Ecken 8, Höhe 44**.
 
 Im UI-Test hängen `befunde-markiert.png` und `blickverlauf.png` am Testergebnis.
@@ -264,7 +265,6 @@ ein und klickt nie Kaufen, Senden, Löschen oder Abmelden.
 
 ## Grenzen und Einordnung (Methodik)
 
-- **Goldset & Leakage:** `goldset-markt.json` umfasst 42 stabile Paare aus 18 Webseiten eines einzelnen Bewerters. Das ist ein erster Entwicklungs-Datensatz, keine repräsentative menschliche Qualitätsmessung. Da Paar-LOO dieselben Webseiten in Training und Test überlappen lässt, weist `leifui trainieren` und `leifui pruefstand` zusätzlich strikt website-disjunktes **Leave-Websites-Out (LOWO)** aus (z. B. `goldset-experten.json`: **65 % LOWO** vs. 83 % Paar-LOO; `goldset-markt.json`: **69 % LOWO** vs. 71 % Paar-LOO). Für allgemeine Aussagen sind unabhängige Apps und mehrere menschliche Bewerter nötig.
-- **Genauigkeit & Selbststabilität:** Die gemessenen **84–87 %** zeigen Übereinstimmung des KI-Jurors mit dem einen Bewerter auf diesen 42 Marktpaaren – nicht 84–87 % Übereinstimmung mit allgemeiner menschlicher Wahrnehmung. **94 % Selbststabilität** (32/34) misst nur die Wiederholungskonsistenz desselben Sprachmodells über zwei Läufe, nicht menschliche Zuverlässigkeit.
+- **Bedienbarkeit:** Taps, Wege, Zeichen und Fehltaps sind gemessen (`●`). Daumenzonen, Drehpunkt und KLM-Zeiten sind Annahmen mit Quelle (`◐`), Gerätemaße stammen aus Datenblättern. Beides wird mit echten Menschen kalibriert.
 - **Simulierte Testpersonen:** Alters-Profile (12–90 Jahre) sind parametrisierte Heuristiken. Menschen gleichen Alters unterscheiden sich erheblich in Lesetempo, Geduld, Motorik und Suchverhalten; deshalb ersetzen Simulationen niemals echte Testpersonen (`TESTPROTOKOLL.md`, `leifui kalibrieren`).
-- **Keine künstliche Gesamtnote:** Kontrast, Zielgrößen und Abstände sind gut messbar (`●`); Verständlichkeit, Hierarchie, Passung und Ästhetik bleiben heuristisch oder geschmacksabhängig (`◐`/`○`). `leifui bericht` trennt deshalb diese Ebenen und verzichtet bewusst auf eine scheinobjektive 0–100-Gesamtnote.
+- **Keine künstliche Gesamtnote:** Kontrast, Zielgrößen und Abstände sind gut messbar (`●`); Verständlichkeit, Hierarchie, Passung und Ästhetik bleiben heuristisch oder geschmacksabhängig (`◐`/`○`). Berichte trennen deshalb diese Ebenen und verzichtet bewusst auf eine scheinobjektive 0–100-Gesamtnote.

@@ -1,7 +1,7 @@
 # LeifUI – Konzept Bedienbarkeit: messen, Schwarm testen, verbessern
 
-Fassung 1 vom 13.12.2026. Ersetzt die Schwerpunkte von [TRAINING-KONZEPT.md](TRAINING-KONZEPT.md)
-(Geschmacksurteile trainieren). [KONZEPT.md](KONZEPT.md) bleibt für Regelschicht, Personas und Erkunder gültig.
+Fassung 2 vom 13.12.2026 (Phase 0 und 1 umgesetzt, v3.0.0). Ersetzt die Schwerpunkte des früheren
+TRAINING-KONZEPT.md (Geschmacksurteile trainieren, eingefroren, im Verlauf bis `d116b9e`). [KONZEPT.md](KONZEPT.md) bleibt für Regelschicht, Personas und Erkunder gültig.
 
 ## 1. Ziel
 
@@ -161,13 +161,28 @@ Eingefroren heißt: Code bleibt im Verlauf, wird aus Standardbefehlen, Doku und 
 
 | Phase | Ergebnis | Nachweis |
 |---|---|---|
-| 0 Aufräumen | Eine Quelle entschieden und eingerichtet; eingefrorene Teile aus Befehlen und Doku genommen | Tests grün in beiden Repos |
-| 1 Messkern | Gerätprofile mit echten mm, Tap-Protokoll, Kennzahlen (Taps, Daumenweg, Umgreifen, KLM), Aufgabenformat mit Idealweg | Node-Tests der Regeln, Sensitivitätsprüfung mit schlechterer Fassung |
+| 0 Aufräumen ✅ | Eine Quelle entschieden und eingerichtet; eingefrorene Teile aus Befehlen und Doku genommen | Tests grün in beiden Repos |
+| 1 Messkern ✅ | Gerätprofile mit echten mm, Tap-Protokoll, Kennzahlen (Taps, Daumenweg, Umgreifen, KLM), Aufgabenformat mit Idealweg | Node-Tests der Regeln, Sensitivitätsprüfung mit schlechterer Fassung |
 | 2 Sitzungsdienst | Koordinatenbedienung im Browser mit Protokoll, Fehltaps möglich | Skriptlauf an Leifplanner, 3 Aufgaben, Protokoll plausibel |
 | 3 Schwarm klein | Matrix, Subagenten, Auswerter, Bericht (Smoke: 6 Tester) | Bericht mit Befunden „n von N“, Wiederholbarkeit sichtbar |
 | 4 Schleife | 3 echte Verbesserungen aus Befunden, vorher/nachher | Kennzahlen besser, Sperre aktiv |
 | 5 Kalibrierung | 5 echte Menschen nach `TESTPROTOKOLL.md`, Abgleich mit Schwarm | Ausgewiesene Abweichung; Zahlen nur bei klarer Richtung ändern |
 | 6 Katalog und Sperre | Alle 10 Aufgaben, Aufnahme in die Testzentrale | Läuft ohne Handarbeit |
+
+## Stand nach Phase 0 und 1
+
+- Eingefroren und entfernt: siehe Abschnitt 7; wiederherstellbar mit `git checkout d116b9e -- <pfad>`.
+- `src/bedienung-regeln.mjs`: Gerätemaße (`GERAETE_MM`), Daumenzonen mit Drehpunkt, `kennzahlen`, `wirkungsgrad`,
+  `sperrePruefen`, `baselineAus`, `aufgabeNormalisieren`, `befundeAus` (umgreifen, ziel-klein, fehltap, scrollen,
+  rueckschritt, umweg), `berichtMd`, `daumenkarteSvg`. Alle Modellwerte in `ANNAHMEN` mit Quelle.
+- `src/bedienung-browser.mjs`: Rekorder (`tippe`, `eingeben`, `taste`, `wische`, `zurueck`, `kennzahlen`).
+  Tippt in ein Feld nur, wenn es noch keinen Fokus hat; Blätter und Schritte zählen als neue Ansicht.
+- Gegenprobe im Browser (`test/bedienung-browser.test.mjs`): dieselbe Aufgabe in schlechterer Fassung
+  (Plus oben links, 28 px) ergibt mehr Daumenweg, mehr Umgreifen, mehr Zeit.
+- Korrektur der Umrechnung: `MM_PRO_PX` von 25,4/96 auf 64,6/390 mm je px; Mindestgröße für Daumenziele 7 mm
+  (unter 65 Jahren), 9,2 mm ab 65.
+- Leifplanner: `tests/ui/bedienbarkeit.spec.mjs` misst drei Kernaufgaben (Idealweg und sichtbarer Weg) mit Baseline
+  und Sperre; `leifui/` wird nur noch per `werkzeuge/leifui-sync.mjs` übernommen.
 
 ## 10. Grenzen, offen
 

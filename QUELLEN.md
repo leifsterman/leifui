@@ -47,7 +47,7 @@ die Messung automatisch als `testpersonen-browser-pruefung`.
 | Geduld | 10 s Aufmerksamkeitsgrenze, 3 s Ladegrenze mobil | Nielsen 1993; Google 2016 |
 | Verständlichkeit | Flesch nach Amstad, 1. Wiener Sachtextformel, Fachwort- und Abkürzungsliste | Amstad 1978; Bamberger & Vanecek 1984 |
 | Bedienen | Fitts (Maus), FFitts mit Fingerungenauigkeit (Touch), Hick-Hyman (Auswahl) | Bi u. a. 2013; Hick 1952 |
-| Zielgröße, Daumen | 9,2 mm Daumenziel, 49 % einhändig | Parhi u. a. 2006; Hoober 2013 |
+| Zielgröße, Daumen | 7 mm Untergrenze (unter 65), 9,2 mm ab 65; 49 % einhändig; 64,6 mm auf 390 CSS-px (Datenblatt Referenzhandy) | Hoober 2013; Parhi u. a. 2006; WCAG 2.2 SC 2.5.5 |
 | Alter | langsamere Bewegung, Altersweitsicht ab ~40, mehr Kontrast, Symbolprobleme | Sleimen-Malkoun 2013; WCAG 2.2; Leung 2009 |
 | Erster Eindruck | Wahrnehmungsmodell für Farbigkeit und Komplexität; Altersvorlieben | Reinecke u. a. 2013 und 2014; Lindgaard 2006 |
 | Gewohnheiten | Erwartung wie in anderen Apps (Leiste unten, Suche, Hilfe, Ausprobieren ohne Konto) | Nielsen 2000 (Jakob's Law); NN/g; Bitkom 2026; JIM 2025 |
@@ -65,7 +65,8 @@ die Messung automatisch als `testpersonen-browser-pruefung`.
 | Minimal und mächtig | wenige sichtbare Elemente, eine Hauptaktion, Rest schrittweise erreichbar | Hick 1952; Nielsen 2006 (Progressive Disclosure) |
 | Soll-Abgleich | Werte gegen die eigenen Design-Tokens; Farbgleichheit bis ΔE 2,3 | Sharma 2003 (ΔE ≈ 2,3 gerade wahrnehmbar); W3C Design Tokens Format; Grenzen als Annahme |
 | Barrierefreiheit | axe-core-Regeln WCAG 2.2 A/AA; Fokus folgt der Lesereihenfolge | Deque axe-core 4.14 (MPL-2.0, Dev-Abhängigkeit); WCAG 2.2 SC 2.4.3 |
-| Gelerntes Modell | UIClip bewertet Bildschirmfotos (englisch trainiert, nur Hinweis) | Wu u. a. 2024 (UIClip) |
+| Bedienbarkeit: Daumenzonen | Drehpunkt neben dem Gerät, bequemer Bogen 20–75 mm, Reichweite 105 mm (Annahmen, zu kalibrieren) | Hoober 2013 (Haltebilder); Annahme |
+| Bedienbarkeit: Zeit | Keystroke-Level-Model: M = 1,35 s Denken, Zeigen nach FFitts, Bildschirmtaste 0,35 s (Annahme) | Card, Moran & Newell 1983; Bi u. a. 2013 |
 | Leitbild | sechs Design-Regeln, nach denen Bericht und Gewichtung ausgerichtet sind | App Breakdown (YouTube, x68ZPO8lJ4E) |
 
 Volle Angaben stehen in `personas.json` unter `quellen`. Jeder Wert trägt eine Quelle oder

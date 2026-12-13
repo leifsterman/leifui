@@ -23,6 +23,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Run unit tests
         run: npm test
+      - name: Run synthetic defect sensitivity gate (8 defects)
+        run: npm run synthese
       - name: Run leifui doctor (core)
         run: npm run doctor
         continue-on-error: true

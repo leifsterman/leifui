@@ -16,8 +16,8 @@ const wert = (n) => { const i = process.argv.indexOf(`--${n}`); const w = i > 0 
 const win = process.platform === "win32";
 const lauf = (cmd, args, ms = 15000) => new Promise((ok) => {
   const fertig = (e, aus, err) => ok({ ok: !e, aus: String(aus || ""), err: String(err || ""), e });
-  // „claude“ ist unter Windows ein .cmd-Skript und startet nur über die Shell; die Argumente sind hier feste Texte.
-  if (win && cmd === "claude") exec(`${cmd} ${args.join(" ")}`, { encoding: "utf8", timeout: ms, windowsHide: true }, fertig);
+  // „claude“, „codex“ und „gemini“ sind unter Windows teils .cmd-Skripte und starten über die Shell; Argumente sind feste Texte.
+  if (win && ["claude", "codex", "gemini"].includes(cmd)) exec(`${cmd} ${args.join(" ")}`, { encoding: "utf8", timeout: ms, windowsHide: true }, fertig);
   else execFile(cmd, args, { encoding: "utf8", timeout: ms, windowsHide: true }, fertig);
 });
 const require = createRequire(import.meta.url);
@@ -57,6 +57,13 @@ if (!flag("ohne-optional")) {
   // --- Optional ---
   const claude = await lauf("claude", ["--version"]);
   add("claude", "Claude Code (`claude`) für KI-Stufe und Juror", "optional", claude.ok ? "ok" : "fehlt", claude.ok ? claude.aus.trim().split("\n")[0] : "nicht gefunden", "Claude Code installieren und anmelden: https://claude.com/claude-code (ohne: keine KI-Stimmen, kein Juror)");
+  for (const [id, cmd, titel, url] of [
+    ["codex", "codex", "Codex CLI (`codex`) als alternativer KI-Juror", "https://github.com/openai/codex"],
+    ["gemini", "gemini", "Gemini CLI (`gemini`) als alternativer KI-Juror", "https://github.com/google-gemini/gemini-cli"],
+  ]) {
+    const r = await lauf(cmd, ["--version"]);
+    add(id, titel, "optional", r.ok ? "ok" : "fehlt", r.ok ? r.aus.trim().split("\n")[0] : "nicht gefunden", `Optional mit --anbieter ${id} nutzbar: ${url}`);
+  }
 
   const py = path.join(PAKET, ".venv", win ? "Scripts/python.exe" : "bin/python");
   if (existsSync(py)) {

@@ -42,7 +42,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await Promise.all(Array.from({ length: Number(arg("parallel", 4)) }, async () => {
       while (next < paare.length) {
         const p = paare[next++];
-        try { const r = await jurorVergleich(bild(p.erste), bild(p.zweite), { ziel: arg("ziel", "klar verständlich und einfach zu bedienen"), rubrik, modell: arg("modell", "sonnet") }); p.urteil = r.urteil; console.log(`${p.urteil === p.erwartet ? "✓" : p.urteil === "unsicher" ? "?" : "✗"} ${p.id}: ${p.erste} / ${p.zweite} → ${p.urteil}`); }
+        try { const r = await jurorVergleich(bild(p.erste), bild(p.zweite), { ziel: arg("ziel", "klar verständlich und einfach zu bedienen"), rubrik, modell: arg("modell", "sonnet"), anbieter: arg("anbieter", process.env.LEIFUI_ANBIETER || "claude") }); p.urteil = r.urteil; console.log(`${p.urteil === p.erwartet ? "✓" : p.urteil === "unsicher" ? "?" : "✗"} ${p.id}: ${p.erste} / ${p.zweite} → ${p.urteil}`); }
         catch (e) { p.urteil = "unsicher"; console.log(`FEHLER ${p.id}: ${e.message.split("\n")[0]}`); }
       }
     }));

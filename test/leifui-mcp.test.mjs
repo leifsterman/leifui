@@ -58,9 +58,22 @@ test("MCP: leifui_befund liefert gültigen Bildpfad (Regression gegen BERICHT-Fu
   }
 });
 
+test("MCP: leifui_synthese und leifui_guete liefern strukturierte Nachweise", async () => {
+  const syn = await werkzeugAufrufen("leifui_synthese", {});
+  assert.ok(!syn.isError);
+  const s = JSON.parse(syn.content[0].text);
+  assert.equal(s.bestanden, true);
+  assert.equal(s.erkannt, 8);
+
+  const guete = await werkzeugAufrufen("leifui_guete", {});
+  assert.ok(!guete.isError);
+  const g = JSON.parse(guete.content[0].text);
+  assert.equal(g.jurorBaseline.goldset, 42);
+});
+
 test("MCP: JSON-RPC initialize und tools/list", async () => {
   const init = await nachrichtBeantworten({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
   assert.equal(init.result.serverInfo.name, "leifui-live");
   const tools = await nachrichtBeantworten({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.ok(tools.result.tools.length >= 11);
+  assert.ok(tools.result.tools.length >= 13);
 });

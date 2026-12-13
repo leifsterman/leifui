@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { jurorAntwortLesen, urteilVerbinden, jurorGuete, jurorAuftrag } from "../src/juror-regeln.mjs";
+import { jurorAntwortLesen, urteilVerbinden, jurorGuete, jurorAuftrag, anbieterNormalisieren } from "../src/juror-regeln.mjs";
 
 test("Juror: Antwort lesen (structured_output, Text, Müll)", () => {
   const o = { sieger: "A", sicherheit: "hoch", kriterien: [{ id: "x", besser: "A" }], begruendung: "b", hinweise: [] };
@@ -35,4 +35,11 @@ test("Juror: Auftrag enthält Ziel und alle Kriterien", () => {
   const { system, prompt } = jurorAuftrag("minimal", { kriterien: [{ id: "a1", frage: "F1" }, { id: "b2", frage: "F2" }] });
   assert.match(prompt, /minimal/); assert.match(prompt, /a1: F1/); assert.match(prompt, /b2: F2/);
   assert.match(system, /Bekanntheit/);
+});
+
+test("Juror: Anbieter-Normalisierung (claude, codex, gemini)", () => {
+  assert.equal(anbieterNormalisieren(), "claude");
+  assert.equal(anbieterNormalisieren("Codex"), "codex");
+  assert.equal(anbieterNormalisieren("GEMINI"), "gemini");
+  assert.throws(() => anbieterNormalisieren("unbekannt"), /Unbekannter KI-Anbieter/);
 });

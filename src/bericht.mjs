@@ -22,7 +22,7 @@ export function referenzenWaehlen(daten, ordner, n = 3, seed = 3) {
   return [...waehle("gut"), ...waehle("schwach")].map((d) => ({ name: d.design, gruppe: d.gruppe, bild: bildVon(d) }));
 }
 
-export async function bericht({ eigenesBild, app, ziel, zielprofil = null, referenzen, parallel = 3, modell = "sonnet", erkunder = [], personen = [], erkunderBildschirme = 0, protokoll = () => {} }) {
+export async function bericht({ eigenesBild, app, ziel, zielprofil = null, referenzen, parallel = 3, modell = "sonnet", anbieter = process.env.LEIFUI_ANBIETER || "claude", erkunder = [], personen = [], erkunderBildschirme = 0, protokoll = () => {} }) {
   const profil = zielprofil ? (typeof zielprofil === "string" ? await zielProfilAufloesen(zielprofil) : zielprofil) : null;
   const rubrik = rubrikFuerZiel(await rubrikLaden(), profil);
   const zielText = ziel || profil?.beschreibung || "klar verständlich und einfach zu bedienen";
@@ -30,7 +30,7 @@ export async function bericht({ eigenesBild, app, ziel, zielprofil = null, refer
   await Promise.all(Array.from({ length: parallel }, async () => {
     while (n < referenzen.length) {
       const r = referenzen[n++];
-      try { const v = await jurorVergleich(eigenesBild, r.bild, { ziel: zielText, rubrik, modell }); ergebnisse.push({ ...r, ...v }); protokoll(`${app} / ${r.name} (${r.gruppe}) → ${v.urteil}`); }
+      try { const v = await jurorVergleich(eigenesBild, r.bild, { ziel: zielText, rubrik, modell, anbieter }); ergebnisse.push({ ...r, ...v }); protokoll(`${app} / ${r.name} (${r.gruppe}) → ${v.urteil}`); }
       catch (e) { protokoll(`FEHLER ${r.name}: ${e.message.split("\n")[0]}`); }
     }
   }));
@@ -70,7 +70,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     eigenes = path.join(ausgabe, "eigene-app.png"); await page.screenshot({ path: eigenes });
     if (process.argv.includes("--erkunden")) { const { erkunden } = await import("./erkunder.mjs"); const e = await erkunden(page, { max: 12, tiefe: 2, klicks: 8 }); erk = e.befunde; erkBild = e.bildschirme.length; }
   }
-  const b = await bericht({ eigenesBild: eigenes, app, ziel, zielprofil: arg("zielprofil", undefined), referenzen, erkunder: erk, erkunderBildschirme: erkBild, modell: arg("modell", "sonnet"), protokoll: (t) => console.log(t) });
+  const b = await bericht({ eigenesBild: eigenes, app, ziel, zielprofil: arg("zielprofil", undefined), referenzen, erkunder: erk, erkunderBildschirme: erkBild, modell: arg("modell", "sonnet"), anbieter: arg("anbieter", process.env.LEIFUI_ANBIETER || "claude"), protokoll: (t) => console.log(t) });
   await writeFile(path.join(ausgabe, "gesamtbericht.md"), b.md);
   await writeFile(path.join(ausgabe, "gesamtbericht.json"), JSON.stringify({ app, ziel, note: b.note, markt: b.markt, stellen: b.stellen }, null, 2));
   console.log(`\nGesamtnote ${b.note}/100 · ${b.markt.stufe}\n${b.stellen.slice(0, 5).map((s) => `  [${s.schwere}] ${s.stelle}: ${s.problem}`).join("\n")}\nBericht: ${path.join(ausgabe, "gesamtbericht.md")}`);

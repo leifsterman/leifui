@@ -3,6 +3,7 @@
 // Claude erfährt Designziel und Zielgruppe aus dem Projektprofil (leifui.json), fragt Fehlendes nach,
 // startet Prüfungen, bekommt eine Kurzfassung und kann Empfehlungen annehmen oder ablehnen.
 // Der Server installiert nichts, schickt nichts ins Netz und ändert nur leifui.json.
+import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -14,8 +15,9 @@ import { kurzfassung, befundeOrdnen } from "./testpersonen-kurz.mjs";
 import { auftragBauen } from "./ui-regeln.mjs";
 import { zieleLaden, zielProfilAufloesen } from "./ziele.mjs";
 import { zieleFormatieren } from "./ziele-regeln.mjs";
+import { selbsttest as syntheseSelbsttest } from "./synthese.mjs";
 
-import { SRC, berichtOrdner } from "./orte.mjs";
+import { DATEN, SRC, berichtBasis, berichtOrdner } from "./orte.mjs";
 const BERICHT = () => path.join(berichtOrdner(), "testpersonen.md");
 const VERSION = "1.0.0";
 
@@ -77,6 +79,16 @@ export const WERKZEUGE = [
     inputSchema: { type: "object", additionalProperties: false, properties: { profil: { type: "string", description: "Optional: einzelne Profil-ID oder Mischung wie ultra-minimal:70,verspielt:30" } } },
   },
   {
+    name: "leifui_synthese",
+    description: "Sensibilitätstest (Baustein B): prüft alle 8 synthetischen Designfehler gegen die Regelschicht und gibt den gemessenen Recall je Fehlerart zurück.",
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+  },
+  {
+    name: "leifui_guete",
+    description: "Gibt den gemessenen Güte-Nachweis des Bewerters zurück (Regression-Baseline, Goldset-Größe, 95-%-Intervall und optional letzter Lernschicht-Stand).",
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+  },
+  {
     name: "leifui_profil",
     description: "Liest das Projektprofil des LeifUI Live-Testers (Designziel, Stil, Zielgruppe, Seiten, Aufgaben, Schalter, Empfehlungs-Entscheidungen) und nennt offene Fragen, die du dem Menschen stellen solltest, bevor du prüfst. Zuerst aufrufen.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -134,6 +146,14 @@ export async function werkzeugAufrufen(name, a = {}) {
     }
     const alle = await zieleLaden();
     return text({ uebersicht: zieleFormatieren(alle), profile: alle });
+  }
+  if (name === "leifui_synthese") {
+    return text(await syntheseSelbsttest());
+  }
+  if (name === "leifui_guete") {
+    const baseline = JSON.parse(await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").catch(() => "null"));
+    const training = JSON.parse(await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").catch(() => "null"));
+    return text({ jurorBaseline: baseline, lernschicht: training ? { zeit: training.zeit, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
   }
   if (name === "leifui_profil") {
     const { profil, vorhanden } = await profilLaden();

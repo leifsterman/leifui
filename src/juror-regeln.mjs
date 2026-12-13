@@ -2,6 +2,15 @@
 // Paarvergleich zweier Bildschirmfotos, je Kriterium ein Urteil, jedes Urteil mit Stelle und Vorschlag. Jedes Paar wird
 // zweimal mit vertauschter Reihenfolge gefragt; nur ein in beiden Reihenfolgen gleicher Sieger zählt (Gegenmittel gegen Positionsneigung).
 
+export const ANBIETER = ["claude", "codex", "gemini"];
+
+/** Prüft und normalisiert den gewünschten KI-Anbieter (Standard: claude). */
+export function anbieterNormalisieren(anbieter = "claude") {
+  const a = String(anbieter || "claude").trim().toLowerCase();
+  if (!ANBIETER.includes(a)) throw new Error(`Unbekannter KI-Anbieter „${anbieter}“. Erlaubt: ${ANBIETER.join(", ")}`);
+  return a;
+}
+
 export const JUROR_SCHEMA = {
   type: "object",
   properties: {

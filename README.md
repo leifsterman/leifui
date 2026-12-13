@@ -48,8 +48,10 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 |---|---|
 | `leifui pruefen --url <url>` | Simulate personas (perception, comprehension, motor/thumb, findability, conventions, moments, visual design, WCAG 2.2). |
 | `leifui erkunden --url <url>` | Safely crawl screens, build a navigation graph, and report cross-screen inconsistencies and dead ends. |
-| `leifui varianten <dir>` | Pairwise tournament of 2–20 design variants with **Bradley-Terry strength scores** and concrete per-variant feedback. |
+| `leifui varianten <dir>` | Pairwise tournament of 2–20 design variants with **Bradley-Terry strength scores**, `--zielprofil`, and multi-provider judge (`--anbieter claude\|codex\|gemini`). |
 | `leifui ziele [profile]` | List or blend **design-goal profiles** (`ultra-minimal`, `dicht-profi`, `verspielt`, `barrierearm`, `neobrutalismus`, e.g. `ultra-minimal:70,verspielt:30`). |
+| `leifui synthese` | **Synthetic defect sensitivity gate:** injects 8 known UI/UX defects and verifies rule recall (**8/8 = 100 %**). |
+| `leifui trainieren` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with Leave-One-Out validation and drift guard (**71 % LOO** on 42 market pairs). |
 | `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
 | `leifui bericht --url <url>` | Overall app report with market position vs. reference apps and deduplicated prioritized issues. |
 | `leifui ui --offen` | Local web UI (`127.0.0.1` + random access token) for Android emulator/device live screen, click-to-prompt feedback, explorer, and reports. |
@@ -62,7 +64,7 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 
 ## Connect to AI Coding Agents (MCP)
 
-LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 11 tools (`leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_doctor`).
+LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 13 tools (`leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_synthese`, `leifui_guete`, `leifui_doctor`).
 
 - **Claude Code:**
   ```bash

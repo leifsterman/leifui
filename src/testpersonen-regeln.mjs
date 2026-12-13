@@ -7,6 +7,7 @@
 // Quellenkürzel stehen in personas.json unter „quellen“. Werte mit quelle „annahme“
 // sind begründete Startwerte zum Kalibrieren mit echten Tests, keine Messwerte.
 import { hexZuLab, bunteFarben, sicherheitVonArt, SICHERHEIT_ZEICHEN, stilErkennen, schattenLogik, tokenAbgleich, TOKEN_ARTEN, TOKEN_MINDEST } from "./testpersonen-design.mjs";
+import { apcaPruefen } from "./apca-regeln.mjs";
 export { hexZuLab, bunteFarben };
 import { readFile } from "node:fs/promises";
 import { vorbildAbgleich, normVergleich } from "./leifui-vorbilder-regeln.mjs";
@@ -388,6 +389,19 @@ export function bewerten(messung, persona, geraet, { vorbilder = VORBILDER_GELER
   if (winzig / zeichen > 0.1) neu(persona.alter >= 50 ? "hoch" : "mittel", "schrift", `${Math.round((100 * winzig) / zeichen)} % des Textes kleiner als ${wert(persona, "schriftMinPx")} px.`, { quelle: persona.werte.schriftMinPx?.quelle });
   const schwach = (messung.kontraste || []).filter((k) => k.verhaeltnis < (k.gross ? Math.min(3 * wert(persona, "kontrastMin") / 4.5, 4.5) : wert(persona, "kontrastMin")));
   if (schwach.length) neu(schwach.length > 3 ? "hoch" : "mittel", "kontrast", `${schwach.length} Texte unter ${wert(persona, "kontrastMin")}:1 (schwächster ${f(Math.min(...schwach.map((k) => k.verhaeltnis)))}:1).`, { quelle: "wcag22", beispiele: schwach.slice(0, 5).map((k) => k.text) });
+  const apcaSchwach = (messung.kontraste || [])
+    .filter((k) => k.textFarbe && k.grundFarbe)
+    .map((k) => ({ ...k, apca: apcaPruefen({ text: k.textFarbe, grund: k.grundFarbe, schriftPx: k.schriftPx || (k.gross ? 24 : 16), gewicht: k.gewicht || 400 }) }))
+    .filter((k) => k.apca && !k.apca.bestanden);
+  if (apcaSchwach.length) {
+    const kleinster = apcaSchwach.reduce((a, b) => (b.apca.betrag < a.apca.betrag ? b : a));
+    neu("niedrig", "apca-kontrast", `${apcaSchwach.length} Texte verfehlen den wahrnehmungsbasierten APCA-Kontrast (schwächster Lc ${kleinster.apca.betrag} statt ≥ ${kleinster.apca.mindest}, ${kleinster.apca.polaritaet}).`, {
+      quelle: "apca",
+      sicherheit: "wahrscheinlich",
+      vorschlag: `Kontrast für ${kleinster.schriftPx || 16} px erhöhen, bis APCA |Lc| ≥ ${kleinster.apca.mindest} erreicht ist (besonders im Dark Mode und bei dünner Schrift).`,
+      beispiele: apcaSchwach.slice(0, 5).map((k) => k.text),
+    });
+  }
 
   // Eine Sache hervorheben: Jeder zusätzliche auffällige Reiz verlangsamt die Suche nach dem eigentlichen
   // Ziel (Theeuwes 1992). Faustregel aus der Praxis (App Breakdown): mehr als zwei Hervorhebungen = Hauptaktion unklar.
@@ -711,12 +725,17 @@ export function kennzahlenAus(messung) {
  * erreichbar, Verborgenes auffindbar, klare Wörter. Grenzen sind Annahmen (Hick-Hyman, AIM-Werte).
  * Gibt je Kriterium den schlechtesten Stand über alle Läufe zurück.
  */
-export function minimalCheck(laeufe) {
+export function minimalCheck(laeufe, { zielprofil = null } = {}) {
   const RANG = { problem: 3, "prüfen": 2, gut: 1, offen: 0 };
+  const gr = zielprofil?.grenzen || {};
+  const maxHandy = gr.maxElementeHandy ?? 7;
+  const maxDesktop = gr.maxElementeDesktop ?? 12;
+  const maxBunt = gr.bunteFarbenMax ?? 3;
+  const minWeiss = gr.weissraumMin ?? 0.4;
   const kriterien = [
-    ["Wenige Elemente", (l) => { const k = l.kennzahlen; if (!k) return null; const grenze = /handy|iphone|android/.test(l.geraet) ? 7 : 12; return [k.aktionen <= grenze ? "gut" : k.aktionen <= grenze * 1.6 ? "prüfen" : "problem", `${k.aktionen} Bedienelemente auf dem ersten Bildschirm (Ziel ≤ ${grenze}).`]; }],
+    ["Wenige Elemente", (l) => { const k = l.kennzahlen; if (!k) return null; const grenze = /handy|iphone|android/.test(l.geraet) ? maxHandy : maxDesktop; return [k.aktionen <= grenze ? "gut" : k.aktionen <= grenze * 1.6 ? "prüfen" : "problem", `${k.aktionen} Bedienelemente auf dem ersten Bildschirm (Ziel ≤ ${grenze}).`]; }],
     ["Eine Hauptaktion", (l) => { const k = l.kennzahlen; if (!k) return null; return [k.laut === 1 ? "gut" : k.laut === 2 ? "prüfen" : "problem", k.laut === 1 ? "Genau eine Sache sticht heraus." : `${k.laut} hervorgehobene Elemente (Ziel: genau 1).`]; }],
-    ["Ruhe", (l) => { const k = l.kennzahlen, d = l.design; if (!k || !d) return null; const ok = [d.unordnung <= 3, k.bunte <= 3, (l.weissraum ?? 0) >= 0.4]; const n = ok.filter(Boolean).length; return [n === 3 ? "gut" : n === 2 ? "prüfen" : "problem", `Unordnung ${d.unordnung} (≤ 3), ${k.bunte} bunte Farben (≤ 3), Weißraum ${Math.round((l.weissraum ?? 0) * 100)} % (≥ 40 %).`]; }],
+    ["Ruhe", (l) => { const k = l.kennzahlen, d = l.design; if (!k || !d) return null; const ok = [d.unordnung <= 3, k.bunte <= maxBunt, (l.weissraum ?? 0) >= minWeiss]; const n = ok.filter(Boolean).length; return [n === 3 ? "gut" : n === 2 ? "prüfen" : "problem", `Unordnung ${d.unordnung} (≤ 3), ${k.bunte} bunte Farben (≤ ${maxBunt}), Weißraum ${Math.round((l.weissraum ?? 0) * 100)} % (≥ ${Math.round(minWeiss * 100)} %).`]; }],
     ["Funktionen erreichbar", (l) => { const a = l.aufgaben || []; if (!a.length) return null; const g = a.filter((x) => x.ergebnis.startsWith("gefunden")); const schritte = g.length ? g.reduce((s, x) => s + x.schritte.length, 0) / g.length : 0; return [g.length === a.length && schritte <= 3 ? "gut" : g.length / a.length >= 0.66 ? "prüfen" : "problem", `${g.length} von ${a.length} Aufgaben gefunden${g.length ? `, im Schnitt ${runden(schritte, 1)} Schritte` : ""}.`]; }],
     ["Verborgenes auffindbar", (l) => { const m = l.momente?.menue; if (!m) return null; if (!m.vorhanden) return [(l.aufgaben || []).every((x) => x.ergebnis.startsWith("gefunden")) ? "gut" : "prüfen", "Kein Menü; alles liegt offen."]; const ok = m.geoeffnet && m.schliessenKnopf !== false && m.ariaNachher === "true"; return [ok ? "gut" : m.geoeffnet ? "prüfen" : "problem", ok ? `Menü „${m.knopf}“ öffnet, meldet seinen Zustand und lässt sich schließen.` : `Menü „${m.knopf}“: ${[!m.geoeffnet && "öffnet nicht", m.ariaNachher !== "true" && "meldet Zustand nicht", m.schliessenKnopf === false && "kein Schließen"].filter(Boolean).join(", ")}.`]; }],
     ["Klar verständlich", (l) => { const b = l.ergebnis.befunde.filter((x) => ["nur-symbol", "ohne-namen", "fachwoerter", "abkuerzungen", "lesbarkeit", "lesbarkeit-flesch"].includes(x.art)); return [b.some((x) => x.schwere === "hoch") ? "problem" : b.length ? "prüfen" : "gut", b.length ? `Hürden: ${[...new Set(b.map((x) => x.art))].join(", ")}.` : "Wörter und Symbole sind verständlich."]; }],

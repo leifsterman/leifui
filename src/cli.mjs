@@ -14,6 +14,8 @@ export const BEFEHLE = {
   modell: ["testpersonen-modell.mjs", "UIClip-Modell bewertet die Bildschirmfotos (optional, Python)"],
   profil: ["leifui-profil.mjs", "Projektprofil leifui.json zeigen, setzen, Empfehlungen entscheiden"],
   ziele: ["ziele.mjs", "Designziel-Profile anzeigen oder mischen (z. B. ultra-minimal:70,verspielt:30)"],
+  synthese: ["synthese.mjs", "Sensibilitätstest: 8 synthetische Designfehler injizieren und Recall messen"],
+  trainieren: ["trainieren.mjs", "Merkmals-Lernschicht (Bradley-Terry/Logistik) trainieren und LOO-Güte berichten"],
   erkunden: ["erkunder.mjs", "App durchklicken: Bildschirme, Wege, Inkonsistenzen (--url … | --android <paket>)"],
   varianten: ["varianten.mjs", "10–20 Entwürfe bewerten und einordnen (<ordner> | --urls a,b,c; --ziel …)"],
   stelle: ["stelle.mjs", "Punkt im Bild (--x --y in %) → Element, Selektor, Stil (--url … | --android <paket>)"],

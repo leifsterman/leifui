@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://leifsterman.github.io/leifui/</loc></url>
-  <url><loc>https://github.com/leifsterman/leifui</loc></url>
-  <url><loc>https://github.com/leifsterman/leifui/blob/main/README.md</loc></url>
-  <url><loc>https://github.com/leifsterman/leifui/blob/main/LIESMICH.md</loc></url>
-  <url><loc>https://github.com/leifsterman/leifui/blob/main/QUELLEN.md</loc></url>
+  <url>
+    <loc>https://leifsterman.github.io/leifui/</loc>
+  </url>
 </urlset>

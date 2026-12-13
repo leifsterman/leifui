@@ -77,6 +77,16 @@
     "mcp",
     "claude-code",
     "codex",
-    "gemini-cli"
+    "gemini-cli",
+    "ui-testing",
+    "ux-testing",
+    "usability-testing",
+    "ux-research",
+    "visual-regression",
+    "android-testing",
+    "accessibility-testing",
+    "mcp-server",
+    "ai-agents",
+    "playwright-testing"
   ]
 }

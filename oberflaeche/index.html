@@ -4,69 +4,128 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="leifui-token" content="__TOKEN__">
-<title>LeifUI Workbench</title>
+<title>LeifUI Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --papier:#fff8e7;
+  --papier:#f4efe1;
+  --flaeche:#fffdf7;
   --weiss:#ffffff;
   --tinte:#111111;
+  --gedimmt:#4a463d;
   --gelb:#ffd93d;
-  --rosa:#ffb8d9;
-  --blau:#6bc5ff;
   --gruen:#7ee081;
-  --rand:3px solid var(--tinte);
-  --schatten:4px 4px 0 var(--tinte);
+  --rosa:#ffb8d9;
+  --rand:2px solid var(--tinte);
+  --rahmen:3px solid var(--tinte);
+  --schatten:3px 3px 0 var(--tinte);
+  --schatten-gross:6px 6px 0 var(--tinte);
+  --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
 *{box-sizing:border-box}
+html,body{height:100%}
 body{
   margin:0;
   background:var(--papier);
   color:var(--tinte);
-  font:16px/1.45 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font:16px/1.4 var(--sans);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
 }
 header{
-  background:var(--gelb);
+  background:var(--flaeche);
   border-bottom:var(--rand);
-  padding:16px 24px;
+  flex:0 0 auto;
 }
-.kopf-oben{
+.kopf-zeile{
   display:flex;
   flex-wrap:wrap;
   align-items:center;
-  gap:16px;
-}
-header h1{
-  margin:0;
-  font-size:24px;
-  line-height:1.2;
-  background:var(--tinte);
-  color:var(--gelb);
+  gap:12px 16px;
   padding:8px 16px;
-  border:var(--rand);
+  min-height:56px;
+  border-bottom:var(--rand);
 }
-.proj{font-weight:700;font-size:16px}
-.quellen-tabs{
-  display:flex;
-  flex-wrap:wrap;
+.marke-logo{
+  display:inline-flex;
+  align-items:center;
   gap:8px;
-  margin-left:auto;
+  font-weight:700;
+  font-size:20px;
+  letter-spacing:-0.02em;
+  text-decoration:none;
+  color:var(--tinte);
 }
+.proj{
+  font:700 14px/1 var(--mono);
+  background:var(--papier);
+  border:var(--rand);
+  padding:6px 10px;
+}
+.stand{
+  display:inline-flex;
+  align-items:center;
+  height:36px;
+  border:var(--rand);
+  padding:0 12px;
+  font:700 14px/1 var(--mono);
+  background:var(--weiss);
+}
+.stand.ok{background:var(--gruen)}
+.stand.fehler{background:var(--rosa)}
+.segment{
+  display:inline-flex;
+  border:var(--rand);
+  background:var(--papier);
+}
+.quellen-tabs{margin-left:auto}
+.segment button{
+  height:44px;
+  border:0;
+  border-right:var(--rand);
+  box-shadow:none;
+  background:transparent;
+  padding:0 14px;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+  color:var(--tinte);
+}
+.segment button:last-child{border-right:0}
+.segment button:hover{transform:none;box-shadow:none;background:var(--weiss)}
+.segment button[aria-selected=true]{background:var(--tinte);color:var(--gelb)}
 .quelle-leiste{
   display:none;
   flex-wrap:wrap;
-  gap:16px;
-  align-items:end;
-  margin-top:16px;
-  padding-top:16px;
-  border-top:var(--rand);
+  gap:12px;
+  align-items:center;
+  padding:8px 16px;
+  min-height:56px;
+  background:var(--papier);
 }
 .quelle-leiste.an{display:flex}
-.feld{display:flex;flex-direction:column;gap:4px;min-width:144px;flex:1 1 192px}
-.feld.schmal{flex:0 1 160px;min-width:144px}
-.feld.knopf{flex:0 0 auto;min-width:auto}
-label{font-weight:700;font-size:14px;display:block}
+.omni-feld{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:1 1 200px;
+  min-width:140px;
+}
+.omni-feld.schmal{flex:0 1 200px;min-width:165px}
+.omni-feld.knopf{flex:0 0 auto;min-width:auto}
+label{
+  font-weight:700;
+  font-size:14px;
+  white-space:nowrap;
+  color:var(--tinte);
+}
 button,input,select{
-  font:16px/1.3 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font:16px/1.2 var(--sans);
   color:var(--tinte);
   border:var(--rand);
   border-radius:0;
@@ -74,8 +133,9 @@ button,input,select{
 }
 input,select{
   background:var(--weiss);
-  padding:8px 12px;
+  padding:0 12px;
   width:100%;
+  min-width:0;
 }
 button{
   cursor:pointer;
@@ -89,66 +149,98 @@ button{
   justify-content:center;
   transition:transform .08s,box-shadow .08s;
 }
-button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--tinte)}
-button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--tinte)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{
-  outline:4px solid var(--tinte);
+button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--tinte)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--tinte)}
+button:focus-visible,input:focus-visible,select:focus-visible{
+  outline:3px solid var(--tinte);
   outline-offset:2px;
 }
-button.primaer{background:var(--rosa)}
-button[aria-selected=true]{background:var(--tinte);color:var(--gelb)}
-.werkbank{
+button.primaer{background:var(--gelb)}
+button.ok-knopf{background:var(--gruen)}
+
+.studio{
+  flex:1 1 auto;
+  min-height:0;
   display:grid;
-  grid-template-columns:minmax(270px,330px) 1fr minmax(280px,360px);
-  gap:24px;
-  padding:24px;
-  max-width:1600px;
-  margin:0 auto;
-  align-items:start;
+  grid-template-columns:272px 1fr 312px;
 }
-@media(max-width:1120px){
-  .werkbank{grid-template-columns:1fr;padding:16px;gap:16px}
-  .quellen-tabs{margin-left:0}
-}
-.karte{
-  background:var(--weiss);
-  border:var(--rand);
-  box-shadow:var(--schatten);
+.seite-links{
+  background:var(--flaeche);
+  border-right:var(--rand);
   padding:16px;
-  margin-bottom:24px;
-}
-.karte:last-child{margin-bottom:0}
-.karte-kopf{
+  overflow-y:auto;
   display:flex;
-  flex-wrap:wrap;
+  flex-direction:column;
+  gap:12px;
+}
+.seite-links .segment{width:100%}
+.seite-links .segment button{flex:1 1 0;padding:0 8px}
+
+.stapel{display:flex;flex-direction:column;gap:8px}
+.stapel-feld{display:flex;flex-direction:column;gap:4px}
+.aktionen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.aktionen .voll{grid-column:1 / -1}
+
+.buehne-canvas{
+  background-color:var(--papier);
+  background-image:radial-gradient(rgba(17,17,17,0.16) 1px,transparent 1px);
+  background-size:16px 16px;
+  padding:16px 24px;
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.buehne-kopf{
+  display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:8px;
-  margin-bottom:16px;
+  gap:12px;
+  flex-wrap:wrap;
 }
-.karte h2{
-  margin:0;
-  font-size:18px;
-  background:var(--blau);
-  border:var(--rand);
-  padding:4px 12px;
+.buehne-meta{
+  font:700 14px/1 var(--mono);
+  color:var(--gedimmt);
 }
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.panel{display:none}.panel.an{display:block}
-.aktionen{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.aktionen>button{flex:1 1 130px}
+.geraet-rahmen{
+  background:var(--flaeche);
+  border:var(--rahmen);
+  box-shadow:var(--schatten-gross);
+  display:flex;
+  flex-direction:column;
+  min-height:500px;
+}
+.geraet-leiste{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:8px 12px;
+  border-bottom:var(--rand);
+  background:var(--weiss);
+  font:700 14px/1 var(--mono);
+}
+.geraet-punkte{display:inline-flex;gap:6px}
+.geraet-punkte span{width:10px;height:10px;border:2px solid var(--tinte);background:var(--papier);display:inline-block}
+.geraet-inhalt{
+  flex:1 1 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  background:var(--papier);
+}
 .bildkasten{
   position:relative;
   display:inline-block;
   max-width:100%;
   border:var(--rand);
-  box-shadow:var(--schatten);
-  background:var(--papier);
+  background:var(--weiss);
   line-height:0;
 }
 .bildkasten img{
   max-width:100%;
-  max-height:72vh;
+  max-height:60vh;
   display:block;
   cursor:crosshair;
 }
@@ -157,49 +249,83 @@ button[aria-selected=true]{background:var(--tinte);color:var(--gelb)}
   width:24px;
   height:24px;
   margin:-12px 0 0 -12px;
-  border:var(--rand);
+  border:var(--rahmen);
   background:var(--rosa);
   border-radius:50%;
   box-shadow:2px 2px 0 var(--tinte);
   pointer-events:none;
 }
 .leer{
-  padding:32px 16px;
-  border:3px dashed var(--tinte);
-  background:var(--papier);
+  max-width:460px;
   text-align:center;
-  font-weight:700;
-  font-size:16px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  padding:24px;
 }
+.leer-titel{font-size:20px;font-weight:700;margin:0}
+.leer-text{font-size:16px;color:var(--gedimmt);margin:0}
+.leer-aktionen{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
+
+.seite-rechts{
+  background:var(--flaeche);
+  border-left:var(--rand);
+  padding:16px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+.sektion-kopf{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:8px;
+  border-bottom:var(--rand);
+}
+.sektion-kopf h2{
+  margin:0;
+  font-size:16px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+}
+.sektion-trennung{
+  border-top:var(--rand);
+  padding-top:16px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.panel{display:none}.panel.an{display:flex;flex-direction:column;gap:12px}
+.meta{
+  background:var(--papier);
+  border:var(--rand);
+  padding:12px;
+  font-size:14px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.meta b{font-family:var(--mono);font-size:14px}
 pre{
   background:var(--tinte);
   color:var(--weiss);
   border:var(--rand);
   padding:16px;
   overflow:auto;
-  max-height:420px;
+  max-height:460px;
   white-space:pre-wrap;
   word-break:break-word;
-  font:14px/1.45 ui-monospace,Consolas,monospace;
+  font:14px/1.45 var(--mono);
   margin:0;
 }
-.stand{
-  display:inline-flex;
-  align-items:center;
-  min-height:44px;
-  border:var(--rand);
-  padding:4px 12px;
-  font-weight:700;
-  font-size:14px;
-  background:var(--weiss);
-}
-.stand.ok{background:var(--gruen)}
-.stand.fehler{background:var(--rosa)}
-ul.liste{list-style:none;margin:0;padding:0}
+ul.liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 ul.liste li{
   border:var(--rand);
-  margin:0 0 8px 0;
-  padding:8px 12px;
+  padding:12px;
   background:var(--papier);
   display:flex;
   flex-direction:column;
@@ -213,149 +339,184 @@ ul.liste li{
   font-weight:700;
   font-size:14px;
 }
+.chip{
+  font:700 14px/1 var(--mono);
+  border:var(--rand);
+  padding:2px 6px;
+  background:var(--gelb);
+}
+.chip.erledigt{background:var(--gruen)}
 .eintrag-aktionen{display:flex;flex-wrap:wrap;gap:8px}
-.eintrag-aktionen button{height:44px;padding:0 16px;font-size:16px}
-.hinweis{font-size:14px;margin:8px 0 0}
-.meta{font-size:14px;display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
-.guete-box{margin-top:16px;padding-top:16px;border-top:var(--rand);font-size:14px;display:flex;flex-direction:column;gap:6px}
+.hinweis{font-size:14px;color:var(--gedimmt);margin:0}
+.guete-box{border-top:var(--rand);padding-top:12px;font-size:14px;display:flex;flex-direction:column;gap:6px}
+
+@media(max-width:1040px){
+  html,body{height:auto;overflow:auto}
+  .studio{grid-template-columns:minmax(0,1fr)}
+  .seite-links,.seite-rechts{border:0;border-bottom:var(--rand);overflow:visible}
+  .quellen-tabs{margin-left:0}
+}
+@media(max-width:600px){
+  .omni-feld,.omni-feld.schmal{flex:1 1 100%;min-width:0}
+  .segment{max-width:100%}
+  .segment button{padding:0 10px}
+  .buehne-canvas{padding:16px}
+  .geraet-rahmen{min-height:320px}
+}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
 <header>
-  <div class="kopf-oben">
-    <h1>LeifUI</h1>
-    <span class="proj" id="proj">Projekt …</span>
+  <div class="kopf-zeile">
+    <div class="marke-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="2" y="2" width="24" height="24" fill="#ffd93d" stroke="#111111" stroke-width="3"/>
+        <rect x="8" y="8" width="12" height="12" fill="#111111"/>
+      </svg>
+      <span>LeifUI</span>
+    </div>
+    <span class="proj" id="proj">…</span>
     <span class="stand" id="status" role="status">bereit</span>
-    <div class="quellen-tabs" role="tablist" aria-label="Testquelle">
+    <div class="segment quellen-tabs" role="tablist" aria-label="Testquelle">
       <button role="tab" aria-selected="true" data-quelle="web">Web</button>
-      <button role="tab" aria-selected="false" data-quelle="android">Android / Emulator</button>
+      <button role="tab" aria-selected="false" data-quelle="android">Android</button>
       <button role="tab" aria-selected="false" data-quelle="windows">Windows</button>
     </div>
   </div>
 
   <div class="quelle-leiste an" id="quelle-web">
-    <div class="feld"><label for="url">Web-Adresse</label><input id="url" placeholder="https://example.org" autocomplete="off"></div>
-    <div class="feld schmal"><label for="webgeraet">Ansicht</label><select id="webgeraet"><option value="handy">Handy (390 px)</option><option value="tablet">Tablet (768 px)</option><option value="desktop">Desktop (1280 px)</option></select></div>
-    <div class="feld schmal"><label for="auth">Auth-Datei (optional)</label><input id="auth" placeholder=".leifui/auth.json" autocomplete="off"></div>
-    <div class="feld knopf"><button id="anmelden">Anmelden</button></div>
-    <div class="feld knopf"><button id="liveWeb" class="primaer">Bild holen</button></div>
-    <div class="feld knopf"><button id="autoWeb">Auto-Bild: aus</button></div>
+    <div class="omni-feld"><label for="url">Adresse</label><input id="url" placeholder="https://example.org" autocomplete="off"></div>
+    <div class="omni-feld schmal"><label for="webgeraet">Ansicht</label><select id="webgeraet"><option value="handy">Handy · 390</option><option value="tablet">Tablet · 768</option><option value="desktop">Desktop · 1280</option></select></div>
+    <div class="omni-feld schmal"><label for="auth">Auth</label><input id="auth" placeholder=".leifui/auth.json" autocomplete="off"></div>
+    <div class="omni-feld knopf"><button id="anmelden">Anmelden</button></div>
+    <div class="omni-feld knopf"><button id="liveWeb" class="primaer">Bild holen</button></div>
+    <div class="omni-feld knopf"><button id="autoWeb">Auto: aus</button></div>
   </div>
 
   <div class="quelle-leiste" id="quelle-android">
-    <div class="feld"><label for="geraete">Android-Gerät</label><select id="geraete"></select></div>
-    <div class="feld knopf"><button id="neu">Neu laden</button></div>
-    <div class="feld"><label for="avd">Emulator</label><select id="avd"></select></div>
-    <div class="feld knopf"><button id="emu">Emulator starten</button></div>
-    <div class="feld"><label for="paket">App-Paket</label><input id="paket" placeholder="com.beispiel.app" autocomplete="off"></div>
-    <div class="feld knopf"><button id="liveAndroid" class="primaer">Bild holen</button></div>
-    <div class="feld knopf"><button id="autoAndroid">Auto-Bild: aus</button></div>
+    <div class="omni-feld"><label for="geraete">Gerät</label><select id="geraete"></select></div>
+    <div class="omni-feld knopf"><button id="neu">Neu laden</button></div>
+    <div class="omni-feld"><label for="avd">Emulator</label><select id="avd"></select></div>
+    <div class="omni-feld knopf"><button id="emu">Starten</button></div>
+    <div class="omni-feld"><label for="paket">Paket</label><input id="paket" placeholder="com.beispiel.app" autocomplete="off"></div>
+    <div class="omni-feld knopf"><button id="liveAndroid" class="primaer">Bild holen</button></div>
+    <div class="omni-feld knopf"><button id="autoAndroid">Auto: aus</button></div>
   </div>
 
   <div class="quelle-leiste" id="quelle-windows">
-    <div class="feld knopf"><button id="winliste">Fenster suchen</button></div>
-    <div class="feld"><label for="wintitel">Windows-Fenstertitel</label><input id="wintitel" placeholder="z. B. Editor oder Leifplanner" autocomplete="off"></div>
-    <div class="feld knopf"><button id="winpruef" class="primaer">Windows prüfen</button></div>
+    <div class="omni-feld knopf"><button id="winliste">Fenster suchen</button></div>
+    <div class="omni-feld"><label for="wintitel">Fenstertitel</label><input id="wintitel" placeholder="z. B. Editor oder Leifplanner" autocomplete="off"></div>
+    <div class="omni-feld knopf"><button id="winpruef" class="primaer">Windows prüfen</button></div>
   </div>
 </header>
 
-<main class="werkbank">
-  <section aria-label="Tester und Werkzeuge">
-    <div class="karte">
-      <div class="tabs" role="tablist" aria-label="Werkzeug-Bereiche">
-        <button role="tab" aria-selected="true" data-links="tester">Tester</button>
-        <button role="tab" aria-selected="false" data-links="varianten">Varianten</button>
-        <button role="tab" aria-selected="false" data-links="system">System</button>
-      </div>
-
-      <div class="panel an" id="links-tester">
-        <div class="karte-kopf"><h2>Live-Tester</h2></div>
-        <div class="feld"><label for="persona">Persona</label><select id="persona"><option value="sara-30">Sara (30 Jahre)</option><option value="jonas-18">Jonas (18 Jahre)</option><option value="alle">Alle Personas</option></select></div>
-        <div class="feld" style="margin-top:12px"><label for="aufgabe">Aufgaben (mit Semikolon)</label><input id="aufgabe" placeholder="suche;kontakt" autocomplete="off"></div>
-        <div class="feld" style="margin-top:12px"><label for="anbieter">KI-Anbieter (Juror &amp; Bericht)</label><select id="anbieter"><option value="claude">Claude Code</option><option value="codex">Codex CLI</option><option value="gemini">Gemini CLI</option></select></div>
-        <div class="feld" style="margin-top:12px"><label for="vzielprofil">Designziel-Profil</label><select id="vzielprofil"><option value="">(Standard)</option></select></div>
-        <div class="aktionen">
-          <button id="pruef">Prüfen</button>
-          <button id="erk">Erkunden</button>
-          <button id="bericht">Bericht</button>
-        </div>
-        <p class="hinweis">Prüft objektiv (●), Verhalten (◐) und KI (○) ohne Gesamtnote.</p>
-      </div>
-
-      <div class="panel" id="links-varianten">
-        <div class="karte-kopf"><h2>Varianten &amp; Urteil</h2></div>
-        <div class="feld"><label for="vordner">Ordner mit Bildern (PNG)</label><input id="vordner" placeholder=".leifui/berichte/entwuerfe"></div>
-        <div class="feld" style="margin-top:12px"><label for="vurls">… oder Adressen (Komma)</label><input id="vurls" placeholder="https://a, https://b"></div>
-        <div class="feld" style="margin-top:12px"><label for="vziel">Designziel (Freitext)</label><input id="vziel" placeholder="klar, ruhig, einhändig bedienbar"></div>
-        <div class="aktionen"><button id="rennen">Varianten-Rennen starten</button></div>
-        <div class="guete-box">
-          <strong>Eigenes Paarurteil (Goldset E)</strong>
-          <div class="feld"><label for="usieger">Sieger (Variante / Seite)</label><input id="usieger" placeholder="variante-a"></div>
-          <div class="feld"><label for="uverlierer">Verlierer</label><input id="uverlierer" placeholder="variante-b"></div>
-          <div class="aktionen"><button id="usenden">Paarurteil speichern</button></div>
-        </div>
-      </div>
-
-      <div class="panel" id="links-system">
-        <div class="karte-kopf"><h2>System &amp; Güte</h2></div>
-        <div class="aktionen">
-          <button id="doc">Doctor</button>
-          <button id="synthese">Sensibilitätstest</button>
-          <button id="trainieren">Lernschicht trainieren</button>
-        </div>
-        <div class="guete-box" id="gueteinfo">Lade Güte-Nachweis …</div>
-      </div>
+<main class="studio">
+  <aside class="seite-links" aria-label="Tester und Werkzeuge">
+    <div class="segment" role="tablist" aria-label="Werkzeuge">
+      <button role="tab" aria-selected="true" data-links="tester">Tester</button>
+      <button role="tab" aria-selected="false" data-links="varianten">Varianten</button>
+      <button role="tab" aria-selected="false" data-links="system">System</button>
     </div>
-  </section>
 
-  <section aria-label="Live-Bühne und Ausgabe">
-    <div class="karte">
-      <div class="karte-kopf">
-        <h2>Bühne</h2>
-        <div class="tabs" style="margin:0" role="tablist" aria-label="Bühnen-Ansicht">
-          <button role="tab" aria-selected="true" data-mitte="bild">Live-Bild</button>
-          <button role="tab" aria-selected="false" data-mitte="ausgabe">Ausgabe</button>
-          <button role="tab" aria-selected="false" data-mitte="berichte">Berichte &amp; Replay</button>
-        </div>
+    <div class="panel an" id="links-tester">
+      <div class="stapel">
+        <div class="stapel-feld"><label for="persona">Persona</label><select id="persona"><option value="sara-30">Sara (30 Jahre)</option><option value="jonas-18">Jonas (18 Jahre)</option><option value="alle">Alle Personas</option></select></div>
+        <div class="stapel-feld"><label for="aufgabe">Aufgaben</label><input id="aufgabe" placeholder="suche;kontakt" autocomplete="off"></div>
+        <div class="stapel-feld"><label for="anbieter">KI-Anbieter</label><select id="anbieter"><option value="claude">Claude Code</option><option value="codex">Codex CLI</option><option value="gemini">Gemini CLI</option></select></div>
+        <div class="stapel-feld"><label for="vzielprofil">Designziel</label><select id="vzielprofil"><option value="">(Standard)</option></select></div>
       </div>
-
-      <div class="panel an" id="mitte-bild">
-        <div id="bildplatz"><div class="leer">Wähle oben ein Ziel. Klicke dann auf „Bild holen“.</div></div>
-        <p class="hinweis" id="bildhinweis">Klick ins Bild zeigt die Stelle rechts. Dort gibst du deinen Wunsch ein.</p>
-      </div>
-
-      <div class="panel" id="mitte-ausgabe">
-        <div class="aktionen" style="margin:0 0 12px 0"><button id="logLeeren">Ausgabe leeren</button></div>
-        <pre id="log">–</pre>
-      </div>
-
-      <div class="panel" id="mitte-berichte">
-        <ul class="liste" id="berichte"></ul>
-      </div>
-    </div>
-  </section>
-
-  <section aria-label="Stelle und KI-Aufträge">
-    <div class="karte">
-      <div class="karte-kopf"><h2>Stelle &amp; Feedback</h2></div>
-      <div class="meta" id="stelleinfo"><div>Noch keine Stelle gewählt. Klick ins Bild zeigt Daten und Stil.</div></div>
-      <div class="feld"><label for="wunsch">Was ändern?</label><input id="wunsch" placeholder="z. B. Mehr Platz, Text kurz, starker Kontrast" autocomplete="off"></div>
       <div class="aktionen">
-        <button id="senden">Speichern</button>
-        <button id="auftragKopieren">Kopieren</button>
+        <button id="pruef">Prüfen</button>
+        <button id="erk">Erkunden</button>
+        <button id="bericht" class="voll">Gesamtbericht (●/◐/○)</button>
       </div>
-      <pre id="auftrag" style="margin-top:12px" hidden></pre>
+      <p class="hinweis">Prüft objektiv (●), Verhalten (◐) und KI (○) ohne künstliche Gesamtnote.</p>
     </div>
 
-    <div class="karte">
-      <div class="karte-kopf">
+    <div class="panel" id="links-varianten">
+      <div class="stapel">
+        <div class="stapel-feld"><label for="vordner">Ordner (PNG)</label><input id="vordner" placeholder=".leifui/berichte/entwuerfe"></div>
+        <div class="stapel-feld"><label for="vurls">Adressen (Komma)</label><input id="vurls" placeholder="https://a, https://b"></div>
+        <div class="stapel-feld"><label for="vziel">Ziel (Freitext)</label><input id="vziel" placeholder="ruhig, einhändig"></div>
+      </div>
+      <div class="aktionen"><button id="rennen" class="voll">Rennen starten</button></div>
+      <div class="guete-box">
+        <strong>Eigenes Paarurteil</strong>
+        <div class="stapel-feld"><label for="usieger">Sieger</label><input id="usieger" placeholder="variante-a"></div>
+        <div class="stapel-feld"><label for="uverlierer">Verlierer</label><input id="uverlierer" placeholder="variante-b"></div>
+        <div class="aktionen"><button id="usenden" class="voll">Urteil speichern</button></div>
+      </div>
+    </div>
+
+    <div class="panel" id="links-system">
+      <div class="aktionen">
+        <button id="doc">Doctor</button>
+        <button id="synthese">Sensibilität</button>
+        <button id="trainieren" class="voll">Lernschicht trainieren</button>
+      </div>
+      <div class="guete-box" id="gueteinfo">Lade Güte-Nachweis …</div>
+    </div>
+  </aside>
+
+  <section class="buehne-canvas" aria-label="Live-Bühne">
+    <div class="buehne-kopf">
+      <div class="segment" role="tablist" aria-label="Ansicht">
+        <button role="tab" aria-selected="true" data-mitte="bild">Live-Bild</button>
+        <button role="tab" aria-selected="false" data-mitte="ausgabe">Ausgabe</button>
+        <button role="tab" aria-selected="false" data-mitte="berichte">Berichte</button>
+      </div>
+      <span class="buehne-meta" id="buehneMeta">Bereit</span>
+    </div>
+
+    <div class="panel an" id="mitte-bild">
+      <div class="geraet-rahmen">
+        <div class="geraet-leiste">
+          <span class="geraet-punkte" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span id="frameTitel">Vorschau</span>
+        </div>
+        <div class="geraet-inhalt" id="bildplatz">
+          <div class="leer">
+            <p class="leer-titel">App laden und direkt auf Stellen klicken</p>
+            <p class="leer-text">Gib oben eine Adresse an oder wähle Android/Windows. Jeder Klick ins Bild schickt Selektor und Stil an das KI-Postfach rechts.</p>
+            <div class="leer-aktionen">
+              <button id="quickWeb">Demo: example.org laden</button>
+              <button id="quickAndroid">Zu Android wechseln</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="hinweis" id="bildhinweis">Tipp: Klick ins Live-Bild setzt eine Marke und liest das DOM-Element automatisch aus.</p>
+    </div>
+
+    <div class="panel" id="mitte-ausgabe">
+      <div class="buehne-kopf"><span class="buehne-meta">Live-Protokoll</span><button id="logLeeren">Leeren</button></div>
+      <pre id="log">–</pre>
+    </div>
+
+    <div class="panel" id="mitte-berichte">
+      <ul class="liste" id="berichte"></ul>
+    </div>
+  </section>
+
+  <aside class="seite-rechts" aria-label="Stelle und KI-Postfach">
+    <div class="sektion-kopf"><h2>Stelle &amp; Feedback</h2></div>
+    <div class="meta" id="stelleinfo"><div>Noch keine Stelle gewählt. Klick ins Live-Bild liest Element, Maße und Kontrast.</div></div>
+    <div class="stapel-feld"><label for="wunsch">Änderungswunsch</label><input id="wunsch" placeholder="Abstand größer, Text kurz" autocomplete="off"></div>
+    <div class="aktionen">
+      <button id="senden" class="ok-knopf">Speichern</button>
+      <button id="auftragKopieren">Kopieren</button>
+    </div>
+    <pre id="auftrag" hidden></pre>
+
+    <div class="sektion-trennung">
+      <div class="sektion-kopf">
         <h2>KI-Postfach</h2>
-        <button id="auftraegeNeu" style="min-height:44px">Aktualisieren</button>
+        <button id="auftraegeNeu">Laden</button>
       </div>
       <ul class="liste" id="auftraegeListe"></ul>
     </div>
-  </section>
+  </aside>
 </main>
 
 <script>
@@ -383,40 +544,32 @@ const status = (text, cls = "") => {
   s.className = "stand" + (cls ? " " + cls : "");
 };
 
+function quelleWechseln(name) {
+  aktiveQuelle = name;
+  document.querySelectorAll("[data-quelle]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.quelle === name)));
+  document.querySelectorAll(".quelle-leiste").forEach((l) => l.classList.toggle("an", l.id === "quelle-" + name));
+  $("frameTitel").textContent = name === "android" ? "Android-Gerät" : name === "windows" ? "Windows UI" : "Web-Ansicht";
+  autoAus();
+}
+
 function mitteWechseln(name) {
   document.querySelectorAll("[data-mitte]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mitte === name)));
   document.querySelectorAll("[id^='mitte-']").forEach((p) => p.classList.toggle("an", p.id === "mitte-" + name));
   if (name === "berichte") berichteLaden();
 }
 
-document.querySelectorAll("[data-quelle]").forEach((b) => b.addEventListener("click", () => {
-  aktiveQuelle = b.dataset.quelle;
-  document.querySelectorAll("[data-quelle]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-  document.querySelectorAll(".quelle-leiste").forEach((l) => l.classList.toggle("an", l.id === "quelle-" + aktiveQuelle));
-  autoAus();
-}));
-
+document.querySelectorAll("[data-quelle]").forEach((b) => b.addEventListener("click", () => quelleWechseln(b.dataset.quelle)));
 document.querySelectorAll("[data-links]").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("[data-links]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
   document.querySelectorAll("[id^='links-']").forEach((p) => p.classList.toggle("an", p.id === "links-" + b.dataset.links));
 }));
-
 document.querySelectorAll("[data-mitte]").forEach((b) => b.addEventListener("click", () => mitteWechseln(b.dataset.mitte)));
 
 function zielParams() {
-  if (aktiveQuelle === "android") {
-    return {
-      paket: $("paket").value.trim(),
-      seriell: $("geraete").value || undefined,
-    };
-  }
+  if (aktiveQuelle === "android") return { paket: $("paket").value.trim(), seriell: $("geraete").value || undefined };
   const u = $("url").value.trim();
   const a = $("auth").value.trim();
-  return {
-    ...(u ? { url: u } : { sitzung: true }),
-    geraet: $("webgeraet").value,
-    ...(a ? { auth: a } : {}),
-  };
+  return { ...(u ? { url: u } : { sitzung: true }), geraet: $("webgeraet").value, ...(a ? { auth: a } : {}) };
 }
 
 async function geraeteLaden() {
@@ -430,7 +583,7 @@ async function geraeteLaden() {
     : [Object.assign(document.createElement("option"), { value: "", textContent: "Kein Emulator" })]));
 }
 
-async function bildZeigen(pfad) {
+async function bildZeigen(pfad, titel) {
   status("hole Bild …", "");
   const r = await fetch(pfad + (pfad.includes("?") ? "&" : "?") + "t=" + T, { headers: { "x-leifui-token": T } });
   if (!r.ok) {
@@ -446,6 +599,8 @@ async function bildZeigen(pfad) {
   kasten.className = "bildkasten";
   kasten.append(img);
   $("bildplatz").replaceChildren(kasten);
+  $("frameTitel").textContent = titel;
+  $("buehneMeta").textContent = titel;
   bildInfo = { img, kasten, blob };
   img.onclick = (e) => {
     const rec = img.getBoundingClientRect();
@@ -462,29 +617,28 @@ async function bildHolen() {
     if (aktiveQuelle === "android") {
       const s = $("geraete").value;
       if (!s) throw new Error("Kein Android-Gerät gewählt.");
-      await bildZeigen("/api/live?serie=" + encodeURIComponent(s));
+      await bildZeigen("/api/live?serie=" + encodeURIComponent(s), `Android · ${s}`);
     } else {
       const u = $("url").value.trim();
-      if (!u) throw new Error("Bitte Web-Adresse eingeben.");
-      const q = new URLSearchParams({ url: u, geraet: $("webgeraet").value });
+      if (!u) throw new Error("Bitte Adresse eingeben.");
+      const g = $("webgeraet").value;
+      const q = new URLSearchParams({ url: u, geraet: g });
       const a = $("auth").value.trim();
       if (a) q.set("auth", a);
-      await bildZeigen("/api/web-bild?" + q.toString());
+      await bildZeigen("/api/web-bild?" + q.toString(), `${g} · ${u}`);
     }
-  } catch (e) {
-    status(e.message, "fehler");
-  }
+  } catch (e) { status(e.message, "fehler"); }
 }
 
 function autoAus() {
   if (autoUhr) { clearInterval(autoUhr); autoUhr = null; }
-  $("autoWeb").textContent = "Auto-Bild: aus";
-  $("autoAndroid").textContent = "Auto-Bild: aus";
+  $("autoWeb").textContent = "Auto: aus";
+  $("autoAndroid").textContent = "Auto: aus";
 }
 
 function autoToggle(knopf) {
   if (autoUhr) { autoAus(); return; }
-  knopf.textContent = "Auto-Bild: an";
+  knopf.textContent = "Auto: an";
   bildHolen();
   autoUhr = setInterval(bildHolen, 3000);
 }
@@ -515,21 +669,21 @@ async function stelleWaehlen(x, y, px, py) {
   m.style.left = px + "px";
   m.style.top = py + "px";
   bildInfo.kasten.append(m);
-  $("stelleinfo").textContent = `Lese Element bei (${x} %, ${y} %) …`;
+  $("stelleinfo").textContent = `Lese Element bei ${x} %, ${y} % …`;
   try {
     const r = await api("/api/job", { method: "POST", body: JSON.stringify({ name: "stelle", params: { ...zielParams(), x, y } }) });
     const j = await warten(r.id, false);
     const idx = j.log.indexOf("{");
-    if (idx < 0) throw new Error("Keine Elementdaten zurückgegeben.");
+    if (idx < 0) throw new Error("Keine Elementdaten erhalten.");
     stelle = JSON.parse(j.log.slice(idx));
     const el = $("stelleinfo");
     el.replaceChildren();
     for (const [k, v] of [
-      ["Element", stelle.selektor],
+      ["Selektor", stelle.selektor],
       ["Text", stelle.text || "–"],
-      ["Fläche", `${stelle.flaeche?.b}×${stelle.flaeche?.h} px`],
+      ["Maße", `${stelle.flaeche?.b}×${stelle.flaeche?.h} px`],
       ["Schrift", stelle.stil?.schrift || "–"],
-      ["Farbe / Grund", `${stelle.stil?.farbe || "–"} auf ${stelle.stil?.grund || "–"}`],
+      ["Farbe", `${stelle.stil?.farbe || "–"} auf ${stelle.stil?.grund || "–"}`],
     ]) {
       const div = document.createElement("div");
       const b = document.createElement("b");
@@ -548,7 +702,7 @@ async function zieleLaden() {
     const z = await api("/api/ziele");
     $("vzielprofil").replaceChildren(
       Object.assign(document.createElement("option"), { value: "", textContent: "(Standard)" }),
-      ...z.map((p) => Object.assign(document.createElement("option"), { value: p.id, textContent: `${p.name} (${p.id})` })),
+      ...z.map((p) => Object.assign(document.createElement("option"), { value: p.id, textContent: p.name })),
     );
   } catch {}
 }
@@ -566,18 +720,15 @@ async function gueteLaden() {
       d.append(st, document.createTextNode(wert));
       el.append(d);
     };
-    if (b) add("Juror-Baseline", `${b.treffer}/${b.entschieden} = ${Math.round(b.quote * 100)} % (95 %: ${Math.round(b.untere * 100)}–${Math.round(b.obere * 100)} %, Einzelbewerter-Goldset ${g.jurorBaseline.goldset} Paare)`);
+    if (b) add("Juror (Einzelbewerter)", `${b.treffer}/${b.entschieden} = ${Math.round(b.quote * 100)} %`);
     else add("Juror-Baseline", "keine Baseline");
     const lowo = g.lernschicht?.lowo;
     const l = g.lernschicht?.loo;
     if (lowo || l) {
-      const top = Object.entries(g.lernschicht.gewichte || {}).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3).map(([k, v]) => `${k} ${v >= 0 ? "+" : ""}${v.toFixed(2)}`).join(", ");
-      if (lowo) add("Lernschicht (LOWO, website-disjunkt)", `${lowo.treffer}/${lowo.entschieden} = ${Math.round(lowo.quote * 100)} % (95 %: ${Math.round(lowo.untere * 100)}–${Math.round(lowo.obere * 100)} %)${top ? ` · Top: ${top}` : ""}`);
-      if (l) add("Lernschicht (Paar-LOO, überlappend)", `${l.treffer}/${l.entschieden} = ${Math.round(l.quote * 100)} %`);
+      if (lowo) add("Lernschicht LOWO", `${lowo.treffer}/${lowo.entschieden} = ${Math.round(lowo.quote * 100)} % (website-disjunkt)`);
+      if (l) add("Paar-LOO", `${l.treffer}/${l.entschieden} = ${Math.round(l.quote * 100)} %`);
     } else add("Lernschicht", "noch nicht trainiert");
-  } catch (e) {
-    el.textContent = "Güte nicht lesbar: " + e.message;
-  }
+  } catch (e) { el.textContent = "Güte nicht lesbar: " + e.message; }
 }
 
 async function berichteLaden() {
@@ -586,7 +737,7 @@ async function berichteLaden() {
   ul.replaceChildren();
   if (!l.length) {
     const li = document.createElement("li");
-    li.textContent = "Noch keine Berichte oder Replays vorhanden.";
+    li.textContent = "Noch keine Berichte oder Replays.";
     ul.append(li);
     return;
   }
@@ -596,22 +747,18 @@ async function berichteLaden() {
     kopf.className = "eintrag-kopf";
     const span = document.createElement("span");
     span.textContent = b.pfad;
-    const akt = document.createElement("div");
-    akt.className = "eintrag-aktionen";
     const kn = document.createElement("button");
     if (/\.html$/i.test(b.pfad)) {
-      kn.textContent = "Im Tab öffnen";
+      kn.textContent = "Öffnen";
       kn.onclick = () => window.open("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, "_blank", "noopener");
     } else {
-      kn.textContent = "Anzeigen";
+      kn.textContent = "Lesen";
       kn.onclick = async () => {
-        const txt = await (await fetch("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, { headers: { "x-leifui-token": T } })).text();
-        $("log").textContent = txt;
+        $("log").textContent = await (await fetch("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, { headers: { "x-leifui-token": T } })).text();
         mitteWechseln("ausgabe");
       };
     }
-    akt.append(kn);
-    kopf.append(span, akt);
+    kopf.append(span, kn);
     li.append(kopf);
     ul.append(li);
   }
@@ -624,7 +771,7 @@ async function auftraegeLaden() {
     ul.replaceChildren();
     if (!liste.length) {
       const li = document.createElement("li");
-      li.textContent = "Noch keine Klick-Aufträge.";
+      li.textContent = "Noch keine Aufträge.";
       ul.append(li);
       return;
     }
@@ -633,8 +780,11 @@ async function auftraegeLaden() {
       const kopf = document.createElement("div");
       kopf.className = "eintrag-kopf";
       const titel = document.createElement("span");
-      titel.textContent = `[${x.status}] ${x.wunsch}${x.notiz ? ` (${x.notiz})` : ""}`;
-      kopf.append(titel);
+      titel.textContent = x.wunsch;
+      const chip = document.createElement("span");
+      chip.className = "chip" + (x.status === "erledigt" ? " erledigt" : "");
+      chip.textContent = x.status;
+      kopf.append(titel, chip);
       const akt = document.createElement("div");
       akt.className = "eintrag-aktionen";
       const lesenBtn = document.createElement("button");
@@ -646,7 +796,7 @@ async function auftraegeLaden() {
         mitteWechseln("ausgabe");
       };
       const erlBtn = document.createElement("button");
-      erlBtn.textContent = x.status === "erledigt" ? "Offen setzen" : "Erledigt";
+      erlBtn.textContent = x.status === "erledigt" ? "Öffnen" : "Erledigt";
       erlBtn.onclick = async () => {
         await api("/api/auftraege", { method: "POST", body: JSON.stringify({ id: x.id, erledigt: x.status !== "erledigt" }) });
         await auftraegeLaden();
@@ -655,14 +805,14 @@ async function auftraegeLaden() {
       li.append(kopf, akt);
       ul.append(li);
     }
-  } catch (e) {
-    ul.textContent = "Aufträge nicht lesbar: " + e.message;
-  }
+  } catch (e) { ul.textContent = "Fehler: " + e.message; }
 }
 
+$("quickWeb").onclick = () => { $("url").value = "https://example.org"; bildHolen(); };
+$("quickAndroid").onclick = () => quelleWechseln("android");
 $("neu").onclick = () => geraeteLaden().catch((e) => status(e.message, "fehler"));
 $("emu").onclick = () => api("/api/emulator", { method: "POST", body: JSON.stringify({ avd: $("avd").value }) })
-  .then((r) => status("Emulator startet: " + r.gestartet, "ok"))
+  .then((r) => status("Emulator: " + r.gestartet, "ok"))
   .catch((e) => status(e.message, "fehler"));
 $("liveWeb").onclick = bildHolen;
 $("liveAndroid").onclick = bildHolen;
@@ -674,8 +824,8 @@ $("winliste").onclick = async () => {
   const j = await job("windows", { liste: true });
   if (!j?.log) return;
   try {
-    const fenster = JSON.parse(j.log.slice(j.log.indexOf("[")));
-    if (Array.isArray(fenster) && fenster.length && !$("wintitel").value.trim()) $("wintitel").value = fenster[0].titel || "";
+    const f = JSON.parse(j.log.slice(j.log.indexOf("[")));
+    if (Array.isArray(f) && f.length && !$("wintitel").value.trim()) $("wintitel").value = f[0].titel || "";
   } catch {}
 };
 $("winpruef").onclick = () => job("windows", { titel: $("wintitel").value.trim() });
@@ -689,7 +839,7 @@ $("usenden").onclick = async () => {
     const res = await api("/api/urteil", { method: "POST", body: JSON.stringify({ sieger: $("usieger").value.trim(), verlierer: $("uverlierer").value.trim(), ziel: $("vziel").value.trim() || undefined }) });
     $("log").textContent = JSON.stringify(res, null, 2);
     mitteWechseln("ausgabe");
-    status("Paarurteil gespeichert", "ok");
+    status("Urteil gespeichert", "ok");
   } catch (e) { status(e.message, "fehler"); }
 };
 $("doc").onclick = () => job("doctor", {});
@@ -713,9 +863,9 @@ $("senden").onclick = async () => {
 
 $("auftragKopieren").onclick = async () => {
   const txt = letzterAuftragText || ($("wunsch").value.trim() ? `Wunsch: ${$("wunsch").value.trim()}${stelle ? `\nSelektor: ${stelle.selektor}` : ""}` : "");
-  if (!txt) { status("Kein Prompt zum Kopieren", "fehler"); return; }
+  if (!txt) { status("Nichts zum Kopieren", "fehler"); return; }
   await navigator.clipboard?.writeText(txt).catch(() => {});
-  status("Prompt kopiert", "ok");
+  status("Kopiert", "ok");
 };
 
 geraeteLaden().catch((e) => status(e.message, "fehler"));

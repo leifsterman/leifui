@@ -1,6 +1,10 @@
-# LeifUI Tools
+# LeifUI — Open-Source UI & UX Testing for Web and Android
 
-**Test web, hybrid, and Android apps like real human personas — with empirical usability metrics, accessibility checks, design-goal profiles, pairwise AI judging, and native MCP integration for Claude Code, Codex, and Gemini CLI.**
+**LeifUI is an experimental, open-source UI testing and UX review toolkit. It combines Playwright browser automation, WCAG 2.2 accessibility checks, APCA perceptual contrast, simulated user personas, cross-screen exploration, design-system consistency checks, pairwise AI design review, and an MCP server for Claude Code, Codex, and Gemini CLI.**
+
+Use it to audit a website, explore a web app, test Android interfaces, compare design variants, or give an AI coding agent structured UI/UX feedback. LeifUI is built for developers, UX engineers, accessibility practitioners, and teams working with AI coding agents.
+
+**Project status:** actively developed; research and evaluation features are experimental. See [limitations and evaluation](#evaluation-and-limitations) before interpreting scores.
 
 *(Ausführliche deutsche Anleitung: [LIESMICH.md](LIESMICH.md) · Konzept: [KONZEPT.md](KONZEPT.md) · Training & Benchmarks: [TRAINING-KONZEPT.md](TRAINING-KONZEPT.md) · Wissenschaftliche Quellen: [QUELLEN.md](QUELLEN.md))*
 
@@ -12,7 +16,29 @@ Most UI/UX tools either return vague, uncalibrated LLM opinions ("Score: 84/100"
 
 1. **Objective Rules (`●`):** WCAG 2.2 via `axe-core`, perceptual contrast via **APCA-W3 ($L^c$)**, target sizes (FFitts Law & thumb zones), CSS design-token fidelity, neo-brutalist shadow/border consistency, and interaction moments (menus, keyboard resize, focus order, press feedback).
 2. **Measurable Behavior (`◐`):** Simulated personas (12–90 years, mobile & desktop) navigating with an information-scent search model, plus an automated **App Explorer** (`leifui erkunden`) that maps screens, dead ends, and cross-screen inconsistencies without submitting forms or triggering destructive actions.
-3. **Calibrated Judgment (`○` → `◐`):** Pairwise visual judge with order-swapping (eliminating position bias), weighted **design-goal profiles**, **Bradley-Terry ranking** for 2–20 design variants, and a regression gate (`leifui regression`) measured against a fixed human goldset (**84–87 % accuracy, 94 % self-consistency** on 42 stable market pairs).
+3. **Experimental Design Judgment (`○` → `◐`):** Pairwise visual judging with order-swapping to measure position effects, weighted **design-goal profiles**, **Bradley-Terry ranking** for 2–20 design variants, and a regression gate (`leifui regression`) evaluated against a small, creator-labeled human goldset. Current benchmark numbers are preliminary internal results, not evidence of general human-level accuracy.
+
+
+## What you can use LeifUI for
+
+- **Automated UI testing:** inspect rendered websites and browser-based applications with Playwright.
+- **UX and usability testing:** run task-oriented simulated personas and inspect findability, readability, interaction cost, and navigation paths.
+- **Accessibility testing:** combine axe-core / WCAG 2.2 checks with perceptual APCA contrast and target-size measurements.
+- **Visual design review:** check design-token consistency, layout patterns, hierarchy signals, and compare alternative designs.
+- **AI-assisted design workflows:** let an MCP-compatible coding agent request audits, inspect findings, compare variants, and create refinement briefs.
+- **Android UI auditing:** inspect supported native and hybrid Android screens through ADB.
+
+## Evaluation and limitations
+
+LeifUI deliberately separates deterministic checks from behavioral models and AI-generated judgments. A rule-based accessibility finding is not the same kind of evidence as a simulated persona result or an LLM design opinion.
+
+The current human-labeled comparison set contains 42 stable pairwise judgments from one evaluator across 18 public websites. It is useful for developing the workflow, but it is small, subjective, and not representative of users in general. Pair-level cross-validation may also overestimate generalization when the same website appears in both training and test folds. Independent evaluators, more websites, and website-level holdouts are needed before making broad accuracy claims.
+
+Simulated ages and personas are models, not substitutes for usability studies with real participants. AI scores are decision support, not objective measurements of design quality. Treat all aggregate scores as diagnostic signals and inspect the underlying evidence.
+
+## Search terms
+
+Open-source UI testing · automated UX testing · usability testing · Playwright testing · web app testing · Android UI testing · WCAG 2.2 accessibility testing · APCA contrast · visual design review · design-system consistency · AI design review · MCP server for AI coding agents.
 
 ---
 
@@ -56,8 +82,8 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui urteil --sieger A --verlierer B` | Records human pairwise judgments locally (`.leifui/gold/urteile.json`) and tracks self-consistency. |
 | `leifui ziele [profile]` | List or blend **design-goal profiles** (`ultra-minimal`, `dicht-profi`, `verspielt`, `barrierearm`, `neobrutalismus`, e.g. `ultra-minimal:70,verspielt:30`). |
 | `leifui synthese [--url <url>]` | **Synthetic defect sensitivity gate:** injects 8 known UI/UX defects offline (**8/8 = 100 %**) or live into Playwright via CSS (**7/8 = 88 %** in browser probe). |
-| `leifui trainieren` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with Leave-One-Out validation and drift guard (**71 % LOO** on 42 market pairs). |
-| `leifui pruefstand` | **Phase-7 benchmark:** compares rule scores, UIClip, feature learner, and AI judge side-by-side on the goldset (**87 %** Claude Sonnet judge vs. **76 %** UIClip vs. **66 %** rule score). |
+| `leifui trainieren` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with Leave-One-Out validation and drift guard. The current 42-pair dataset is exploratory; pair-level LOO can leak information about the same websites across folds. |
+| `leifui pruefstand` | **Exploratory benchmark:** compares rule scores, UIClip, feature learner, and AI judge side-by-side on the current goldset. Results are specific to this dataset and are not an independent validation. |
 | `leifui update` | Checks GitHub Releases for a newer LeifUI version and prints the safe manual update command. |
 | `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
 | `leifui bericht --url <url>` | Overall app report with market position vs. reference apps and deduplicated prioritized issues. |

@@ -201,13 +201,15 @@ async function gueteLaden() {
     el.replaceChildren();
     const b = g.jurorBaseline?.kennzahlen;
     const add = (titel, wert) => { const p = document.createElement("div"); const st = document.createElement("b"); st.textContent = titel + ": "; p.append(st, document.createTextNode(wert)); el.append(p); };
-    if (b) add("Juror-Baseline", `${b.treffer}/${b.entschieden} = ${Math.round(b.quote * 100)} % (95 %: ${Math.round(b.untere * 100)}–${Math.round(b.obere * 100)} %, Goldset ${g.jurorBaseline.goldset} Paare)`);
+    if (b) add("Juror-Baseline", `${b.treffer}/${b.entschieden} = ${Math.round(b.quote * 100)} % (95 %: ${Math.round(b.untere * 100)}–${Math.round(b.obere * 100)} %, Einzelbewerter-Goldset ${g.jurorBaseline.goldset} Paare)`);
     else add("Juror-Baseline", "keine Baseline");
+    const lowo = g.lernschicht?.lowo;
     const l = g.lernschicht?.loo;
-    if (l) {
+    if (lowo || l) {
       const top = Object.entries(g.lernschicht.gewichte || {}).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3).map(([k, v]) => `${k} ${v >= 0 ? "+" : ""}${v.toFixed(2)}`).join(", ");
-      add("Lernschicht (LOO)", `${l.treffer}/${l.entschieden} = ${Math.round(l.quote * 100)} %${top ? ` · Top: ${top}` : ""}`);
-    } else add("Lernschicht (LOO)", "noch nicht trainiert");
+      if (lowo) add("Lernschicht (LOWO, website-disjunkt)", `${lowo.treffer}/${lowo.entschieden} = ${Math.round(lowo.quote * 100)} % (95 %: ${Math.round(lowo.untere * 100)}–${Math.round(lowo.obere * 100)} %)${top ? ` · Top: ${top}` : ""}`);
+      if (l) add("Lernschicht (Paar-LOO, überlappend)", `${l.treffer}/${l.entschieden} = ${Math.round(l.quote * 100)} %`);
+    } else add("Lernschicht", "noch nicht trainiert");
   } catch (e) { el.textContent = "Güte nicht lesbar: " + e.message; }
 }
 async function berichte() {

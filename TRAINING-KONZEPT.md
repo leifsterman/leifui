@@ -1,6 +1,6 @@
 # LeifUI – Konzept: Bewerter trainieren und objektiv prüfen
 
-Fassung 1 vom 13.12.2026. Ergänzt [KONZEPT.md](KONZEPT.md). Nur Konzept, nichts umgesetzt.
+Fassung 2 vom 13.12.2026 (Stand v1.5.1). Ergänzt [KONZEPT.md](KONZEPT.md).
 
 ## Ziel
 
@@ -338,7 +338,7 @@ es kann höchstens die Urteile sammeln (Paarvergleich als Seite) und Fotos liefe
 
 | Baustein | Stand |
 |---|---|
-| I1/I2 `leifui doctor` | gebaut, `--json`/`--report` für die KI; Fehlerfälle nur teilweise geprüft, macOS/Linux nur über CI-Dauerprobe (`.github/workflows/leifui.yml`, noch nicht gelaufen) |
+| I1/I2 `leifui doctor` | gebaut, `--json`/`--report` für die KI; Windows, macOS und Linux grün in GitHub Actions |
 | H1 Simulator | Emulator `leifplanner_perf_api36` startet aus der Oberfläche; WebView-Anbindung getestet (Leifplanner im Emulator, 10 Befunde); `--seriell` wählt Gerät |
 | H2 Stelle wählen | `leifui stelle` und Klick im Live-Bild: Test im Emulator: Klick → `#login-btn` „Mit Google anmelden“ |
 | Erkunder (G) | `leifui erkunden`: Bildschirm-Abdruck, Wegegraph, Inkonsistenzen, **ARIA-Snapshot (`aria-regeln.mjs`)**, **Zustandsprüfung** (rohe Fehler & hilflose Leerzustände) sowie **Visual Replay (`replay.html`)** mit 1-Klick-Fix-Prompts; ungefährliche Klicks. Mit `--auth` auch hinter Logins nutzbar |
@@ -366,7 +366,7 @@ es kann höchstens die Urteile sammeln (Paarvergleich als Seite) und Fotos liefe
 | H5 Gesamtbericht | `leifui bericht`: Juror gegen 3 gute + 3 schwache Referenzen, Marktposition, **getrenntes Ebenen-Profil** (`●` messbare Struktur/Regeln, `◐` Verhalten, `○` KI-Paarvergleich) ohne Gesamtnote, Schwachstellen aus Juror/Erkunder/Testpersonen |
 | Sitzung | `leifui.json → sitzung` (Server, Attrappen, Netzsperre, Wartebedingung) lässt Erkunder, Bericht und Stelle die **lokale Leifplanner-App ohne Anmeldung** erreichen. Erkunder: 9 Bildschirme, 30 Schritte, echte Befunde (Hauptaktion oben/unten, kleine Ziele, uneinheitliche Eingabefelder). Bericht (Rauchtest): getrennte Ebenen ohne Gesamtnote, verliert gegen 4 von 6 Referenzen; Aussagekraft offen, da die Referenzbilder Webseiten sind und der Juror nur 6 Paare sah |
 | Designer- & Experten-Goldset (`leifui goldset`) | **Umgesetzt (Entscheidung des Nutzers, 13.12.2026):** `goldset-experten.json` misst Design gegen anerkannte Vorbilder & App-Breakdown-Experten (40 kuratierte Vorbild-Paare + 40 Holdout-Paare + 16 App-Breakdown-Paare). Messung darauf zeigt den Leakage-Unterschied deutlich: **Lernschicht LOWO (website-disjunkt) 26/40 = 65 %** (95 %-CI 50–78 %) vs. Paar-LOO **33/40 = 83 %** (68–91 %), Regel-Punktwert 66 % (23/35), UIClip allein 55 % (22/40) |
-| Offen | 10-Varianten-Rennen für finales UI (H7), `npm publish` für direktes `npx leifui-tools`, Android-Erkunder auf echtem Gerät |
+| Offen | npm-Account/Trusted-Publisher für `npm publish` (`publish.yml` bereit), unabhängiger Multi-Rater-Holdout, Android-Erkunder am echten Gerät *(H7 10-Varianten-Rennen bewusst zurückgestellt, da `leifui ui` im Selbsttest 0 objektive Befunde hat)* |
 
 ## Grenzen und Schutz
 
@@ -379,13 +379,10 @@ es kann höchstens die Urteile sammeln (Paarvergleich als Seite) und Fotos liefe
 - Das Modell prüft nichts, was echte Menschen widerlegen können: Bei Widerspruch gewinnt der echte Test.
 - Gütewerte nur aus gemessenen Läufen angeben, nie aus Annahmen.
 
-## Entscheidungen, die offen sind
+## Entscheidungen (geklärt & offen)
 
-0. Die Ursprungsziele stehen oben in deiner Fassung (7 Punkte plus deine Zusatzwünsche). Fehlt etwas?
-00. Reihenfolge nach deinem Ziel „ganze App durchklicken“: erst Phase 1 (Messen, ob es etwas zu
-   verbessern gibt), dann Erkunder (G) oder Mehrere Ziele (F)? Empfehlung: Phase 1, dann G, weil
-   Inkonsistenz und Bedienung dein Kernnutzen sind und ohne Graph kein Prüfstand für F entsteht.
-
-1. Wer urteilt außer dem Nutzer (zweite Person für die Obergrenze)? *(Entschieden 13.12.2026: keine zweite Person; Maßstab sind anerkannte Designer/Experten über `goldset-experten.json` + synthetische Verschlechterungen.)*
-2. Dürfen Studio-Wahlen automatisch als Paarlabels gesammelt werden (lokal, ohne Namen)? Empfehlung: ja.
-3. Reicht Phase 1 als Startpunkt, bevor irgendetwas gebaut wird? Empfehlung: ja.
+- **Geklärt (13.12.2026):** Phasen-Reihenfolge (Phase 1–7 umgesetzt), Einzelbewerter-Maßstab ergänzt durch Designer-/Experten-Goldset (`goldset-experten.json`), website-disjunkte LOWO-Validierung (`leaveWebsitesOut`), Verzicht auf eine künstliche Gesamtnote im Gesamtbericht (`ebenenProfil`), lokale Paar-Speicherung ohne Personendaten (`.leifui/gold/urteile.json`).
+- **Offen:**
+  1. `NPM_TOKEN` / Trusted-Publisher auf GitHub hinterlegen, damit `.github/workflows/publish.yml` Releases nach npm (`npx leifui-tools`) ausrollt.
+  2. Unabhängigen Testsatz mit ungesehenen Apps und mehreren menschlichen Bewertern aufbauen.
+  3. Android-Erkunder auf echtem Endgerät gegen Appium/Maestro erproben.

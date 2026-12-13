@@ -87,7 +87,7 @@ export function server() {
       if (u.pathname === "/api/guete") {
         const jurorBaseline = await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").then(JSON.parse).catch(() => null);
         const training = await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").then(JSON.parse).catch(() => null);
-        return senden(res, 200, { jurorBaseline, lernschicht: training ? { zeit: training.zeit, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
+        return senden(res, 200, { jurorBaseline, lernschicht: training ? { zeit: training.zeit, lowo: training.lowo ?? null, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
       }
       if (u.pathname === "/api/urteil" && req.method === "POST") {
         const b = await body(req);

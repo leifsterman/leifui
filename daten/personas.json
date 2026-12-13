@@ -101,8 +101,9 @@
           "quelle": "google2016"
         },
         "zielMinMm": {
-          "wert": 9.2,
-          "quelle": "parhi2006"
+          "wert": 7,
+          "quelle": "hoober2013",
+          "begruendung": "Untergrenze für Daumenziele, etwa 44 CSS-px am Handy. Früher 9,2 mm, aber mit falscher Umrechnung 25,4/96 mm je px (ergab 35 px)."
         },
         "fingerUngenauigkeitMm": {
           "wert": 1.5,
@@ -189,8 +190,9 @@
           "quelle": "google2016"
         },
         "zielMinMm": {
-          "wert": 9.2,
-          "quelle": "parhi2006"
+          "wert": 7,
+          "quelle": "hoober2013",
+          "begruendung": "Untergrenze für Daumenziele, etwa 44 CSS-px am Handy. Früher 9,2 mm, aber mit falscher Umrechnung 25,4/96 mm je px (ergab 35 px)."
         },
         "zielMinPxMaus": {
           "wert": 24,

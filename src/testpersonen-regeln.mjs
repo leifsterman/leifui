@@ -15,7 +15,10 @@ import GELERNT from "../daten/vorbilder-gelernt.json" with { type: "json" };
 /** Gelerntes aus guten Apps (leifui-vorbilder.mjs); LEIFUI_OHNE_VORBILDER=1 schaltet es ab. */
 export const VORBILDER_GELERNT = typeof process !== "undefined" && process.env?.LEIFUI_OHNE_VORBILDER === "1" ? null : GELERNT;
 
-export const MM_PRO_PX = 25.4 / 96; // CSS-Referenzpixel
+// Millimeter je CSS-Pixel am Handy. Früher 25,4/96 (CSS-Referenzpixel am Bildschirm in Armlänge): Das machte
+// Ziele und Daumenwege am Handy rund 1,6-mal zu groß. Referenzhandy 6,1 Zoll: 390 CSS-px auf 64,6 mm Bildbreite
+// (Datenblatt, 1170 px bei 460 ppi). Gerätegenaue Werte: GERAETE_MM in bedienung-regeln.mjs.
+export const MM_PRO_PX = 64.6 / 390;
 const GEWICHT = { hoch: 15, mittel: 7, niedrig: 3 };
 
 export async function personasLaden(datei = new URL("../daten/personas.json", import.meta.url)) {
@@ -42,7 +45,7 @@ export function personaFuerAlter(alter) {
       gelesenerAnteil: w(0.28, "weinreich2008"),
       geduldSekunden: w(10, "nielsen1993"),
       ladezeitMaxSekunden: w(3, "google2016"),
-      zielMinMm: a >= 65 ? w(11.6, "wcag22", "Ab 65 Zielgröße 44 CSS-px (2.5.5) statt Daumenminimum.") : w(9.2, "parhi2006"),
+      zielMinMm: a >= 65 ? w(9.2, "parhi2006", "Ab 65 die Daumengröße mit niedriger Fehlerquote (Parhi u. a. 2006), etwa 56 CSS-px.") : w(7, "hoober2013", "Untergrenze für Daumenziele, etwa 44 CSS-px am Handy (wie WCAG 2.5.5 und Apple 44 pt)."),
       zielMinPxMaus: a >= 65 ? w(44, "wcag22") : w(24, "wcag22"),
       fingerUngenauigkeitMm: w(1.5, "bi2013"),
       fittsFaktor: a <= 40 ? w(1, "annahme", "Basiswert jüngerer Erwachsener.") : w(Math.round((1 + 0.5 * Math.min(1, (a - 40) / 40)) * 100) / 100, "sleimen2013", "Ältere werden mit steigender Schwierigkeit stärker langsamer; Steigung als Startwert bis ×1,5 mit 80."),

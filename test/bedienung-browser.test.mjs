@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { bedienRekorder, kontextFuer, wirkungAus, aehnlichkeit } from "../src/bedienung-browser.mjs";
+
+// Gegenprobe im echten Browser: dieselbe Aufgabe („Aufgabe anlegen“) in einer guten und einer schlechteren
+// Fassung. Misst das Werkzeug etwas, muss die schlechtere Fassung schlechtere Zahlen liefern.
+const seite = (gut) => `<!doctype html><html lang="de"><meta name="viewport" content="width=device-width">
+<style>body{margin:0;font:16px sans-serif;height:100vh}header{height:48px;display:flex;align-items:center;padding:0 8px;background:#eee}
+#plus{width:${gut ? 56 : 28}px;height:${gut ? 56 : 28}px;${gut ? "position:fixed;right:16px;bottom:24px;border-radius:50%" : ""}}
+form{display:none;${gut ? "position:fixed;left:0;right:0;bottom:0;padding:16px;background:#fafafa" : "padding:8px"}}form.offen{display:block}
+input{width:100%;height:44px;box-sizing:border-box}#speichern{height:${gut ? 48 : 28}px;${gut ? "width:100%;margin-top:8px" : "position:fixed;top:8px;right:8px"}}
+#tote{margin:16px;color:#06c;text-decoration:underline}</style>
+<header>${gut ? "<b>Aufgaben</b>" : '<button id="plus" aria-label="Neu">+</button><b>Aufgaben</b>'}</header>
+<p id="tote">Mehr erfahren</p><ul id="liste"></ul>
+${gut ? '<button id="plus" aria-label="Neue Aufgabe">+</button>' : ""}
+<form id="f"><input id="titel" aria-label="Titel"><button id="speichern" type="submit">Speichern</button></form>
+<script>plus.onclick=()=>{f.classList.add("offen");titel.focus()};f.onsubmit=(e)=>{e.preventDefault();const li=document.createElement("li");li.textContent=titel.value;liste.append(li);f.classList.remove("offen");titel.value=""}</script>`;
+
+import { browserPfad } from "../src/orte.mjs";
+
+// Eigener Browser über LEIFUI_BROWSER (wie im übrigen Paket), sonst der Chromium von Playwright.
+async function chromiumOderNull() {
+  try {
+    const { chromium } = await import("@playwright/test");
+    const eigen = browserPfad();
+    if (eigen) return existsSync(eigen) ? { launch: (o = {}) => chromium.launch({ ...o, executablePath: eigen }) } : null;
+    return existsSync(chromium.executablePath()) ? chromium : null;
+  } catch { return null; }
+}
+const chromium = await chromiumOderNull();
+
+test("Wirkung: Ansicht, Änderung, keine", () => {
+  assert.equal(wirkungAus({ url: "a", signatur: ["x"], mut: 1 }, { url: "b", signatur: ["x"], mut: 1 }), "ansicht");
+  assert.equal(wirkungAus({ url: "a", signatur: ["x", "y"], mut: 1 }, { url: "a", signatur: ["z", "w"], mut: 2 }), "ansicht");
+  assert.equal(wirkungAus({ url: "a", signatur: ["x"], mut: 1 }, { url: "a", signatur: ["x"], mut: 3 }), "aenderung");
+  assert.equal(wirkungAus({ url: "a", signatur: ["x"], mut: 1 }, { url: "a", signatur: ["x"], mut: 1 }), "keine");
+  assert.equal(wirkungAus({ url: "a", signatur: ["x"], mut: 1, fokus: "" }, { url: "a", signatur: ["x"], mut: 1, fokus: "INPUT#t" }), "aenderung");
+  assert.equal(aehnlichkeit([], []), 1);
+});
+
+test("Gegenprobe im Browser: schlechtere Fassung misst schlechter", { skip: !chromium && "kein Chromium für Playwright installiert", timeout: 60000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const lauf = async (gut) => {
+      const ctx = await browser.newContext(kontextFuer("handy"));
+      const page = await ctx.newPage();
+      await page.setContent(seite(gut));
+      const r = await bedienRekorder(page, { warteMs: 50 });
+      await r.tippe(page.locator("#plus"));
+      await r.eingeben(page.locator("#titel"), "Milch");
+      await r.tippe(page.locator("#speichern"));
+      assert.equal(await page.locator("#liste li").textContent(), "Milch", "Aufgabe erledigt");
+      const k = r.kennzahlen();
+      const p = r.protokoll();
+      await ctx.close();
+      return { k, p };
+    };
+    const gut = await lauf(true);
+    const schlecht = await lauf(false);
+    assert.equal(gut.k.taps, 2); // Plus, Speichern (das Feld hat nach „Plus“ schon den Fokus)
+    assert.equal(gut.k.eingabeZeichen, 5);
+    assert.equal(gut.k.umgreifen, 0, JSON.stringify(gut.k.tapListe));
+    assert.ok(schlecht.k.umgreifen >= 2, JSON.stringify(schlecht.k.tapListe));
+    assert.ok(schlecht.k.daumenwegMm > gut.k.daumenwegMm, `${schlecht.k.daumenwegMm} > ${gut.k.daumenwegMm}`);
+    assert.ok(schlecht.k.klmSekunden > gut.k.klmSekunden);
+    assert.equal(gut.p[0].ziel.name, "Neue Aufgabe", "Name des getroffenen Elements");
+    assert.ok(gut.p.every((a) => a.typ !== "tap" || a.wirkung !== "keine"), "jeder Tap wirkt");
+
+    // Fehltap wird erkannt: Tap auf toten Text
+    const ctx = await browser.newContext(kontextFuer("handy"));
+    const page = await ctx.newPage();
+    await page.setContent(seite(true));
+    const r = await bedienRekorder(page, { warteMs: 50 });
+    await r.tippe(page.locator("#tote"));
+    assert.equal(r.kennzahlen().fehltaps, 1);
+    await ctx.close();
+
+    // Falscher Viewport wird abgelehnt statt falsch gemessen
+    const ctx2 = await browser.newContext({ viewport: { width: 800, height: 600 } });
+    await assert.rejects(bedienRekorder(await ctx2.newPage()), /passt nicht zu Gerät/);
+    await ctx2.close();
+  } finally {
+    await browser.close();
+  }
+});

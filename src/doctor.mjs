@@ -57,23 +57,6 @@ if (!flag("ohne-optional")) {
   // --- Optional ---
   const claude = await lauf("claude", ["--version"]);
   add("claude", "Claude Code (`claude`) für KI-Stufe und Juror", "optional", claude.ok ? "ok" : "fehlt", claude.ok ? claude.aus.trim().split("\n")[0] : "nicht gefunden", "Claude Code installieren und anmelden: https://claude.com/claude-code (ohne: keine KI-Stimmen, kein Juror)");
-  for (const [id, cmd, titel, url] of [
-    ["codex", "codex", "Codex CLI (`codex`) als alternativer KI-Juror", "https://github.com/openai/codex"],
-    ["gemini", "gemini", "Gemini CLI (`gemini`) als alternativer KI-Juror", "https://github.com/google-gemini/gemini-cli"],
-  ]) {
-    const r = await lauf(cmd, ["--version"]);
-    add(id, titel, "optional", r.ok ? "ok" : "fehlt", r.ok ? r.aus.trim().split("\n")[0] : "nicht gefunden", `Optional mit --anbieter ${id} nutzbar: ${url}`);
-  }
-
-  const py = path.join(PAKET, ".venv", win ? "Scripts/python.exe" : "bin/python");
-  if (existsSync(py)) {
-    const t = await lauf(py, ["-c", "import torch,transformers,PIL;print(torch.__version__,transformers.__version__)"], 60000);
-    add("uiclip", "UIClip-Modell (Python-Umgebung)", "optional", t.ok ? "ok" : "fehler", t.ok ? `torch/transformers ${t.aus.trim()}` : "Umgebung kaputt", `Umgebung neu bauen: python -m venv "${path.relative(projektWurzel(), path.dirname(path.dirname(py)))}" und darin pip install torch transformers pillow`);
-  } else {
-    const p = await lauf(win ? "python" : "python3", ["--version"]);
-    add("uiclip", "UIClip-Modell (Python-Umgebung)", "optional", "fehlt", p.ok ? `Python ${p.aus.trim().replace(/^Python /, "")} vorhanden, Umgebung fehlt` : "Python fehlt", `python -m venv leifui/.venv, dann in der Umgebung: pip install torch transformers pillow (Modell lädt beim ersten Lauf, ca. 1 GB)`);
-  }
-
   const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || (win ? path.join(process.env.LOCALAPPDATA || "", "Android", "Sdk") : path.join(os.homedir(), "Android", "Sdk"));
   const adb = path.join(sdk, "platform-tools", win ? "adb.exe" : "adb");
   const adbOk = existsSync(adb);

@@ -12,19 +12,12 @@ import { profilLaden, profilSpeichern, projektLaden, empfehlungenBerechnen, letz
 import { offeneFragen, profilSetzen, STILE, PROFIL_DATEI } from "./testpersonen-profil.mjs";
 import { entscheiden } from "./testpersonen-empfehlungen.mjs";
 import { kurzfassung, befundeOrdnen } from "./testpersonen-kurz.mjs";
-import { auftragBauen } from "./ui-regeln.mjs";
-import { zieleLaden, zielProfilAufloesen } from "./ziele.mjs";
-import { zieleFormatieren } from "./ziele-regeln.mjs";
+import { auftragBauen } from "./auftrag-regeln.mjs";
 import { selbsttest as syntheseSelbsttest } from "./synthese.mjs";
-import { vertiefenErstellen } from "./vertiefen.mjs";
-import { urteilSpeichern } from "./urteil.mjs";
-import { auftraegeLaden, auftragLesen, auftragMarkieren } from "./auftraege.mjs";
 import { ariaBaumFormatieren, zustaendePruefen } from "./aria-regeln.mjs";
 import { layoutDiff, layoutDiffBericht } from "./layout-diff-regeln.mjs";
-import { variantenBewerten } from "./mission-regeln.mjs";
-import { missionStarten, vorschlaegeLaden, vorschlaegeSpeichern, auswahlLaden } from "./mission.mjs";
 
-import { DATEN, SRC, berichtBasis, berichtOrdner } from "./orte.mjs";
+import { SRC, berichtBasis, berichtOrdner } from "./orte.mjs";
 const BERICHT = () => path.join(berichtOrdner(), "testpersonen.md");
 const VERSION = "1.0.0";
 
@@ -56,23 +49,8 @@ function skript(datei, argumente, { zeitMs = 20 * 60 * 1000 } = {}) {
 
 export const WERKZEUGE = [
   {
-    name: "leifui_mission",
-    description: "Autonomer KI-Prüfauftrag: Host-KI nennt App-Zweck, Zielgruppe, Aufgaben und URL/Android-Paket. LeifUI schickt passende Testpersonen und den Erkunder los, aktualisiert das Live-Dashboard (inkl. Hotspots) und liefert Schwachstellen + Zeiten zurück.",
-    inputSchema: { type: "object", additionalProperties: false, required: ["zweck", "zielgruppe"], properties: { app: { type: "string" }, zweck: { type: "string" }, zielgruppe: { type: "string" }, aufgaben: { type: "array", items: { type: "string" } }, url: { type: "string" }, sitzung: { type: "boolean" }, android_paket: { type: "string" }, seriell: { type: "string" }, geraet: { type: "string", enum: ["handy", "tablet", "desktop"] }, erkunden: { type: "boolean" } } },
-  },
-  {
-    name: "leifui_varianten_vorschlagen",
-    description: "Nimmt 2–20 vom KI-Assistenten erzeugte Bereichs-Varianten (z. B. 10 Knopf-Entwürfe als HTML oder Bild) entgegen, bewertet sie getrennt nach objektiven Regeln/Bedienbarkeit und stellt sie im Live-Dashboard zur Auswahl durch den Menschen.",
-    inputSchema: { type: "object", additionalProperties: false, required: ["bereich", "varianten"], properties: { bereich: { type: "string" }, stelle: { type: "string" }, problem: { type: "string" }, hotspotNr: { type: "number" }, varianten: { type: "array", items: { type: "object", additionalProperties: true } } } },
-  },
-  {
-    name: "leifui_auswahl",
-    description: "Liest die vom Menschen im LeifUI Live-Dashboard getroffene Varianten-Auswahl (.leifui/auswahl.json), damit die Host-KI genau diese Variante im Code umsetzt.",
-    inputSchema: { type: "object", additionalProperties: false, properties: {} },
-  },
-  {
     name: "leifui_doctor",
-    description: "Prüft die LeifUI-Installation (Node, Pakete, Browser, Claude, UIClip, Android, Emulator) und nennt je Fehler die Lösung. Bei Kern-Fehlern: Lösungen abarbeiten (Installationen nur mit Zustimmung des Menschen), dann erneut prüfen.",
+    description: "Prüft die LeifUI-Installation (Node, Pakete, Browser, Claude, Android, Emulator) und nennt je Fehler die Lösung. Bei Kern-Fehlern: Lösungen abarbeiten (Installationen nur mit Zustimmung des Menschen), dann erneut prüfen.",
     inputSchema: { type: "object", additionalProperties: false, properties: {} },
   },
   {
@@ -81,24 +59,9 @@ export const WERKZEUGE = [
     inputSchema: { type: "object", additionalProperties: false, properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string", description: "Hybride App im Emulator/Handy (WebView)" }, seriell: { type: "string", description: "Gerät, z. B. emulator-5554" }, max: { type: "number" }, tiefe: { type: "number" } } },
   },
   {
-    name: "leifui_bericht",
-    description: "Gesamtbericht der eigenen App: Marktposition (KI-Juror gegen gute und schwache Referenz-Apps), getrenntes Ebenen-Profil (●/◐/○, ohne künstliche Gesamtnote), Schwachstellen mit Stelle, Problem und konkretem Vorschlag, optional mit Erkunder. Braucht Referenzbilder (gold-apps im Berichtsordner).",
-    inputSchema: { type: "object", additionalProperties: false, properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string" }, seriell: { type: "string" }, ziel: { type: "string", description: "Designziel" }, erkunden: { type: "boolean", description: "Zusätzlich durchklicken" } } },
-  },
-  {
     name: "leifui_stelle",
     description: "Wandelt einen Punkt im Bild (x, y in Prozent) in das Element um: Selektor, Text, Maße, Stil, Eltern. Damit kann der Mensch im Live-Bild auf eine Stelle zeigen und Claude weiß, was dort geändert werden soll.",
     inputSchema: { type: "object", additionalProperties: false, required: ["x", "y"], properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string" }, seriell: { type: "string" }, x: { type: "number" }, y: { type: "number" }, geraet: { type: "string", enum: ["handy", "desktop"] } } },
-  },
-  {
-    name: "leifui_varianten",
-    description: "Varianten-Rennen: bewertet 2–20 Entwürfe (Ordner mit PNG oder Adressen) paarweise mit dem KI-Juror (Rubrik, beide Reihenfolgen) und gibt Rangliste mit konkreten Hinweisen je Variante. LeifUI ordnet nur ein; die Wahl trifft der Mensch.",
-    inputSchema: { type: "object", additionalProperties: false, properties: { ordner: { type: "string", description: "Ordner mit PNG-Bildern der Varianten" }, urls: { type: "string", description: "Adressen, durch Komma getrennt" }, ziel: { type: "string", description: "Designziel" }, gegner: { type: "number", description: "Gegner je Variante bei mehr als 6 (Standard 4)" } } },
-  },
-  {
-    name: "leifui_ziele",
-    description: "Listet alle verfügbaren Designziel-Profile auf (z. B. ultra-minimal, dicht-profi, verspielt, barrierearm, neobrutalismus) oder mischt mehrere Profile mit Gewichten (z. B. „ultra-minimal:70,verspielt:30“).",
-    inputSchema: { type: "object", additionalProperties: false, properties: { profil: { type: "string", description: "Optional: einzelne Profil-ID oder Mischung wie ultra-minimal:70,verspielt:30" } } },
   },
   {
     name: "leifui_synthese",
@@ -106,29 +69,9 @@ export const WERKZEUGE = [
     inputSchema: { type: "object", additionalProperties: false, properties: {} },
   },
   {
-    name: "leifui_guete",
-    description: "Gibt den gemessenen Güte-Nachweis des Bewerters zurück (Regression-Baseline, Goldset-Größe, 95-%-Intervall und optional letzter Lernschicht-Stand).",
-    inputSchema: { type: "object", additionalProperties: false, properties: {} },
-  },
-  {
-    name: "leifui_vertiefen",
-    description: "Baustein H4: Erstellt für eine gewählte Variante (oder Platz 1 aus rennen.json) einen gezielten Verfeinerungsauftrag plus fertigen Playwright-Sperrklinken-Test.",
-    inputSchema: { type: "object", additionalProperties: false, properties: { rennen: { type: "string" }, variante: { type: "string" }, ziel: { type: "string" }, zielprofil: { type: "string" }, url: { type: "string" }, bild: { type: "string" }, geraet: { type: "string", enum: ["handy", "desktop"] }, persona: { type: "string" }, aufgaben: { type: "array", items: { type: "string" } } } },
-  },
-  {
-    name: "leifui_urteil",
-    description: "Baustein E: Speichert ein menschliches Paarurteil (Sieger vs. Verlierer) lokal unter .leifui/gold/urteile.json und liefert die aktuelle Selbststabilitäts-Statistik zurück.",
-    inputSchema: { type: "object", additionalProperties: false, required: ["sieger", "verlierer"], properties: { sieger: { type: "string" }, verlierer: { type: "string" }, gleich: { type: "boolean" }, ziel: { type: "string" }, geraet: { type: "string" }, grund: { type: "string" } } },
-  },
-  {
     name: "leifui_windows",
     description: "Prüft native Windows-Programme per UI Automation (Narrator-Namen, Zielgröße, geschätzter Kontrast) oder listet offene Fenster mit liste=true.",
     inputSchema: { type: "object", additionalProperties: false, properties: { liste: { type: "boolean" }, titel: { type: "string" }, prozess: { type: "string" }, dump: { type: "string" }, bild: { type: "string" } } },
-  },
-  {
-    name: "leifui_auftraege",
-    description: "Auftrags-Postfach zwischen leifui ui und der Host-KI: offene Klick-Wünsche aus .leifui/auftraege/ auflisten, lesen und nach der Umsetzung als erledigt abhaken.",
-    inputSchema: { type: "object", additionalProperties: false, required: ["aktion"], properties: { aktion: { type: "string", enum: ["liste", "lesen", "erledigen"] }, id: { type: "string" }, nur_offen: { type: "boolean" }, notiz: { type: "string" } } },
   },
   {
     name: "leifui_aria",
@@ -191,51 +134,8 @@ export const WERKZEUGE = [
 ];
 
 export async function werkzeugAufrufen(name, a = {}) {
-  if (name === "leifui_mission") {
-    try { return text(await missionStarten({ ...a, wurzel: projektWurzel() })); }
-    catch (e) { return fehler(e.message); }
-  }
-  if (name === "leifui_varianten_vorschlagen") {
-    try {
-      const bewertet = variantenBewerten(a);
-      const alt = await vorschlaegeLaden(projektWurzel());
-      const neu = [bewertet, ...alt.filter((x) => x.bereich !== bewertet.bereich)].slice(0, 12);
-      await vorschlaegeSpeichern(neu, projektWurzel());
-      return text({ gespeichert: bewertet.id, bereich: bewertet.bereich, rangliste: bewertet.varianten.map(({ html, ...rest }) => rest) });
-    } catch (e) { return fehler(e.message); }
-  }
-  if (name === "leifui_auswahl") {
-    const auswahl = await auswahlLaden(projektWurzel());
-    return text(auswahl || { status: "keine_auswahl", hinweis: "Der Mensch hat im Live-Dashboard noch keine Variante gewählt." });
-  }
-  if (name === "leifui_ziele") {
-    if (a.profil) {
-      try { return text(await zielProfilAufloesen(a.profil)); }
-      catch (e) { return fehler(e.message); }
-    }
-    const alle = await zieleLaden();
-    return text({ uebersicht: zieleFormatieren(alle), profile: alle });
-  }
   if (name === "leifui_synthese") {
     return text(await syntheseSelbsttest());
-  }
-  if (name === "leifui_guete") {
-    const baseline = JSON.parse(await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").catch(() => "null"));
-    const training = JSON.parse(await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").catch(() => "null"));
-    const gpu = JSON.parse(await readFile(path.join(DATEN, "gpu-gewichte.json"), "utf8").catch(() => "null"));
-    return text({
-      jurorBaseline: baseline,
-      lernschicht: training ? { zeit: training.zeit, lowo: training.lowo ?? null, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null,
-      gpuModell: gpu ? { modell: gpu.modell, paare: gpu.paare, websites: gpu.websites, lowo_treffer: gpu.lowo_treffer, lowo_gesamt: gpu.lowo_gesamt, lowo_quote: gpu.lowo_quote, dimensionen: Array.isArray(gpu.gewichte) ? gpu.gewichte.length : 0 } : null,
-    });
-  }
-  if (name === "leifui_vertiefen") {
-    try { return text(await vertiefenErstellen(a)); }
-    catch (e) { return fehler(e.message); }
-  }
-  if (name === "leifui_urteil") {
-    try { return text(await urteilSpeichern(a)); }
-    catch (e) { return fehler(e.message); }
   }
   if (name === "leifui_windows") {
     const arg = [];
@@ -249,14 +149,6 @@ export async function werkzeugAufrufen(name, a = {}) {
     }
     const r = await skript("windows-pruefung.mjs", arg, { zeitMs: 60000 });
     return r.code ? fehler(r.err || r.aus || "Windows-Prüfung fehlgeschlagen") : text(r.aus);
-  }
-  if (name === "leifui_auftraege") {
-    try {
-      if (a.aktion === "liste") return text(await auftraegeLaden(projektWurzel(), { nurOffen: Boolean(a.nur_offen) }));
-      if (a.aktion === "lesen") return text(await auftragLesen(a.id, projektWurzel()));
-      if (a.aktion === "erledigen") return text(await auftragMarkieren(a.id, { erledigt: true, notiz: a.notiz || "" }, projektWurzel()));
-      return fehler(`Unbekannte Aktion „${a.aktion}“.`);
-    } catch (e) { return fehler(e.message); }
   }
   if (name === "leifui_aria") {
     const erk = JSON.parse(await readFile(path.join(berichtBasis(), "erkunder", "erkunder.json"), "utf8").catch(() => "null"));
@@ -312,16 +204,15 @@ export async function werkzeugAufrufen(name, a = {}) {
     const r = await skript("doctor.mjs", ["--json"], { zeitMs: 120000 });
     return r.aus ? text(r.aus) : fehler(r.err.slice(-1500) || "doctor ohne Ausgabe");
   }
-  if (name === "leifui_erkunden" || name === "leifui_bericht" || name === "leifui_stelle" || name === "leifui_varianten") {
+  if (name === "leifui_erkunden" || name === "leifui_stelle") {
     // Eingaben mit denselben Regeln prüfen wie die Oberfläche (Paketname, Gerät, Adresse, Prozentwerte); keine freien Argumente.
     let auftrag;
     try {
-      const p = { sitzung: a.sitzung, erkunden: a.erkunden, paket: a.android_paket, seriell: a.seriell, url: a.url, max: a.max, tiefe: a.tiefe, x: a.x, y: a.y, ordner: a.ordner, urls: a.urls, ziel: a.ziel };
+      const p = { sitzung: a.sitzung, paket: a.android_paket, seriell: a.seriell, url: a.url, max: a.max, tiefe: a.tiefe, x: a.x, y: a.y };
       auftrag = auftragBauen(name.replace("leifui_", ""), p);
     } catch (e) { return fehler(e.message); }
     const argumente = [...auftrag.argumente];
     if (name === "leifui_stelle" && a.geraet === "desktop") argumente.push("--geraet", "desktop");
-    if (name === "leifui_varianten" && Number.isFinite(a.gegner)) argumente.push("--gegner", String(Math.max(1, Math.min(10, Math.floor(a.gegner)))));
     const r = await skript(auftrag.skript, argumente, { zeitMs: name === "leifui_stelle" ? 120000 : undefined });
     if (r.code) return fehler(`${name} abgebrochen (Code ${r.code}).\n${(r.err || r.aus).slice(-1500)}`);
     return text(name === "leifui_stelle" ? r.aus : r.aus.slice(-3000));
@@ -345,12 +236,11 @@ export async function werkzeugAufrufen(name, a = {}) {
   return fehler(`Unbekanntes Werkzeug „${name}“.`);
 }
 
-const ANLEITUNG = `LeifUI Studio: arbeitet autonom mit der Host-KI (Claude Code, Codex, Gemini) zusammen.
-Autonomer Ablauf:
-1) Starte leifui_mission mit app, zweck, zielgruppe, aufgaben und url/sitzung/android_paket (LeifUI schickt Testpersonen + Erkunder los und füllt das Live-Dashboard automatisch).
-2) Erzeuge bei Schwachstellen bis zu 10 konkrete Bereichs-Varianten (HTML/CSS) und schicke sie mit leifui_varianten_vorschlagen ins Dashboard.
-3) Prüfe die Wahl des Menschen über leifui_auswahl (und offene Klick-Wünsche über leifui_auftraege), setze sie um und starte leifui_mission erneut.
-Ergänzend stehen leifui_profil, leifui_pruefen, leifui_windows und leifui_empfehlung bereit.`;
+const ANLEITUNG = `LeifUI misst, wie gut sich eine App bedienen lässt.
+Ablauf: 1) leifui_profil lesen, fehlende Angaben beim Menschen erfragen (leifui_profil_setzen).
+2) leifui_pruefen für Regeln und Testpersonen, leifui_erkunden für Bildschirme und Wege.
+3) Befunde mit leifui_befund vertiefen; Ebenen beachten: ● gemessen, ◐ Modell, ○ Hinweis.
+Ergänzend: leifui_stelle, leifui_aria, leifui_diff, leifui_windows, leifui_synthese, leifui_doctor, leifui_empfehlung.`;
 
 /** JSON-RPC-Nachricht beantworten (null = keine Antwort, z. B. bei Benachrichtigungen). */
 export async function nachrichtBeantworten(n) {

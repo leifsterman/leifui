@@ -1,0 +1,53 @@
+// LeifUI – Browser-Sitzung für Erkunder, Bericht und Stelle: Handy-Größe, optional mit Startskript, Speicherwerten,
+// Netzsperre (nur lokale Adressen), eigener Server aus dem Projektprofil (leifui.json → "sitzung") und Wartebedingung.
+// Das Profil gehört zum Projekt (wie ein npm-Skript): Befehle stehen nur dort, nie in Eingaben von Oberfläche oder MCP.
+import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { browserPfad, projektWurzel } from "./orte.mjs";
+
+/** Sitzungsprofil aus leifui.json lesen; null ohne Eintrag. */
+export async function sitzungsProfil(wurzel = projektWurzel()) {
+  const p = await readFile(path.join(wurzel, "leifui.json"), "utf8").then(JSON.parse).catch(() => ({}));
+  return p.sitzung || null;
+}
+
+async function warteAuf(url, ms = 15000) {
+  for (let i = 0; i < ms / 250; i++) { if (await fetch(url).then((r) => r.ok, () => false)) return true; await new Promise((r) => setTimeout(r, 250)); }
+  return false;
+}
+
+/**
+ * @param {{ url?: string, init?: string, speicher?: Record<string,string>, netzSperre?: boolean, warten?: string, server?: {befehl:string[], env?:Record<string,string>, bereit:string}, geraet?: "handy"|"desktop" }} o
+ * @returns {{ page, schliessen: () => Promise<void> }}
+ */
+export async function browserSitzung(o, wurzel = projektWurzel()) {
+  const { chromium, devices } = await import("@playwright/test");
+  let kind = null;
+  if (o.server) {
+    const [exe, ...args] = o.server.befehl;
+    kind = spawn(exe === "node" ? process.execPath : exe, args, { cwd: wurzel, env: { ...process.env, ...(o.server.env || {}) }, stdio: "ignore", windowsHide: true });
+    if (!(await warteAuf(o.server.bereit))) { kind.kill(); throw new Error(`Server aus dem Profil antwortet nicht: ${o.server.bereit}`); }
+  }
+  let browser = null;
+  try {
+    browser = await chromium.launch(browserPfad() ? { executablePath: browserPfad() } : { channel: "chrome" }).catch(() => chromium.launch());
+    const mobil = o.geraet !== "desktop";
+    const context = await browser.newContext(mobil ? { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, locale: "de-DE", timezoneId: "Europe/Berlin" } : { viewport: { width: 1280, height: 800 }, locale: "de-DE" });
+    if (o.netzSperre) {
+      await context.routeWebSocket("**", (s) => s.close());
+      await context.route(/https?:\/\//, (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()));
+    }
+    const page = await context.newPage();
+    if (o.init) await page.addInitScript({ content: await readFile(path.resolve(wurzel, o.init), "utf8") });
+    if (o.speicher) await page.addInitScript((kv) => { try { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); } catch {} }, o.speicher);
+    await page.goto(o.url, { waitUntil: "load", timeout: 30000 });
+    if (o.warten) await page.locator(o.warten).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(600);
+    return { page, schliessen: async () => { await browser.close().catch(() => {}); try { kind?.kill(); } catch {} } };
+  } catch (e) {
+    await browser?.close().catch(() => {});
+    try { kind?.kill(); } catch {}
+    throw e;
+  }
+}

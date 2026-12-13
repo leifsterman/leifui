@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "hinweis": "Synthetische Testpersonen. Jede Zahl ist entweder ein Literaturwert (quelle) oder als Annahme markiert. Sie ersetzen keine Tests mit echten Menschen, sondern machen Fassungen vergleichbar und zeigen, wo echte Tests sich lohnen.",
+  "quellen": {
+    "brysbaert2019": "Brysbaert, M. (2019): How many words do we read per minute? Journal of Memory and Language 109. Metaanalyse 190 Studien: stilles Lesen Sachtext 238 Wörter/min (Englisch).",
+    "weinreich2008": "Weinreich, H., Obendorf, H., Herder, E., Mayer, M. (2008): Not quite the average. ACM Transactions on the Web 2(1). Nutzer lesen höchstens rund 28 % der Wörter einer Seite.",
+    "nielsen1993": "Nielsen, J. (1993): Usability Engineering, Kap. 5 (nach Miller 1968): 0,1 s / 1 s / 10 s Antwortgrenzen; ab 10 s reißt die Aufmerksamkeit ab.",
+    "google2016": "Google/SOASTA (2016): 53 % der mobilen Besuche werden abgebrochen, wenn das Laden länger als 3 s dauert.",
+    "parhi2006": "Parhi, P., Karlson, A., Bederson, B. (2006): Target size study for one-handed thumb use on small touchscreen devices. MobileHCI. Mindestens 9,2 mm (einzelne Ziele) bzw. 9,6 mm (Folgen).",
+    "hoober2013": "Hoober, S. (2013): How do users really hold mobile devices? UXmatters. 1.333 Beobachtungen, 49 % einhändig mit Daumen.",
+    "bi2013": "Bi, X., Li, Y., Zhai, S. (2013): FFitts Law. CHI. Finger-Fitts mit absoluter Fingerungenauigkeit σa ≈ 1,5 mm.",
+    "hick1952": "Hick (1952) / Hyman (1953): Entscheidungszeit wächst mit log2(n+1) der Alternativen.",
+    "wcag22": "W3C WCAG 2.2: 1.4.3 Kontrast 4,5:1 (große Schrift 3:1), 2.5.8 Zielgröße mindestens 24×24 CSS-px, 2.5.5 empfohlen 44×44.",
+    "amstad1978": "Amstad, T. (1978): Wie verständlich sind unsere Zeitungen? Deutsche Flesch-Formel: 180 − Satzlänge − 58,5 × Silben/Wort.",
+    "bamberger1984": "Bamberger, R., Vanecek, E. (1984): Lesen – Verstehen – Lernen – Schreiben. 1. Wiener Sachtextformel, Ergebnis ≈ Schulstufe.",
+    "piaac2023": "Rammstedt, B. u. a. (2024): PIAAC 2023. Grundlegende Kompetenzen Erwachsener im internationalen Vergleich. Waxmann, CC BY 4.0. Lesekompetenz Deutschland Mittel 266; nach Alter (Abb. 4.2/4.3): 16–24: 279 Punkte, 15 % auf Stufe I oder darunter; 25–34: 275, 20 %; 35–44: 268, 22 %; 45–54: 260, 26 %; 55–65: 255, 27 %.",
+    "jim2025": "mpfs (2025): JIM-Studie 2025, 1.200 Befragte 12–19 Jahre. 95 % besitzen ein Smartphone, ø 231 min Bildschirmzeit am Smartphone pro Tag, 74 % nutzen KI fürs Lernen.",
+    "mark2008": "Mark, G., Gudith, D., Klocke, U. (2008): The cost of interrupted work. CHI. Unterbrochene Arbeit wird schneller, aber mit mehr Stress und Zeitdruck erledigt.",
+    "lindgaard2006": "Lindgaard, G. u. a. (2006): Attention web designers: You have 50 milliseconds to make a good first impression! Behaviour & Information Technology 25(2). Visuelle Anmutung wird in rund 50 ms beurteilt.",
+    "reinecke2014": "Reinecke, K., Gajos, K. Z. (2014): Quantifying Visual Preferences Around the World. CHI. 2,4 Mio. Bewertungen, 12–91 Jahre: Gefallen sinkt deutlich ab mittlerer visueller Komplexität; bevorzugte Buntheit 6,5 (unter 20 und über 51) gegenüber 5,6 (31–40); Ältere finden farblose Seiten am wenigsten ansprechend.",
+    "hasler2003": "Hasler, D., Süsstrunk, S. (2003): Measuring colourfulness in natural images. SPIE 5007. Buntheitsmaß M mit Stufen 15 / 33 / 45 / 59 / 82 / 109.",
+    "leung2009": "Leung, R., McGrenere, J., Graf, P. (2009): Age-related differences in the initial usability of mobile device icons. Behaviour & Information Technology. Ältere haben mehr Mühe mit Symbolen; beschriftete, konkrete, vertraute Symbole helfen.",
+    "sleimen2013": "Sleimen-Malkoun, R. u. a. (2013): Age-related changes of movement patterns in discrete Fitts' task. BMC Neuroscience. Bewegungszeit Älterer steigt mit der Schwierigkeit stärker an.",
+    "presbyopie": "Altersweitsicht (Presbyopie) setzt bei den meisten Menschen ab etwa 40 Jahren ein und nimmt danach zu (augenärztliches Standardwissen; z. B. Discovery Eye Foundation, Print and Web Design for Older Adults).",
+    "bitkom2026": "Bitkom (15.01.2026): Drei Viertel der Seniorinnen und Senioren sind online. 74 % ab 65 online; 54 % lernen Digitales über Familie und Freunde, 78 % wünschen sich ein Hilfetelefon.",
+    "jakob2000": "Nielsen, J. (2000): End of Web Design („Jakob's Law“): Nutzer verbringen die meiste Zeit auf anderen Seiten und erwarten, dass deine genauso funktioniert.",
+    "nngHamburger": "Nielsen Norman Group: The Hamburger-Menu Icon Today: Is it Recognizable? Hinter dem Menüsymbol versteckte Inhalte werden seltener genutzt.",
+    "fu2007": "Fu, W.-T., Pirolli, P. (2007): SNIF-ACT: A cognitive model of user navigation on the World Wide Web. Human-Computer Interaction 22. Nutzer folgen dem Link mit dem stärksten „Informationsduft“ zu ihrem Ziel.",
+    "reinecke2013": "Reinecke, K. u. a. (2013): Predicting users' first impressions of website aesthetics with a quantification of perceived visual complexity and colorfulness. CHI. Regressionsmodelle für wahrgenommene Farbigkeit (Tab. 2, R² = .78) und Komplexität (Tab. 3, R² = .65) aus Bildschirmfotos 1024 × 768.",
+    "zheng2009": "Zheng, X. S. u. a. (2009): Correlating low-level image statistics with users' rapid aesthetic and affective judgments of web pages. CHI. Quadtree-Zerlegung nach Entropie.",
+    "ha1995": "Ha, J., Haralick, R. M., Phillips, I. T. (1995): Recursive X-Y cut using bounding boxes of connected components. ICDAR. Raumbasierte Zerlegung einer Seite.",
+    "nielsen2000fuenf": "Nielsen, J. (2000): Why You Only Need to Test with 5 Users. Nielsen Norman Group. Fünf Personen je Nutzergruppe finden die meisten Bedienprobleme.",
+    "rayner1998": "Rayner, K. (1998). Eye movements in reading and information processing: 20 years of research. Psychological Bulletin, 124(3), 372–422. (Fixationsdauer beim Überfliegen ≈ 200–300 ms)",
+    "theeuwes1992": "Theeuwes, J. (1992). Perceptual selectivity for color and form. Perception & Psychophysics, 51(6), 599–606. (Zusatz-Reiz in anderer Farbe verlangsamt die Suche nach dem Ziel)",
+    "appbreakdown": "App Breakdown (YouTube): 6 Years of Brutally Honest App Design Advice in 18 Minutes, https://youtu.be/x68ZPO8lJ4E (sechs Design-Regeln; Ausrichtung von LeifUI)",
+    "nielsen1994": "Nielsen, J. (1994). Enhancing the explanatory power of usability heuristics. CHI ’94, 152–158. (Heuristik „Konsistenz und Standards“)",
+    "ramachandran1988": "Ramachandran, V. S. (1988). Perception of shape from shading. Nature, 331, 163–166. (Wahrnehmung nimmt eine einzige Lichtquelle von oben an)",
+    "wertheimer1923": "Wertheimer, M. (1923). Untersuchungen zur Lehre von der Gestalt II. Psychologische Forschung, 4, 301–350. (Gestaltgesetze: Gleichheit, Nähe, Fortsetzung)",
+    "chaparro2004": "Chaparro, B. S., Baker, J. R., Shaikh, A. D., Hull, S., & Brady, L. (2004). Reading online text: A comparison of four white space layouts. Usability News, 6(2). (Ränder und Weißraum verbessern Verständnis)",
+    "itti1998": "Itti, L., Koch, C., & Niebur, E. (1998). A model of saliency-based visual attention for rapid scene analysis. IEEE TPAMI, 20(11), 1254–1259.",
+    "rosenholtz2007": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2):17, 1–22.",
+    "ngo2003": "Ngo, D. C. L., Teo, L. S., & Byrne, J. G. (2003). Modelling interface aesthetics. Information Sciences, 152, 25–46.",
+    "miniukovich2015": "Miniukovich, A., & De Angeli, A. (2015). Computation of interface aesthetics. CHI ’15, 1163–1172.",
+    "oulasvirta2018": "Oulasvirta, A. u. a. (2018). Aalto Interface Metrics (AIM): A service and codebase for computational GUI evaluation. UIST ’18 Adjunct. https://interfacemetrics.aalto.fi",
+    "duan2024": "Duan, P., Chen, C.-Y., Li, G., Hartmann, B., & Li, Y. (2024). UICrit: Enhancing automated design evaluation with a UI critique dataset. UIST ’24. arXiv:2407.08850",
+    "wu2024": "Wu, J. u. a. (2024). UIClip: A data-driven model for assessing user interface design. UIST ’24. arXiv:2404.12500",
+    "baymard2026": "Baymard Institute (2026). UX-Ray: AI heuristic evaluations (nur Prüfungen mit ≥ 95 % Übereinstimmung mit Experten). https://baymard.com/blog/ai-heuristic-evaluations",
+    "wai-aria-apg": "W3C WAI (2024). ARIA Authoring Practices Guide: Disclosure (Show/Hide) und Menu Button Pattern – aria-expanded, Esc schließt, Fokus zurück. https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "nngroup-animation": "Nielsen Norman Group (2020). Executing UX Animations: Duration and Motion Characteristics – Bedienübergänge etwa 100–500 ms. https://www.nngroup.com/articles/animation-duration/",
+    "webdev-animation": "web.dev (2023). How to create high-performance CSS animations – nur transform und opacity animieren. https://web.dev/articles/animations-guide",
+    "material-elevation": "Material Design 3 (2024). Elevation – höhere Ebenen (Menüs, Dialoge) werfen größere Schatten. https://m3.material.io/styles/elevation/overview",
+    "wcag-focus": "W3C (2023). WCAG 2.2, SC 2.4.7 Focus Visible und SC 2.3.3 Animation from Interactions (prefers-reduced-motion). https://www.w3.org/TR/WCAG22/",
+    "nielsen2006": "Nielsen, J. (2006). Progressive Disclosure. Nielsen Norman Group. https://www.nngroup.com/articles/progressive-disclosure/",
+    "wu2023uiclip": "Wu, J. u. a. (2024). UIClip: A Data-driven Model for Assessing User Interface Design. UIST 2024. Modell biglab/uiclip_jitteredwebsites-2-224-paraphrased.",
+    "sharma2003": "Sharma, G. (2003). Digital Color Imaging Handbook. CRC Press – ΔE*ab ≈ 2,3 als gerade wahrnehmbarer Unterschied.",
+    "w3c-design-tokens": "W3C Design Tokens Community Group (2025). Design Tokens Format Module. https://www.designtokens.org/tr/drafts/format/",
+    "axe-core": "Deque Systems (2026). axe-core 4.14, WCAG 2.2 A/AA-Regeln. https://github.com/dequelabs/axe-core",
+    "deque-abdeckung": "Deque Systems (2024). The Automated Accessibility Coverage Report – 57 % der Fehler automatisch gefunden. https://www.deque.com/automated-accessibility-coverage-report/"
+  },
+  "personas": [
+    {
+      "id": "jonas-18",
+      "name": "Jonas",
+      "alter": 18,
+      "kurz": "Schüler im Abiturjahr, fast alles am Handy, einhändig unterwegs, wenig Geduld mit Text.",
+      "alltag": "Nutzt das Handy rund vier Stunden täglich (jim2025), oft im Gehen oder im Bus, eine Hand frei (hoober2013). Kennt gängige App-Muster, liest Seiten nicht, sondern überfliegt sie (weinreich2008). KI-Werkzeuge sind normal (jim2025).",
+      "ziele": [
+        "Hausaufgaben und Prüfungen nicht verpassen",
+        "Termine mit Freunden schnell eintragen",
+        "keine Einrichtung mit vielen Schritten"
+      ],
+      "frustrationen": [
+        "lange Erklärtexte",
+        "kleine Knöpfe oben am Rand",
+        "Anmeldung, bevor man sieht, was die App kann"
+      ],
+      "geraete": [
+        {
+          "id": "handy",
+          "breite": 390,
+          "hoehe": 844,
+          "eingabe": "daumen",
+          "einhaendig": true
+        }
+      ],
+      "werte": {
+        "woerterProMinute": {
+          "wert": 238,
+          "quelle": "brysbaert2019"
+        },
+        "gelesenerAnteil": {
+          "wert": 0.28,
+          "quelle": "weinreich2008"
+        },
+        "geduldSekunden": {
+          "wert": 10,
+          "quelle": "nielsen1993"
+        },
+        "ladezeitMaxSekunden": {
+          "wert": 3,
+          "quelle": "google2016"
+        },
+        "zielMinMm": {
+          "wert": 9.2,
+          "quelle": "parhi2006"
+        },
+        "fingerUngenauigkeitMm": {
+          "wert": 1.5,
+          "quelle": "bi2013"
+        },
+        "kontrastMin": {
+          "wert": 4.5,
+          "quelle": "wcag22"
+        },
+        "schriftMinPx": {
+          "wert": 12,
+          "quelle": "annahme",
+          "begruendung": "Unter 12 CSS-px am Handy ist Fließtext auch bei guter Sicht mühsam."
+        },
+        "fleschMin": {
+          "wert": 60,
+          "quelle": "annahme",
+          "begruendung": "Amstad-Bereich „mittelschwer“ und leichter (amstad1978)."
+        },
+        "daumenSchwerOben": {
+          "wert": 0.2,
+          "quelle": "annahme",
+          "begruendung": "Oberes Fünftel des Bildschirms liegt beim einhändigen Halten außerhalb des bequemen Daumenbereichs (hoober2013)."
+        }
+      },
+      "aufgaben": [
+        "termin eintragen",
+        "anmelden"
+      ],
+      "testauftraege": [
+        "Finde heraus, was diese Seite oder App für dich tut – ohne mehr als zwei Sätze zu lesen.",
+        "Trage für morgen 15 Uhr „Mathe lernen“ ein.",
+        "Finde, wo du etwas wieder rückgängig machst."
+      ],
+      "denkweise": "Du bist Jonas, 18. Du hältst das Handy in einer Hand, liest nur Überschriften und Knöpfe und brichst ab, wenn du nach etwa zehn Sekunden nicht weißt, wo es weitergeht. Sag laut, was du erwartest, bevor du tippst, und was dich verwirrt."
+    },
+    {
+      "id": "sara-30",
+      "name": "Sara",
+      "alter": 30,
+      "kurz": "Berufstätig, plant Arbeit und Privates, wird ständig unterbrochen, will Dinge verlässlich wiederfinden.",
+      "alltag": "Arbeitet am Laptop mit Maus, unterwegs und abends am Handy. Wird häufig unterbrochen und macht dann schneller, aber gestresster weiter (mark2008). Liest gezielter als Jonas, überfliegt aber ebenfalls (weinreich2008).",
+      "ziele": [
+        "Arbeit und Privates an einem Ort",
+        "nach einer Unterbrechung sofort sehen, wo sie war",
+        "sich darauf verlassen, dass nichts verloren geht"
+      ],
+      "frustrationen": [
+        "unklare Begriffe und Fachwörter",
+        "Zustände, die nach dem Neuladen weg sind",
+        "zu viele gleich wichtige Knöpfe"
+      ],
+      "geraete": [
+        {
+          "id": "desktop",
+          "breite": 1366,
+          "hoehe": 768,
+          "eingabe": "maus",
+          "einhaendig": false
+        },
+        {
+          "id": "handy",
+          "breite": 390,
+          "hoehe": 844,
+          "eingabe": "daumen",
+          "einhaendig": false
+        }
+      ],
+      "werte": {
+        "woerterProMinute": {
+          "wert": 238,
+          "quelle": "brysbaert2019"
+        },
+        "gelesenerAnteil": {
+          "wert": 0.28,
+          "quelle": "weinreich2008"
+        },
+        "geduldSekunden": {
+          "wert": 10,
+          "quelle": "nielsen1993"
+        },
+        "ladezeitMaxSekunden": {
+          "wert": 3,
+          "quelle": "google2016"
+        },
+        "zielMinMm": {
+          "wert": 9.2,
+          "quelle": "parhi2006"
+        },
+        "zielMinPxMaus": {
+          "wert": 24,
+          "quelle": "wcag22"
+        },
+        "fingerUngenauigkeitMm": {
+          "wert": 1.5,
+          "quelle": "bi2013"
+        },
+        "kontrastMin": {
+          "wert": 4.5,
+          "quelle": "wcag22"
+        },
+        "schriftMinPx": {
+          "wert": 12,
+          "quelle": "annahme",
+          "begruendung": "Wie Jonas; Altersweitsicht beginnt erst ab etwa 40 und spielt hier noch keine Rolle."
+        },
+        "fleschMin": {
+          "wert": 50,
+          "quelle": "annahme",
+          "begruendung": "Amstad-Bereich „mittelschwer“ (amstad1978)."
+        },
+        "daumenSchwerOben": {
+          "wert": 0.2,
+          "quelle": "annahme",
+          "begruendung": "Nur für das Handy; Sara hält es oft zweihändig, daher nur Hinweis."
+        }
+      },
+      "aufgaben": [
+        "termin eintragen",
+        "export"
+      ],
+      "testauftraege": [
+        "Lege für Donnerstag einen Arbeitstermin an und eine private Erinnerung daneben.",
+        "Du wirst mitten in der Eingabe unterbrochen. Lade die Seite neu: Ist deine Eingabe noch da?",
+        "Finde heraus, wie du deine Daten exportierst oder löschst."
+      ],
+      "denkweise": "Du bist Sara, 30, zwischen zwei Besprechungen. Du hast drei Minuten, willst eine Sache erledigen und verlässt dich darauf, dass nichts verloren geht. Fachwörter und Knöpfe ohne Beschriftung machen dich misstrauisch. Sag laut, was du erwartest und wo du unsicher bist."
+    }
+  ]
+}

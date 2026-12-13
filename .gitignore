@@ -1,0 +1,9 @@
+node_modules/
+.venv/
+.leifui/
+.env
+.env.*
+berichte/
+*.log
+.DS_Store
+Thumbs.db

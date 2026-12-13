@@ -1,0 +1,10 @@
+{
+  "hinweis": "Echter Test, 1 Person, 18 Jahre, PC mit Maus, normales Browserfenster. Zeiten selbst gestoppt. Keine Namen.",
+  "ergebnisse": [
+    { "seite": "https://www.dwd.de/", "alter": 18, "geraet": "desktop", "aufgabe": "suche", "erfolg": true, "sekunden": 1, "unverstanden": [], "farbigkeit": 6, "komplexitaet": 4, "notiz": "Viel weißer Rand, zu viel Text, wirkt altmodisch, schlechtes Layout." },
+    { "seite": "https://www.dwd.de/", "alter": 18, "geraet": "desktop", "aufgabe": "kontakt", "erfolg": true, "sekunden": 10, "unverstanden": [] },
+    { "seite": "https://www.destatis.de/", "alter": 18, "geraet": "desktop", "aufgabe": "suche", "erfolg": true, "sekunden": 1, "unverstanden": [], "farbigkeit": 7, "komplexitaet": 4, "notiz": "Deutlich schöner und farbiger als dwd.de; Suche sofort sichtbar." },
+    { "seite": "https://www.destatis.de/", "alter": 18, "geraet": "desktop", "aufgabe": "kontakt", "erfolg": true, "sekunden": 90, "unverstanden": [], "notiz": "Kontaktformular nach etwa anderthalb Minuten." },
+    { "seite": "https://www.verbraucherzentrale.de/", "alter": 18, "geraet": "desktop", "aufgabe": "kontakt", "erfolg": true, "sekunden": 60, "unverstanden": [], "farbigkeit": 4, "komplexitaet": 4, "notiz": "Wirkt distanziert und offiziell, eine Kontrastfarbe. Kontaktbereich leer, nach einer Minute einen Feedback-Bereich gefunden. Suche nicht gemessen." }
+  ]
+}

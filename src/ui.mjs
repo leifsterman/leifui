@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+// LeifUI Oberfläche: lokaler Server (nur 127.0.0.1, Zugriffstoken) mit Web-Oberfläche in oberflaeche/.
+//   leifui ui [--port 4177] [--offen]     startet den Server und öffnet (mit --offen) den Browser
+import http from "node:http";
+import { execFile, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { PAKET, SRC, berichtBasis, projektWurzel, browserPfad } from "./orte.mjs";
+import { auftragBauen, zugriffErlaubt, feedbackAuftrag } from "./ui-regeln.mjs";
+import { adbGeraete } from "./doctor-regeln.mjs";
+
+const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
+const win = process.platform === "win32";
+const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || (win ? path.join(process.env.LOCALAPPDATA || "", "Android", "Sdk") : path.join(os.homedir(), "Android", "Sdk"));
+const adbPfad = path.join(sdk, "platform-tools", win ? "adb.exe" : "adb");
+const emuPfad = path.join(sdk, "emulator", win ? "emulator.exe" : "emulator");
+const TOKEN = randomBytes(16).toString("hex");
+const jobs = new Map();
+const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".md": "text/markdown; charset=utf-8", ".json": "application/json; charset=utf-8", ".html": "text/html; charset=utf-8" };
+
+const lauf = (cmd, args, ms = 15000, binaer = false) => new Promise((ok) => execFile(cmd, args, { encoding: binaer ? "buffer" : "utf8", timeout: ms, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (e, aus) => ok({ ok: !e, aus })));
+const senden = (res, code, daten, typ = "application/json; charset=utf-8") => { res.writeHead(code, { "Content-Type": typ, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }); res.end(typeof daten === "string" || Buffer.isBuffer(daten) ? daten : JSON.stringify(daten)); };
+const body = (req) => new Promise((ok, no) => { let t = ""; req.on("data", (d) => { t += d; if (t.length > 8e6) { no(new Error("zu groß")); req.destroy(); } }); req.on("end", () => { try { ok(t ? JSON.parse(t) : {}); } catch (e) { no(e); } }); });
+
+function jobStarten(name, p) {
+  const { skript, argumente } = auftragBauen(name, p);
+  const id = randomBytes(4).toString("hex");
+  const j = { id, name, status: "läuft", log: "", start: Date.now() };
+  jobs.set(id, j);
+  const kind = spawn(process.execPath, [path.join(SRC, skript), ...argumente], { cwd: projektWurzel(), env: process.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  kind.stdout.on("data", (d) => { j.log += d; }); kind.stderr.on("data", (d) => { j.log += d; });
+  const uhr = setTimeout(() => kind.kill(), 20 * 60 * 1000);
+  kind.on("close", (code) => { clearTimeout(uhr); j.status = code === 0 ? "fertig" : "fehler"; j.code = code; j.ende = Date.now(); });
+  return id;
+}
+
+async function dateiErlaubt(pfad) {
+  const abs = path.resolve(projektWurzel(), pfad || "");
+  const wurzel = projektWurzel();
+  if (!abs.startsWith(wurzel + path.sep) || !MIME[path.extname(abs).toLowerCase()] || /[\\/]\.git[\\/]|node_modules|\.env/i.test(abs)) return null;
+  return existsSync(abs) ? abs : null;
+}
+
+export function server() {
+  return http.createServer(async (req, res) => {
+    try {
+      const u = new URL(req.url, "http://localhost");
+      if (u.pathname === "/favicon.ico") return senden(res, 204, "");
+      const token = req.headers["x-leifui-token"] || u.searchParams.get("t");
+      if (!zugriffErlaubt({ host: req.headers.host, token, erwartet: TOKEN, herkunft: req.headers.origin || "" }) && !(u.pathname === "/" && zugriffErlaubt({ host: req.headers.host, token: u.searchParams.get("t"), erwartet: TOKEN }))) return senden(res, 403, { fehler: "Kein Zugriff (Token fehlt oder falsch)." });
+      if (u.pathname === "/") return senden(res, 200, (await readFile(path.join(PAKET, "oberflaeche", "index.html"), "utf8")).replace("__TOKEN__", TOKEN), "text/html; charset=utf-8");
+      if (u.pathname === "/api/geraete") {
+        const d = existsSync(adbPfad) ? adbGeraete((await lauf(adbPfad, ["devices"])).aus) : [];
+        const avds = existsSync(emuPfad) ? (await lauf(emuPfad, ["-list-avds"])).aus.split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : [];
+        return senden(res, 200, { geraete: d, avds, adb: existsSync(adbPfad), projekt: path.basename(projektWurzel()) });
+      }
+      if (u.pathname === "/api/emulator" && req.method === "POST") {
+        const { avd } = await body(req);
+        if (!/^[\w.\-]{1,60}$/.test(avd || "") || !existsSync(emuPfad)) return senden(res, 400, { fehler: "Emulator oder Gerätename ungültig." });
+        spawn(emuPfad, ["-avd", avd, "-no-snapshot-save"], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+        return senden(res, 200, { gestartet: avd });
+      }
+      if (u.pathname === "/api/live") {
+        const serie = u.searchParams.get("serie") || "";
+        if (!/^[\w:.\-]{3,40}$/.test(serie)) return senden(res, 400, { fehler: "Gerät ungültig." });
+        const r = await lauf(adbPfad, ["-s", serie, "exec-out", "screencap", "-p"], 20000, true);
+        return r.ok && r.aus.length > 100 ? senden(res, 200, r.aus, "image/png") : senden(res, 502, { fehler: "Kein Bild vom Gerät." });
+      }
+      if (u.pathname === "/api/job" && req.method === "POST") { const { name, params } = await body(req); return senden(res, 200, { id: jobStarten(name, params || {}) }); }
+      if (u.pathname === "/api/job") { const j = jobs.get(u.searchParams.get("id")); return j ? senden(res, 200, { ...j, log: j.log.slice(-20000) }) : senden(res, 404, { fehler: "Auftrag unbekannt." }); }
+      if (u.pathname === "/api/feedback" && req.method === "POST") {
+        const b = await body(req); const ordner = path.join(projektWurzel(), ".leifui", "auftraege"); await mkdir(ordner, { recursive: true });
+        const name = new Date().toISOString().replace(/[:.]/g, "-"); let bildPfad = null;
+        if (b.bild && /^data:image\/png;base64,/.test(b.bild)) { bildPfad = path.join(".leifui", "auftraege", `${name}.png`); await writeFile(path.join(projektWurzel(), bildPfad), Buffer.from(b.bild.split(",")[1], "base64")); }
+        const t = feedbackAuftrag({ stelle: b.stelle, text: b.text, bild: bildPfad, quelle: b.quelle });
+        const datei = path.join(".leifui", "auftraege", `${name}.md`); await writeFile(path.join(projektWurzel(), datei), t);
+        return senden(res, 200, { datei, text: t });
+      }
+      if (u.pathname === "/api/berichte") {
+        const basis = berichtBasis(), liste = [];
+        const lesen = async (d, tiefe) => { for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) { const p = path.join(d, e.name); if (e.isDirectory() && tiefe < 3) await lesen(p, tiefe + 1); else if (/\.(md)$/.test(e.name)) liste.push({ pfad: path.relative(projektWurzel(), p).replace(/\\/g, "/"), zeit: (await stat(p)).mtimeMs }); } };
+        await lesen(basis, 0); await lesen(path.join(projektWurzel(), ".leifui", "auftraege"), 2);
+        return senden(res, 200, liste.sort((a, b) => b.zeit - a.zeit).slice(0, 30));
+      }
+      if (u.pathname === "/api/datei") { const abs = await dateiErlaubt(u.searchParams.get("pfad")); return abs ? senden(res, 200, await readFile(abs), MIME[path.extname(abs).toLowerCase()]) : senden(res, 404, { fehler: "Datei nicht erlaubt oder nicht gefunden." }); }
+      return senden(res, 404, { fehler: "Nicht gefunden." });
+    } catch (e) { return senden(res, 400, { fehler: String(e.message || e).slice(0, 300) }); }
+  });
+}
+
+export { TOKEN };
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const port = Number(arg("port", 4177));
+  const s = server();
+  s.listen(port, "127.0.0.1", () => {
+    const adresse = `http://127.0.0.1:${port}/?t=${TOKEN}`;
+    console.log(`LeifUI Oberfläche: ${adresse}\n(nur auf diesem Rechner erreichbar; Strg+C beendet)`);
+    if (process.argv.includes("--offen")) { if (win) spawn("cmd", ["/c", "start", "", adresse], { detached: true, stdio: "ignore" }).unref(); else execFile(process.platform === "darwin" ? "open" : "xdg-open", [adresse]); }
+  });
+  s.on("error", (e) => { console.error(e.code === "EADDRINUSE" ? `Port ${port} belegt: --port <andere Nummer>` : e.message); process.exit(1); });
+}

@@ -1,0 +1,117 @@
+# LeifUI Tools
+
+**Test web, hybrid, and Android apps like real human personas — with empirical usability metrics, accessibility checks, design-goal profiles, pairwise AI judging, and native MCP integration for Claude Code, Codex, and Gemini CLI.**
+
+*(Ausführliche deutsche Anleitung: [LIESMICH.md](LIESMICH.md) · Konzept: [KONZEPT.md](KONZEPT.md) · Training & Benchmarks: [TRAINING-KONZEPT.md](TRAINING-KONZEPT.md) · Wissenschaftliche Quellen: [QUELLEN.md](QUELLEN.md))*
+
+---
+
+## Why LeifUI?
+
+Most UI/UX tools either return vague, uncalibrated LLM opinions ("Score: 84/100") or only check static accessibility rules. **LeifUI** separates every finding into three transparent layers:
+
+1. **Objective Rules (`●`):** WCAG 2.2 via `axe-core`, perceptual contrast via **APCA-W3 ($L^c$)**, target sizes (FFitts Law & thumb zones), CSS design-token fidelity, neo-brutalist shadow/border consistency, and interaction moments (menus, keyboard resize, focus order, press feedback).
+2. **Measurable Behavior (`◐`):** Simulated personas (12–90 years, mobile & desktop) navigating with an information-scent search model, plus an automated **App Explorer** (`leifui erkunden`) that maps screens, dead ends, and cross-screen inconsistencies without submitting forms or triggering destructive actions.
+3. **Calibrated Judgment (`○` → `◐`):** Pairwise visual judge with order-swapping (eliminating position bias), weighted **design-goal profiles**, **Bradley-Terry ranking** for 2–20 design variants, and a regression gate (`leifui regression`) measured against a fixed human goldset (**84–87 % accuracy, 94 % self-consistency** on 42 stable market pairs).
+
+---
+
+## Quick Start
+
+Requires **Node.js ≥ 22**.
+
+```bash
+git clone https://github.com/leifsterman/leifui.git
+cd leifui
+npm install
+npx playwright install chromium
+npm link
+```
+
+Verify your setup:
+
+```bash
+leifui doctor
+```
+
+Run your first persona audit:
+
+```bash
+leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt"
+```
+
+---
+
+## Core Commands
+
+| Command | Purpose |
+|---|---|
+| `leifui pruefen --url <url>` | Simulate personas (perception, comprehension, motor/thumb, findability, conventions, moments, visual design, WCAG 2.2). |
+| `leifui erkunden --url <url>` | Safely crawl screens, build a navigation graph, and report cross-screen inconsistencies and dead ends. |
+| `leifui varianten <dir>` | Pairwise tournament of 2–20 design variants with **Bradley-Terry strength scores** and concrete per-variant feedback. |
+| `leifui ziele [profile]` | List or blend **design-goal profiles** (`ultra-minimal`, `dicht-profi`, `verspielt`, `barrierearm`, `neobrutalismus`, e.g. `ultra-minimal:70,verspielt:30`). |
+| `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
+| `leifui bericht --url <url>` | Overall app report with market position vs. reference apps and deduplicated prioritized issues. |
+| `leifui ui --offen` | Local web UI (`127.0.0.1` + random access token) for Android emulator/device live screen, click-to-prompt feedback, explorer, and reports. |
+| `leifui android --paket <id>` | Audit native/hybrid Android apps via `adb` (`uiautomator` + `screencap` / WebView). |
+| `leifui vorbilder` | Learn common patterns from well-designed reference apps to quiet pure-taste false positives (never weakens objective a11y rules). |
+| `leifui regression` | Measure the pairwise judge against the fixed goldset (`daten/goldset-markt.json`) with Wilson confidence intervals. |
+| `leifui doctor` | Self-check Node, Playwright, axe-core, browser, optional Claude CLI, UIClip, and Android SDK/emulator (`--report` for AI self-repair). |
+
+---
+
+## Connect to AI Coding Agents (MCP)
+
+LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 11 tools (`leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_doctor`).
+
+- **Claude Code:**
+  ```bash
+  claude mcp add leifui -- node /path/to/leifui/src/leifui-mcp.mjs
+  ```
+- **Codex:**
+  ```bash
+  codex mcp add leifui -- node /path/to/leifui/src/leifui-mcp.mjs
+  ```
+- **Gemini CLI:**
+  ```bash
+  gemini extensions link /path/to/leifui
+  ```
+
+---
+
+## Programmatic Usage (Playwright & Modules)
+
+```js
+import { test } from "@playwright/test";
+import { pruefeSeite, erwarteTestperson, geraetProfil } from "leifui-tools";
+import { apcaPruefen } from "leifui-tools/apca";
+
+test.use(geraetProfil("handy").kontext);
+
+test("Persona finds search and meets contrast", async ({ page }) => {
+  await page.goto("/");
+  const bericht = await pruefeSeite(page, { persona: "jonas-18", aufgaben: ["suche"] });
+  erwarteTestperson(bericht, {
+    aufgabenGeloest: true,
+    nichtRot: ["bedienen", "finden"],
+    keine: ["ohne-namen", "kontrast"],
+  });
+});
+```
+
+---
+
+## Testing & CI
+
+```bash
+npm test
+npm run doctor
+```
+
+Every rule module (`src/*-regeln.mjs`) is pure JavaScript with zero network or filesystem dependencies, verified across **Ubuntu, Windows, and macOS** in GitHub Actions.
+
+---
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,47 @@
+{
+  "hinweis": "Öffentliche Seiten, die als gut gestaltet gelten. Der Live-Tester lernt an ihnen, welche Befunde auch bei guten Apps üblich sind (Fehlalarm-Verdacht) und welche Werte gute Apps haben. Nur lesen: keine Anmeldung, keine Eingaben, keine Bilder ins Git.",
+  "vorbilder": [
+    {
+      "name": "YouTube",
+      "url": "https://www.youtube.com",
+      "art": "video"
+    },
+    {
+      "name": "GOV.UK",
+      "url": "https://www.gov.uk",
+      "art": "behoerde"
+    },
+    {
+      "name": "Stripe",
+      "url": "https://stripe.com/de",
+      "art": "produkt"
+    },
+    {
+      "name": "Apple",
+      "url": "https://www.apple.com/de/",
+      "art": "produkt"
+    },
+    {
+      "name": "Linear",
+      "url": "https://linear.app",
+      "art": "werkzeug"
+    },
+    {
+      "name": "GitHub",
+      "url": "https://github.com",
+      "art": "werkzeug"
+    }
+  ],
+  "ausgelassen": [
+    {
+      "name": "Duolingo",
+      "url": "https://de.duolingo.com",
+      "grund": "Seite stürzt in Chromium ohne Fenster ab (Page crashed, 12/2026); danach hing der Tester bis zum Zeitlimit (seit 12/2026 erkennt der Tester Abstürze und endet sofort)."
+    },
+    {
+      "name": "Wikipedia",
+      "url": "https://de.wikipedia.org",
+      "grund": "Vom Nutzer als nicht schöne App eingestuft (12/2026): nützlich, aber kein Gestaltungsvorbild."
+    }
+  ]
+}

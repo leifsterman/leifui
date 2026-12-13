@@ -1,0 +1,43 @@
+// LeifUI Oberfläche – reine Logik des lokalen Servers: erlaubte Aufträge, Zugriffsschutz, Adressprüfung. Kein Netz, keine Dateien.
+
+/** Erlaubte Aufträge der Oberfläche → Skript und Argumente. Alles andere wird abgelehnt (keine freien Befehle). */
+export function auftragBauen(name, p = {}) {
+  const text = (v, max = 400) => String(v ?? "").slice(0, max);
+  const adresseOk = (u) => /^(https?:\/\/|file:\/\/\/)/i.test(u);
+  const paketOk = (x) => /^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/.test(x);
+  const serieOk = (x) => !x || /^[\w:.\-]{3,40}$/.test(x);
+  const ziel = () => {
+    if (p.paket) { if (!paketOk(p.paket) || !serieOk(p.seriell)) throw new Error("Ungültiges Paket oder Gerät."); return ["--android", p.paket, ...(p.seriell ? ["--seriell", p.seriell] : [])]; }
+    if (p.sitzung) return ["--sitzung"];
+    if (p.url) { if (!adresseOk(p.url)) throw new Error("Adresse muss mit http(s):// beginnen."); return ["--url", p.url]; }
+    throw new Error("Bitte Adresse oder App-Paket angeben.");
+  };
+  switch (name) {
+    case "doctor": return { skript: "doctor.mjs", argumente: ["--json"] };
+    case "erkunden": return { skript: "erkunder.mjs", argumente: [...ziel(), "--max", String(Math.min(Number(p.max) || 12, 40)), "--tiefe", String(Math.min(Number(p.tiefe) || 2, 4))] };
+    case "pruefen": return { skript: "testpersonen-browser-pruefung.mjs", argumente: p.paket ? ["--android", ...ziel().slice(1), "--persona", text(p.persona || "sara-30", 20)] : [...ziel(), "--persona", text(p.persona || "sara-30", 20)] };
+    case "bericht": return { skript: "bericht.mjs", argumente: [...ziel(), ...(p.erkunden ? ["--erkunden"] : []), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : [])] };
+    case "stelle": { const x = Number(p.x), y = Number(p.y); if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100)) throw new Error("x und y in Prozent (0–100)."); return { skript: "stelle.mjs", argumente: [...ziel(), "--x", String(x), "--y", String(y)] }; }
+    case "varianten": { if (p.ordner) return { skript: "varianten.mjs", argumente: [text(p.ordner, 300), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : [])] }; if (p.urls) { const l = String(p.urls).split(",").map((u) => u.trim()).filter(Boolean); if (!l.length || !l.every(adresseOk)) throw new Error("Adressen mit http(s):// angeben, durch Komma getrennt."); return { skript: "varianten.mjs", argumente: ["--urls", l.join(","), ...(p.ziel ? ["--ziel", text(p.ziel, 200)] : [])] }; } throw new Error("Ordner oder Adressen angeben."); }
+    default: throw new Error(`Unbekannter Auftrag „${name}“.`);
+  }
+}
+
+/** Zugriffsschutz: Anfrage nur von localhost mit richtigem Token (Schutz gegen DNS-Rebinding und fremde Seiten). */
+export function zugriffErlaubt({ host, token, erwartet, herkunft = "" }) {
+  const hostOk = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(String(host || ""));
+  const herkunftOk = !herkunft || /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(herkunft);
+  return hostOk && herkunftOk && Boolean(erwartet) && token === erwartet;
+}
+
+/** Feedback an einer Stelle als Auftragstext für Claude. */
+export function feedbackAuftrag({ stelle, text, bild, quelle }) {
+  const z = ["# Änderungswunsch an einer Stelle (LeifUI)", "", `Wunsch: ${String(text || "").trim() || "(kein Text)"}`, "", `Quelle: ${quelle || "?"}`];
+  if (stelle) z.push("", "Gewählte Stelle:", `- Selektor: \`${stelle.selektor}\``, `- Text: „${stelle.text}“`, `- Fläche: ${stelle.flaeche?.b}×${stelle.flaeche?.h} px`, `- Stil: Schrift ${stelle.stil?.schrift}, Farbe ${stelle.stil?.farbe}, Grund ${stelle.stil?.grund}, Radius ${stelle.stil?.radius}`, `- Eltern: ${(stelle.eltern || []).map((e) => `\`${e}\``).join(" › ")}`, ...(stelle.datei ? [`- Quelle im Code: ${stelle.datei}`] : []));
+  if (bild) z.push("", `Bild: ${bild}`);
+  z.push("", "Bitte genau dort ändern, danach mit LeifUI erneut prüfen (leifui_pruefen) und das Ergebnis nennen.");
+  return z.join("\n");
+}
+
+/** Bildschirm-Koordinate (Pixel im angezeigten Bild) → Prozent. */
+export const inProzent = (px, py, breite, hoehe) => ({ x: Math.max(0, Math.min(100, (px / breite) * 100)), y: Math.max(0, Math.min(100, (py / hoehe) * 100)) });

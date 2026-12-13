@@ -1,0 +1,11 @@
+{
+  "name": "leifui-tools",
+  "version": "0.1.0",
+  "mcpServers": {
+    "leifui": {
+      "command": "node",
+      "args": ["${extensionPath}/src/leifui-mcp.mjs"]
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}

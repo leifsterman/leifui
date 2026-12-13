@@ -1,0 +1,138 @@
+# LeifUI Live-Tester – Grundlagen, Quellen und Veröffentlichung
+
+Die Testpersonen-Prüfung simuliert, wie Menschen verschiedenen Alters eine Seite oder
+App wahrnehmen und bedienen. Stufe 1 ist ein **deterministisches Modell** aus
+Forschungswerten (gleiche Seite, gleiches Ergebnis, keine Kosten). Stufe 2 lässt
+optional Claude an den gefundenen Stellen die Persona spielen.
+
+Schnellstart für Entwickler und UI-Tests: [LIESMICH.md](LIESMICH.md). Das Konzept in einfachen Worten: [KONZEPT.md](KONZEPT.md).
+
+```powershell
+leifui pruefen --persona alle --alter 45,70
+```
+
+```powershell
+leifui pruefen --url https://example.org --persona alle --alter 12,45,70 --aufgabe "suche;hilfe"
+```
+
+| Schalter | Wirkung |
+|---|---|
+| `--persona jonas-18\|sara-30\|benannt\|alle` | feste Personen; `--alter 12,45,70` erzeugt weitere aus dem Altersmodell |
+| `--aufgabe "a;b"` | simulierte Aufgaben (sonst die der Persona) |
+| `--typ app\|artikel\|formular` | Seitentyp erzwingen (sonst erkannt) |
+| `--name vorher` / `--vergleich vorher` | Lauf speichern bzw. mit gespeichertem vergleichen |
+| `--oeffentlich` | zusätzlicher Bericht ohne Bilder und lokale Adressen, mit Methode und Quellen |
+| `--bilder` | Bildschirmfotos fremder Seiten lokal speichern (nötig für Bilder in der KI-Stufe) |
+| `--streng 60` | Fehlercode, wenn ein Lauf unter 60 Punkten liegt |
+
+Danach optional:
+
+```powershell
+leifui ki --max 4
+```
+
+```powershell
+leifui kalibrieren
+```
+
+Berichte: `<berichte>/testpersonen/` (nicht in Git). In der Testzentrale erscheint
+die Messung automatisch als `testpersonen-browser-pruefung`.
+
+## Was simuliert wird
+
+| Bereich | Modell | Quelle |
+|---|---|---|
+| Lesen | 238 Wörter/min, höchstens 28 % der Wörter werden gelesen | Brysbaert 2019; Weinreich u. a. 2008 |
+| Lesekompetenz nach Alter | Mittelwert und Anteil auf Stufe I oder darunter je Altersgruppe | PIAAC 2023, Abb. 4.2/4.3 |
+| Geduld | 10 s Aufmerksamkeitsgrenze, 3 s Ladegrenze mobil | Nielsen 1993; Google 2016 |
+| Verständlichkeit | Flesch nach Amstad, 1. Wiener Sachtextformel, Fachwort- und Abkürzungsliste | Amstad 1978; Bamberger & Vanecek 1984 |
+| Bedienen | Fitts (Maus), FFitts mit Fingerungenauigkeit (Touch), Hick-Hyman (Auswahl) | Bi u. a. 2013; Hick 1952 |
+| Zielgröße, Daumen | 9,2 mm Daumenziel, 49 % einhändig | Parhi u. a. 2006; Hoober 2013 |
+| Alter | langsamere Bewegung, Altersweitsicht ab ~40, mehr Kontrast, Symbolprobleme | Sleimen-Malkoun 2013; WCAG 2.2; Leung 2009 |
+| Erster Eindruck | Wahrnehmungsmodell für Farbigkeit und Komplexität; Altersvorlieben | Reinecke u. a. 2013 und 2014; Lindgaard 2006 |
+| Gewohnheiten | Erwartung wie in anderen Apps (Leiste unten, Suche, Hilfe, Ausprobieren ohne Konto) | Nielsen 2000 (Jakob's Law); NN/g; Bitkom 2026; JIM 2025 |
+| Aufgaben | Persona überfliegt in gewohnter Blickreihenfolge und tippt, was am stärksten nach ihrem Ziel „riecht“ | Fu & Pirolli 2007 (SNIF-ACT); Rayner 1998 (Fixationsdauer) |
+| Hauptaktion | zusätzliche auffällige Reize verlangsamen die Suche nach dem Ziel | Theeuwes 1992 |
+| Aufmerksamkeit | Wärmebild und Blickverlauf aus Zentrum-Umfeld-Kontrasten mit Rückkehr-Hemmung | Itti, Koch & Niebur 1998 |
+| Unordnung | Subband-Entropie (vereinfacht, Haar-Wavelets) | Rosenholtz, Li & Nakano 2007 |
+| Layout | Balance, Symmetrie, Fluchtlinien wie Aalto Interface Metrics | Ngo u. a. 2003; Miniukovich & De Angeli 2015; Oulasvirta u. a. 2018 |
+| KI-Designkritik | Kritik mit Stelle im Bild | Duan u. a. 2024 (UICrit) |
+| Sicherheit | nur Messbares gilt als sicher | angelehnt an Baymard UX-Ray |
+| Momente: Menü | aria-expanded, Esc schließt, Schließen-Weg, Hintergrund gesperrt | W3C WAI-ARIA APG |
+| Momente: Bewegung | Übergänge ≤ 500 ms, nur transform/opacity, reduzierte Bewegung beachten | NN/g 2020; web.dev; WCAG 2.2 SC 2.3.3 |
+| Momente: Tastatur, Fokus | Eingabe bleibt sichtbar (Tastatur als 40 % der Höhe angenommen); sichtbarer Fokus | WCAG 2.2 SC 2.4.7; Annahme |
+| Neo-Brutalismus | harte Schatten (Unschärfe ≤ 1 px, Versatz ≥ 2 px) oder dicke dunkle Ränder; Höhe passt zur Ebene; Drücken sinkt um den Schattenversatz ein | Material Design Elevation (Höhenlogik); Stilregeln als Annahme |
+| Minimal und mächtig | wenige sichtbare Elemente, eine Hauptaktion, Rest schrittweise erreichbar | Hick 1952; Nielsen 2006 (Progressive Disclosure) |
+| Soll-Abgleich | Werte gegen die eigenen Design-Tokens; Farbgleichheit bis ΔE 2,3 | Sharma 2003 (ΔE ≈ 2,3 gerade wahrnehmbar); W3C Design Tokens Format; Grenzen als Annahme |
+| Barrierefreiheit | axe-core-Regeln WCAG 2.2 A/AA; Fokus folgt der Lesereihenfolge | Deque axe-core 4.14 (MPL-2.0, Dev-Abhängigkeit); WCAG 2.2 SC 2.4.3 |
+| Gelerntes Modell | UIClip bewertet Bildschirmfotos (englisch trainiert, nur Hinweis) | Wu u. a. 2024 (UIClip) |
+| Leitbild | sechs Design-Regeln, nach denen Bericht und Gewichtung ausgerichtet sind | App Breakdown (YouTube, x68ZPO8lJ4E) |
+
+Volle Angaben stehen in `personas.json` unter `quellen`. Jeder Wert trägt eine Quelle oder
+ist als `annahme` mit Begründung markiert; `test/testpersonen-regeln.test.mjs` erzwingt das.
+
+### Wahrnehmungsmodell nach Reinecke u. a. (2013)
+
+Bildschirmfoto 1024 × 768 wie im Paper, gerechnet auf halber Auflösung.
+
+- **Farbigkeit (Tabelle 2, R² = .78):** alle Koeffizienten aus dem Paper. Merkmale:
+  Anteile der W3C-Farben Grau, Weiß, Kastanienbraun, Grün, Limette, Blau, Petrol; mittlere
+  HSV-Sättigung (0–255); Buntheit nach Hasler & Süsstrunk; Bildbereiche; Quadtree-Blätter;
+  Text- und Nicht-Text-Fläche in Pixeln.
+- **Komplexität (Tabelle 3, R² = .65):** Koeffizienten aus dem Paper; die zwei, die dort
+  auf `.000` gerundet sind (Text- und Nicht-Text-Fläche), sind aus den standardisierten
+  β-Werten abgeleitet: dieselben Merkmale haben im Farbigkeitsmodell bekannte b und β,
+  also b ≈ (β₃ / β₂) · b₂ unter der Annahme gleich streuender Mittelwertbewertungen.
+  Ergebnis: 1,0 · 10⁻⁵ (Text) und 5,0 · 10⁻⁶ (Nicht-Text).
+- **Eigene Umsetzung der Merkmale:** Quadtree nach Helligkeitsentropie (Zheng u. a. 2009,
+  Schwelle 0,5 bit), X-Y-Schnitt an Hintergrundzeilen (Ha u. a. 1995), Textfläche und
+  Textgruppen (Absätze) aus dem DOM, Bildbereiche aus sichtbaren Bildern. Die
+  Originalprogramme der Autoren sind nicht mehr abrufbar; das MIT-lizenzierte AIM
+  (Aalto) setzt verwandte Maße um, aber nicht diese Regression.
+- **Bewertung:** Abstand zur beliebtesten Farbigkeit der Altersgruppe (6,5 unter 20 und
+  über 51, 5,6 bei 31–40, sonst 6,1) und zur Komplexität 4,2 (Reinecke & Gajos 2014).
+
+## Lösungen für die Grenzen eines Modells
+
+| Grenze | Lösung im Werkzeug |
+|---|---|
+| Punkte sind keine absolute Note | Seitentyp (App, Artikel, Formular) passt die Maßstäbe an; `--name`/`--vergleich` zeigt Punkte, behobene und neue Befunde zwischen zwei Fassungen |
+| Annahmen statt Messwerte | `TESTPROTOKOLL.md` (5 Personen je Gruppe) und `testpersonen-kalibrieren.mjs` vergleichen echte Ergebnisse mit der Simulation und schlagen Werte vor |
+| Lesbarkeit ohne Altersbezug | PIAAC-2023-Werte je Altersgruppe bestimmen das Textziel |
+| Regeln verstehen keinen Sinn | KI-Stufe: Claude spielt die Persona mit Bild, Text und Befunden und nennt, was sie versteht, was nicht und ob sie aufgibt |
+| Näherung für den ersten Eindruck | Reineckes Regressionsmodelle statt Kantendichte |
+| Veröffentlichung | MIT-Lizenz (`LICENSE`), öffentlicher Bericht mit `--oeffentlich` |
+
+Bleibend: Menschen unterscheiden sich innerhalb einer Altersgruppe stärker als zwischen den
+Gruppen. Die Aufgaben-Simulation füllt keine Felder aus und endet hinter einer Anmeldung.
+
+## Vorhandene Projekte, auf denen die Idee aufbaut
+
+Geprüft am 12.12.2026 (Lizenz laut GitHub-Seite):
+
+| Projekt | Lizenz | Übernommen |
+|---|---|---|
+| [neuhai/UXAgent](https://github.com/neuhai/uxagent) (CHI 2025) | MIT | Idee: Persona-Generator nach Demografie, Agent bedient echte Seite |
+| [microsoft/TinyTroupe](https://github.com/microsoft/tinytroupe) | MIT | Idee: ausführliche Persona, Vergleich mit empirischen Daten (→ Kalibrierung) |
+| [Ericwong5021/persona-ux-test](https://github.com/Ericwong5021/persona-ux-test) | MIT | Idee: Blindtest ohne Quellcodekenntnis (→ KI-Stufe sieht nur Seite und Befunde) |
+| [aalto-ui/aim](https://github.com/aalto-ui/aim) | MIT | geprüft; Reineckes Regression ist dort nicht enthalten |
+
+**Es wurde kein Code kopiert.** Übernommen sind nur Ideen, Formeln und Zahlen aus
+veröffentlichten Arbeiten; sie sind nicht urheberrechtlich geschützt und werden zitiert.
+
+## Veröffentlichen
+
+Keine Rechtsberatung; diese Punkte halten das Werkzeug veröffentlichungsfähig:
+
+1. **Lizenz:** `LICENSE` (MIT) gilt für alle Dateien der Testpersonen-Prüfung.
+   Den Namen im Copyright-Vermerk vor einer Veröffentlichung bei Bedarf anpassen.
+2. **Forschungswerte zitieren, nicht abschreiben.** Zahlen und Formeln sind frei; die
+   Quellen werden genannt, Texte aus Studien nicht übernommen.
+3. **Keine echten Personen.** Jonas und Sara sind erfunden. Kalibrierungsdaten enthalten
+   nur Alter, Gerät und Ergebnisse, keine Namen.
+4. **Fremde Seiten respektvoll prüfen.** Einzelne öffentliche Seitenaufrufe, kein Crawlen,
+   keine Formulare, keine Anmeldung; Nutzungsbedingungen beachten.
+5. **Bildschirmfotos fremder Seiten nicht veröffentlichen.** Sie entstehen nur mit
+   `--bilder` und bleiben lokal. Für die KI-Stufe gehen sie an Claude (Anthropic).
+6. **Ergebnisse als Modell kennzeichnen.** Für Weitergabe `--oeffentlich` nutzen; Befunde
+   mit Messwert und Quelle formulieren, nicht als Werturteil über fremde Produkte.

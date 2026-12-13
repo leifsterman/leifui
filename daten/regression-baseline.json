@@ -1,0 +1,16 @@
+{
+  "zeit": "2026-12-13T15:39:24.007Z",
+  "modell": "sonnet",
+  "rubrik": 1,
+  "goldset": 42,
+  "kennzahlen": {
+    "paare": 42,
+    "entschieden": 39,
+    "treffer": 34,
+    "unsicher": 3,
+    "quote": 0.8717948717948718,
+    "abdeckung": 0.9285714285714286,
+    "untere": 0.7329395096236953,
+    "obere": 0.9439726505197168
+  }
+}

@@ -1,0 +1,329 @@
+// LeifUI Live-Tester – Momente: was passiert, wenn sich etwas bewegt.
+//
+// Prüft Zustandswechsel statt nur des ersten Bildschirms, jeweils mit Bild vorher und nachher:
+// - Menü öffnen: öffnet es, meldet es den Zustand (aria-expanded), lässt es sich schließen (Knopf, Esc),
+//   scrollt der Hintergrund mit, wie lang und womit wird animiert, wirkt „weniger Bewegung“.
+// - Tastatur (Handy): Fokus in das erste Eingabefeld, Bildschirm um die Tastaturhöhe verkleinert
+//   (Annahme: 40 % der Höhe, wie Android mit resizes-content); bleibt das Feld sichtbar, verdeckt eine
+//   feste Leiste es, springt das Layout nach dem Schließen zurück.
+// - Fokus mit der Tab-Taste: ist der Fokus sichtbar (WCAG 2.4.7).
+// - Drücken und Darüberfahren der Hauptaktion: gibt es Rückmeldung, und folgt sie der Schattenlogik
+//   (im Neo-Brutalismus sinkt ein gedrückter Knopf um genau den Schattenversatz ein).
+// Sicherheit: Es wird nichts eingegeben und nichts ausgelöst. Beim Drücken wird die Maus vor dem
+// Loslassen weggezogen, damit kein Klick entsteht; gefährliche Knöpfe (Kaufen, Löschen …) werden übersprungen.
+import { MENUE, GEFAEHRLICH } from "./testpersonen-regeln.mjs";
+import { ruhigWarten } from "./testpersonen-browser.mjs";
+
+const warte = (page, ms) => page.waitForTimeout(ms);
+
+/** Im Browser: Animationen ab jetzt mitschreiben (Dauer, Eigenschaften, Ziel). */
+function beobachtungStarten() {
+  const tp = (window.__tpMoment = { anim: [] });
+  const merken = () => {
+    for (const a of document.getAnimations?.() || []) {
+      if (a.__tp) continue;
+      a.__tp = 1;
+      const t = a.effect?.getTiming?.() || {};
+      const props = a.transitionProperty ? [a.transitionProperty] : [...new Set((a.effect?.getKeyframes?.() || []).flatMap((k) => Object.keys(k).filter((x) => !["offset", "computedOffset", "easing", "composite"].includes(x))))];
+      const z = a.effect?.target;
+      tp.anim.push({ dauer: Number(t.duration) || 0, verzoegerung: Number(t.delay) || 0, endlos: t.iterations === Infinity, props, ziel: z?.tagName ? (z.id ? `#${z.id}` : z.tagName.toLowerCase() + (z.classList[0] ? `.${z.classList[0]}` : "")) : "" });
+    }
+  };
+  merken();
+  tp.timer = setInterval(merken, 25);
+}
+function beobachtungLesen() {
+  clearInterval(window.__tpMoment?.timer);
+  return (window.__tpMoment?.anim || []).filter((a) => !a.endlos);
+}
+
+/** Im Browser: sichtbare Elemente merken (für „was ist neu“) und Lagen wichtiger Elemente in Seitenkoordinaten. */
+function lagenMerken() {
+  const sichtbar = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05; };
+  // Nur, was jetzt im Bild ist: Ein Menü, das außerhalb wartet (left: -100 %), gilt nach dem Öffnen als neu.
+  const imBild = (e) => { const r = e.getBoundingClientRect(); return r.right > 4 && r.left < innerWidth - 4 && r.bottom > 4 && r.top < innerHeight - 4; };
+  let i = 0;
+  for (const e of document.querySelectorAll("body *")) if (sichtbar(e) && imBild(e)) e.setAttribute("data-tp-vorher", "1");
+  const lagen = [];
+  for (const e of document.querySelectorAll("h1, h2, h3, p, img, button, a[href], input, li")) {
+    if (!sichtbar(e) || lagen.length >= 40) continue;
+    const r = e.getBoundingClientRect();
+    e.setAttribute("data-tp-lage", String(i));
+    lagen.push({ i: i++, x: Math.round(r.left + scrollX), y: Math.round(r.top + scrollY) });
+  }
+  return lagen;
+}
+function lagenVergleichen(vorher) {
+  let bewegt = 0, gesamt = 0, max = 0;
+  for (const v of vorher) {
+    const e = document.querySelector(`[data-tp-lage="${v.i}"]`);
+    if (!e) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 1) continue;
+    gesamt++;
+    const d = Math.hypot(r.left + scrollX - v.x, r.top + scrollY - v.y);
+    if (d > 8) bewegt++;
+    max = Math.max(max, d);
+  }
+  return { bewegt, gesamt, max: Math.round(max), scrollX: Math.round(scrollX) };
+}
+
+/** Im Browser: Erscheinung eines Elements für den Vorher-nachher-Vergleich. */
+function erscheinung(e) {
+  const s = getComputedStyle(e);
+  const m = new DOMMatrixReadOnly(s.transform === "none" ? undefined : s.transform);
+  const z = s.boxShadow === "none" ? [] : (s.boxShadow.split(/,(?![^(]*\))/)[0].replace(/rgba?\([^)]*\)/, "").match(/-?[\d.]+px/g) || []).map(parseFloat);
+  return { tx: Math.round(m.m41 * 10) / 10, ty: Math.round(m.m42 * 10) / 10, sx: Math.round(z[0] || 0), sy: Math.round(z[1] || 0), blur: Math.round(z[2] || 0), bg: s.backgroundColor, rand: s.borderTopColor + s.borderTopWidth, outline: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 1 ? s.outlineStyle + s.outlineWidth : "", schatten: s.boxShadow, deck: s.opacity, filter: s.filter };
+}
+
+// ── Menü ─────────────────────────────────────────────────────────────────
+async function menueMoment(page, ergebnis) {
+  const info = await page.evaluate(([quelle, flags]) => {
+    const MENUE = new RegExp(quelle, flags);
+    const sichtbar = (e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top < innerHeight && r.bottom > 0 && getComputedStyle(e).visibility !== "hidden"; };
+    const kandidaten = [...document.querySelectorAll("button, [role=button], a[href], summary")].filter(sichtbar);
+    const name = (e) => (e.getAttribute("aria-label") || e.getAttribute("title") || e.innerText || "").trim().replace(/\s+/g, " ");
+    const k = kandidaten.find((e) => MENUE.test(name(e))) || kandidaten.find((e) => e.hasAttribute("aria-haspopup") || (e.hasAttribute("aria-expanded") && e.getAttribute("aria-controls"))) || kandidaten.find((e) => /hamburger|menu-toggle|nav-toggle|burger|menue/i.test(e.className));
+    if (!k) return null;
+    k.setAttribute("data-tp-menue", "1");
+    return { name: name(k).slice(0, 40), ariaExpanded: k.getAttribute("aria-expanded"), controls: k.getAttribute("aria-controls") };
+  }, [MENUE.source, MENUE.flags]);
+  if (!info) return (ergebnis.menue = { vorhanden: false });
+  const m = (ergebnis.menue = { vorhanden: true, knopf: info.name, ariaVorher: info.ariaExpanded });
+  const vorher = await page.screenshot();
+  await page.evaluate(lagenMerken);
+  await page.evaluate(beobachtungStarten);
+  await page.locator("[data-tp-menue]").first().click({ timeout: 3000 });
+  await warte(page, 700);
+  m.animationen = await page.evaluate(beobachtungLesen);
+  Object.assign(m, await page.evaluate((controls) => {
+    const k = document.querySelector("[data-tp-menue]");
+    const sichtbar = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 20 && r.height > 20 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05 && r.right > 4 && r.left < innerWidth - 4 && r.bottom > 4 && r.top < innerHeight - 4; };
+    let menue = controls ? document.getElementById(controls) : null;
+    if (!menue || !sichtbar(menue)) {
+      const neu = [...document.querySelectorAll("body *:not([data-tp-vorher])")].filter(sichtbar).filter((e) => { const v = e.parentElement; return !v || v === document.body || v.hasAttribute("data-tp-vorher"); }); // äußerstes neues Element
+      menue = neu.sort((a, b) => { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return rb.width * rb.height - ra.width * ra.height; })[0] || null;
+    }
+    const r = menue?.getBoundingClientRect();
+    const zu = menue ? [...menue.querySelectorAll("button, [role=button], a")].find((e) => /schlie|close|zurück|^\s*[×✕✖x]\s*$/i.test(e.getAttribute("aria-label") || e.innerText || "")) : null;
+    if (menue) menue.setAttribute("data-tp-offen", "1");
+    return {
+      geoeffnet: Boolean(menue),
+      ariaNachher: k?.getAttribute("aria-expanded") ?? null,
+      flaeche: r ? Math.round((Math.min(r.width, innerWidth) * Math.min(r.height, innerHeight)) / (innerWidth * innerHeight) * 100) / 100 : 0,
+      // Schließen geht über einen eigenen Knopf oder über den (noch sichtbaren, nicht verdeckten) Menüknopf.
+      schliessenKnopf: Boolean(zu) || Boolean(k && (() => { const q = k.getBoundingClientRect(); if (q.width < 4 || getComputedStyle(k).visibility === "hidden") return false; const oben = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return Boolean(oben && (k.contains(oben) || oben.contains(k))); })()),
+      eigenerSchliessenKnopf: Boolean(zu),
+      fokusImMenue: Boolean(menue && menue.contains(document.activeElement)),
+      box: r ? { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : null,
+    };
+  }, info.controls));
+  const nachher = await page.screenshot();
+  // Hintergrund scrollt mit? Nur bei Überlagerungen (≥ 50 % des Bildschirms).
+  if (m.geoeffnet && m.flaeche >= 0.5) {
+    const y0 = await page.evaluate(() => scrollY);
+    const vs = page.viewportSize();
+    await page.mouse.move(vs.width / 2, vs.height / 2);
+    await page.mouse.wheel(0, 400);
+    await warte(page, 300);
+    m.hintergrundScrollt = (await page.evaluate(() => scrollY)) !== y0;
+  }
+  if (m.geoeffnet) {
+    await page.keyboard.press("Escape");
+    await warte(page, 500);
+    m.escapeSchliesst = await page.evaluate(() => { const e = document.querySelector("[data-tp-offen]"); if (!e) return true; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return !(r.width > 20 && r.height > 20 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05) || r.right <= 0 || r.left >= innerWidth; });
+  }
+  return { vorher, nachher };
+}
+
+async function weniger(page, reset, ergebnis, { schonReduziert = false } = {}) {
+  // „Weniger Bewegung“ (prefers-reduced-motion): Menü erneut öffnen und Bewegungen zählen.
+  if (!ergebnis.menue?.geoeffnet) return;
+  if (!schonReduziert) await page.emulateMedia({ reducedMotion: "reduce" });
+  try {
+    if (!schonReduziert) await reset();
+    const da = await page.evaluate(([quelle, flags]) => { const M = new RegExp(quelle, flags); const k = [...document.querySelectorAll("button, [role=button], a[href], summary")].find((e) => M.test((e.getAttribute("aria-label") || e.getAttribute("title") || e.innerText || "").trim()) || e.hasAttribute("aria-haspopup") || /hamburger|menu-toggle|nav-toggle|burger|menue/i.test(e.className)); if (k) k.setAttribute("data-tp-menue", "1"); return Boolean(k); }, [MENUE.source, MENUE.flags]);
+    if (!da) return;
+    await page.evaluate(beobachtungStarten);
+    await page.locator("[data-tp-menue]").first().click({ timeout: 3000 });
+    await warte(page, 700);
+    ergebnis.menue.animationenReduziert = await page.evaluate(beobachtungLesen);
+  } catch {} finally { await page.emulateMedia({ reducedMotion: null }); }
+}
+
+// ── Tastatur ─────────────────────────────────────────────────────────────
+async function tastaturMoment(page, ergebnis) {
+  const vs = page.viewportSize();
+  const feld = await page.evaluate(() => {
+    const f = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]):not([type=file]):not([disabled]), textarea:not([disabled])")].find((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 10 && getComputedStyle(e).visibility !== "hidden"; });
+    if (!f) return null;
+    f.setAttribute("data-tp-feld", "1");
+    f.scrollIntoView({ block: "center" });
+    return { name: (f.labels?.[0]?.innerText || f.getAttribute("placeholder") || f.getAttribute("aria-label") || f.name || f.type || "").trim().slice(0, 40) };
+  });
+  if (!feld) return (ergebnis.tastatur = { vorhanden: false });
+  const t = (ergebnis.tastatur = { vorhanden: true, feld: feld.name, hoehe: Math.round(vs.height * 0.4) });
+  // Einblend-Animationen beim Scrollen abwarten, sonst wirken Elemente später verschoben.
+  await warte(page, 200);
+  await ruhigWarten(page);
+  const vorher = await page.screenshot();
+  const lagen = await page.evaluate(lagenMerken);
+  await page.locator("[data-tp-feld]").first().focus();
+  await page.setViewportSize({ width: vs.width, height: vs.height - t.hoehe });
+  await warte(page, 400);
+  // Echte Browser schieben das fokussierte Feld in den sichtbaren Bereich; das machen wir nach.
+  await page.evaluate(() => document.querySelector("[data-tp-feld]")?.scrollIntoView({ block: "nearest" }));
+  await warte(page, 200);
+  Object.assign(t, await page.evaluate(() => {
+    const f = document.querySelector("[data-tp-feld]");
+    const r = f.getBoundingClientRect();
+    const mitte = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+    const verdeckt = mitte && !f.contains(mitte) && mitte !== f && !(f.labels && [...f.labels].includes(mitte));
+    const leisten = [...document.querySelectorAll("body *")].filter((e) => { const s = getComputedStyle(e); if (!/fixed|sticky/.test(s.position) || s.visibility === "hidden" || s.display === "none") return false; const q = e.getBoundingClientRect(); return q.height > 30 && q.bottom >= innerHeight - 2 && q.top > innerHeight * 0.4 && q.width > innerWidth * 0.5; });
+    const formular = f.form;
+    const abschicken = formular ? [...formular.querySelectorAll("button, input[type=submit]")].find((b) => b.type === "submit" || b.tagName === "BUTTON") : null;
+    const ar = abschicken?.getBoundingClientRect();
+    return {
+      sichtbar: r.top >= 0 && r.bottom <= innerHeight && r.height > 0,
+      // Verdeckendes Element benennen: die feste Leiste o. Ä., zu der es gehört.
+      verdecktVon: verdeckt ? (() => { let v = mitte; while (v && v !== document.body && !/fixed|sticky/.test(getComputedStyle(v).position)) v = v.parentElement; const z = v && v !== document.body ? v : mitte; return z.id ? `#${z.id}` : z.tagName.toLowerCase() + (z.classList[0] ? `.${z.classList[0]}` : ""); })() : null,
+      leisteUeberTastatur: leisten.length ? Math.round(Math.max(...leisten.map((e) => e.getBoundingClientRect().height))) : 0,
+      abschickenSichtbar: ar ? ar.top >= 0 && ar.bottom <= innerHeight : null,
+    };
+  }));
+  const nachher = await page.screenshot();
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.setViewportSize(vs);
+  await warte(page, 500);
+  t.danach = await page.evaluate(lagenVergleichen, lagen);
+  return { vorher, nachher };
+}
+
+// ── Fokus ────────────────────────────────────────────────────────────────
+async function fokusMoment(page, ergebnis) {
+  await page.evaluate(() => {
+    window.__tpBasis = new Map();
+    for (const e of document.querySelectorAll("a[href], button, input, select, textarea, [tabindex]")) window.__tpBasis.set(e, JSON.stringify((({ outline, schatten, bg, rand, filter }) => ({ outline, schatten, bg, rand, filter }))(window.__tpErscheinung(e))));
+  });
+  const ohne = [], geprueft = [], reihe = [];
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    await warte(page, 120);
+    const r = await page.evaluate(() => {
+      const e = document.activeElement;
+      if (!e || e === document.body) return null;
+      const jetzt = window.__tpErscheinung(e);
+      const basis = window.__tpBasis.get(e);
+      const sichtbar = Boolean(jetzt.outline) || (basis && basis !== JSON.stringify((({ outline, schatten, bg, rand, filter }) => ({ outline, schatten, bg, rand, filter }))(jetzt)));
+      const q = e.getBoundingClientRect();
+      let fest = false; for (let v = e; v && v !== document.body; v = v.parentElement) if (/fixed|sticky/.test(getComputedStyle(v).position)) { fest = true; break; }
+      return { seite: { x: Math.round(q.left + scrollX), y: Math.round(q.top + scrollY) }, fest, name: (e.getAttribute("aria-label") || e.innerText || e.getAttribute("placeholder") || e.tagName).trim().replace(/\s+/g, " ").slice(0, 30), sichtbar, box: { x: Math.round(q.left), y: Math.round(q.top), w: Math.round(q.width), h: Math.round(q.height) } };
+    });
+    if (!r) continue;
+    geprueft.push(r.name);
+    reihe.push({ name: r.name, ...r.seite, fest: r.fest });
+    if (!r.sichtbar) ohne.push(r);
+  }
+  ergebnis.fokus = { geprueft: geprueft.length, ohneSichtbarenFokus: ohne.slice(0, 6), reihe };
+}
+
+// ── Drücken und Darüberfahren ────────────────────────────────────────────
+async function druckMoment(page, ergebnis, { maus }) {
+  const ziel = await page.evaluate((gefahr) => {
+    const G = new RegExp(gefahr, "i");
+    const k = [...document.querySelectorAll("button, [role=button], a[href], input[type=submit]")].filter((e) => { const r = e.getBoundingClientRect(); return r.width >= 40 && r.height >= 24 && r.top >= 0 && r.bottom <= innerHeight && !G.test(e.innerText || e.value || e.getAttribute("aria-label") || ""); })
+      .map((e) => { const s = getComputedStyle(e); const bg = s.backgroundColor.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0]; const r = e.getBoundingClientRect(); return { e, gewicht: r.width * r.height * ((bg[3] ?? 1) > 0.3 ? 2 : 1) * (s.boxShadow !== "none" ? 1.5 : 1) }; })
+      .sort((a, b) => b.gewicht - a.gewicht)[0]?.e;
+    if (!k) return null;
+    k.setAttribute("data-tp-druck", "1");
+    const r = k.getBoundingClientRect();
+    return { name: (k.innerText || k.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 30), x: r.left + r.width / 2, y: r.top + r.height / 2, box: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } };
+  }, GEFAEHRLICH.source);
+  if (!ziel) return (ergebnis.druck = { vorhanden: false });
+  const d = (ergebnis.druck = { vorhanden: true, knopf: ziel.name, box: ziel.box });
+  const lesen = () => page.evaluate(() => window.__tpErscheinung(document.querySelector("[data-tp-druck]")));
+  const vs = page.viewportSize();
+  await page.mouse.move(vs.width - 2, vs.height - 2);
+  await warte(page, 250);
+  d.ruhe = await lesen();
+  const vorher = await page.screenshot({ clip: druckAusschnitt(ziel.box, vs) });
+  if (maus) { await page.mouse.move(ziel.x, ziel.y); await warte(page, 350); d.drueber = await lesen(); }
+  await page.mouse.move(ziel.x, ziel.y);
+  await page.mouse.down();
+  await warte(page, 200);
+  d.gedrueckt = await lesen();
+  const nachher = await page.screenshot({ clip: druckAusschnitt(ziel.box, vs) });
+  // Maus vor dem Loslassen wegziehen: kein Klick, nichts wird ausgelöst.
+  await page.mouse.move(vs.width - 2, vs.height - 2);
+  await page.mouse.up();
+  return { vorher, nachher };
+}
+const druckAusschnitt = (b, vs) => { const x = Math.max(0, b.x - 24), y = Math.max(0, b.y - 24); return { x, y, width: Math.min(vs.width - x, b.w + 48), height: Math.min(vs.height - y, b.h + 48) }; };
+
+/**
+ * Alle Momente nacheinander, vor jedem ein frischer Seitenstand über `reset`.
+ * Liefert { momente, bilder: { name: { vorher, nachher } } }.
+ */
+export async function momenteMessen(page, { reset, seiteOeffnen = null, handy = false, maus = true } = {}) {
+  const momente = {}, bilder = {};
+  // Schnell: jeder Moment auf einer eigenen, frisch geladenen Seite, alle gleichzeitig (kein Neuladen dazwischen).
+  if (seiteOeffnen) {
+    const auf = async (name, fn, vorbereiten) => {
+      let p = null; const t0 = Date.now();
+      try {
+        p = await seiteOeffnen(vorbereiten);
+        if (process.env.LEIFUI_ZEITLEISTE) (momente.dauerMs ??= {})[`${name}-laden`] = Date.now() - t0;
+        await p.evaluate(`window.__tpErscheinung = ${erscheinung.toString()}`);
+        const b = await fn(p);
+        if (b?.vorher && b?.nachher) bilder[name] = b;
+      } catch (e) { momente[`${name}Fehler`] = e.message.split("\n")[0].slice(0, 160); }
+      finally { await p?.close().catch(() => {}); if (process.env.LEIFUI_ZEITLEISTE) (momente.dauerMs ??= {})[name] = Date.now() - t0; }
+    };
+    await Promise.all([
+      (async () => {
+        await auf("menue", (p) => menueMoment(p, momente));
+        if (momente.menue?.geoeffnet) await auf("weniger", (p) => weniger(p, null, momente, { schonReduziert: true }), (p) => p.emulateMedia({ reducedMotion: "reduce" }));
+      })(),
+      handy ? auf("tastatur", (p) => tastaturMoment(p, momente)) : null,
+      auf("fokus", (p) => fokusMoment(p, momente)),
+      auf("druck", (p) => druckMoment(p, momente, { maus })),
+    ]);
+    return { momente, bilder };
+  }
+  const schritt = async (name, fn) => {
+    try {
+      await reset();
+      await page.evaluate(`window.__tpErscheinung = ${erscheinung.toString()}`);
+      const b = await fn();
+      if (b?.vorher && b?.nachher) bilder[name] = b;
+    } catch (e) { momente[`${name}Fehler`] = e.message.split("\n")[0].slice(0, 160); }
+  };
+  await schritt("menue", () => menueMoment(page, momente));
+  await weniger(page, reset, momente).catch(() => {});
+  if (handy) await schritt("tastatur", () => tastaturMoment(page, momente));
+  await schritt("fokus", () => fokusMoment(page, momente));
+  await schritt("druck", () => druckMoment(page, momente, { maus }));
+  await reset();
+  return { momente, bilder };
+}
+
+/** Setzt zwei Bildschirmfotos nebeneinander (vorher | nachher) mit Beschriftung; liefert PNG. */
+export async function vorherNachher(page, vorher, nachher, titel, { unten = "" } = {}) {
+  const b64 = await page.evaluate(async ([a, b, titel, unten]) => {
+    const laden = async (d) => { const i = new Image(); i.src = `data:image/png;base64,${d}`; await i.decode(); return i; };
+    const [ia, ib] = await Promise.all([laden(a), laden(b)]);
+    const zielH = Math.max(ia.height, ib.height), kopf = Math.round(Math.max(28, ia.width / 18)), luecke = Math.round(kopf / 2);
+    const c = document.createElement("canvas"); c.width = ia.width + ib.width + luecke; c.height = zielH + kopf;
+    const k = c.getContext("2d"); k.fillStyle = "#f4f4f5"; k.fillRect(0, 0, c.width, c.height);
+    k.drawImage(ia, 0, kopf); k.drawImage(ib, ia.width + luecke, kopf);
+    k.fillStyle = "#18181b"; k.font = `bold ${Math.round(kopf * 0.55)}px sans-serif`; k.textBaseline = "middle";
+    k.fillText(`${titel} · vorher`, 8, kopf / 2); k.fillText("nachher", ia.width + luecke + 8, kopf / 2);
+    if (unten && ib.height < zielH) {
+      k.fillStyle = "#3f3f46"; k.fillRect(ia.width + luecke, kopf + ib.height, ib.width, zielH - ib.height);
+      k.fillStyle = "#e4e4e7"; k.textAlign = "center"; k.fillText(unten, ia.width + luecke + ib.width / 2, kopf + ib.height + (zielH - ib.height) / 2);
+    }
+    return c.toDataURL("image/png").split(",")[1];
+  }, [vorher.toString("base64"), nachher.toString("base64"), titel, unten]);
+  return Buffer.from(b64, "base64");
+}
+export const MOMENT_TITEL = { menue: "Menü öffnen", tastatur: "Tastatur hoch", druck: "Hauptaktion drücken" };

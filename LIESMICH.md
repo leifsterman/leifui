@@ -1,0 +1,250 @@
+# LeifUI Tools – Apps prüfen wie echte Testpersonen
+
+**LeifUI Tools** ist der gemeinsame Name für drei Teile: den **Live-Tester** (simulierte
+Testpersonen, dieses Paket), die **KI-Werkstatt** (früher Design-Studio; liegt noch im Leifplanner,
+`npm run design-studio`) und die **Vorbilder** (lernen an guten Apps, `leifui vorbilder`). Ziel: jede
+Web-, Hybrid- und native App prüfen (zuerst Android, dann Windows; iOS und macOS später) und als
+eigenes Open-Source-Projekt auf GitHub.
+
+Simulierte Menschen verschiedenen Alters prüfen Webseiten, Web-Apps und hybride Handy-Apps:
+Wahrnehmen, Verstehen, Bedienen, Finden, Gewohnheit. Ergebnis: Ampel je Bereich, Befunde
+mit Ich-Sicht der Person und konkrete Verbesserungsvorschläge.
+Ausgerichtet auf die sechs Design-Regeln von App Breakdown: nützlich vor hübsch, nur eine
+Sache einzigartig, eine Sache hervorheben, Zahlen statt Meinungen, echten Menschen zusehen,
+viele Entwürfe machen. Der Bericht zeigt für jede Regel, wo die App steht.
+Hintergrund: [KONZEPT.md](KONZEPT.md) · Quellen und Formeln: [QUELLEN.md](QUELLEN.md).
+
+## 0. Einrichten und in der KI nutzen
+
+Voraussetzung: Node 22 oder neuer. Im Ordner dieses Pakets:
+
+```bash
+npm install
+npx playwright install chromium
+npm link            # stellt den Befehl `leifui` bereit
+```
+
+Im eigenen Projekt optional `leifui.json` anlegen (sonst fragt die KI nach Designziel und Zielgruppe).
+Wichtige Felder: `designziel`, `stil` (z. B. `neo-brutalismus`), `zielgruppe`, `seiten` (Adressen),
+`lokal` (`{"ordner": "dist", "seiten": {"/": "index.html"}, "start": ["/"]}` für Dateien ohne Server)
+und `berichte` (Ordner der Berichte, Standard `.leifui/berichte`).
+
+Als MCP-Server in der KI (Pfad anpassen):
+
+```bash
+claude mcp add leifui -- node /pfad/zu/leifui/src/leifui-mcp.mjs
+```
+
+```bash
+codex mcp add leifui -- node /pfad/zu/leifui/src/leifui-mcp.mjs
+```
+
+```bash
+gemini extensions link /pfad/zu/leifui
+```
+
+Gemini liest dabei `gemini-extension.json` und `GEMINI.md`. Danach genügt in jeder KI ein Satz wie
+„Prüf meine App mit LeifUI“. Eigener Browser: `LEIFUI_BROWSER=/pfad/zu/chrome`.
+
+## Oberfläche und Werkzeuge für Claude
+
+```
+leifui ui --offen                 # lokale Oberfläche (nur 127.0.0.1, Zugriffstoken in der Adresse)
+leifui erkunden --url https://…   # App durchklicken, Inkonsistenzen melden (auch --android <paket> --seriell emulator-5554)
+leifui bericht --android <paket>  # Gesamtbericht: Marktposition, Note, Schwachstellen mit Vorschlägen (braucht Referenzbilder)
+leifui regression                 # Juror gegen das feste Goldset messen, mit Baseline vergleichen (Exit 1 nur bei deutlichem Rückgang)
+leifui varianten <ordner>         # 2–20 Entwürfe bewerten und per Bradley-Terry einordnen (KI-Juror, beide Reihenfolgen)
+leifui ziele [profil]             # Designziel-Profile anzeigen oder mischen (z. B. ultra-minimal:70,verspielt:30)
+leifui stelle --url … --x 50 --y 80   # Punkt im Bild → Element, Selektor, Stil
+```
+
+In der Oberfläche: Emulator starten, Gerät wählen, Live-Bild holen, ins Bild klicken (Stelle), Wunsch schreiben →
+Auftrag für Claude in `.leifui/auftraege/`. Dieselben Funktionen gibt es als MCP-Werkzeuge (`leifui_erkunden`,
+`leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_ziele`, `leifui_doctor`). Der Juror nutzt `claude -p` (deine Anmeldung, kein Schlüssel); die Bilder gehen dabei an Anthropic.
+Grenze: Das Live-Bild eines Geräts zeigt auch Statusleiste und Navigation; die Stelle wird aus dem Anteil im Bild berechnet und kann bei Hybrid-Apps leicht abweichen.
+
+## Läuft etwas nicht? `leifui doctor`
+
+```
+leifui doctor              # prüft Node, Browser, Pakete, Profil und Optionales (Claude, UIClip, Android, Emulator)
+leifui doctor --report     # schreibt .leifui/doctor-bericht.json (ohne persönliche Pfade) für deine KI
+```
+
+Jede Zeile mit ✗ oder ○ nennt die Lösung. **Für die KI (Claude, Codex, Gemini):** Bericht lesen, die Felder `loesung` der
+Kern-Fehler abarbeiten, `leifui doctor` wiederholen. Installationen nur mit Zustimmung des Nutzers.
+
+## Native Android-App prüfen
+
+Voraussetzung: Android Platform Tools (`adb`), Handy mit USB-Debugging oder Emulator, App installiert.
+
+```bash
+adb devices
+leifui android --paket com.beispiel.app --persona alle
+```
+
+Die App wird nur geöffnet, nicht bedient. Ohne Gerät aus gespeicherten Dateien:
+`leifui android --dump bildschirm.xml --bild bildschirm.png --dichte 420`.
+
+## 1. Eine Seite in 30 Sekunden prüfen
+
+```powershell
+leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt"
+```
+
+Bericht: `<berichte>/testpersonen/testpersonen.md`. Die Konsole zeigt je Lauf
+die Ampel, z. B. `🟡🟢🟡🔴🟢` = Wahrnehmen · Verstehen · Bedienen · Finden · Gewohnheit · Gestaltung.
+
+| Schalter | Wirkung |
+|---|---|
+| `--persona jonas-18\|sara-30\|alle` | feste Personen; `--alter 12,45,70` erzeugt weitere |
+| `--geraet handy\|handy-klein\|handy-320\|iphone\|tablet\|desktop` | nur dieses Gerät |
+| `--aufgabe "a;b"` | Aufgaben, z. B. `suche`, `kontakt`, `hilfe`, `anmelden`, `termin eintragen` |
+| `--aufgabe "kern;weitere"` | die **erste** Aufgabe ist die Kernaufgabe (Regel 1) |
+| `--name vorher` / `--vergleich vorher` | Fassungen messen statt nach Geschmack entscheiden (Regel 4): Ampeln, Aufgabenzeiten, behobene und neue Befunde |
+| `--varianten` | die Adressen sind Entwürfe derselben Ansicht: Rangliste (Regel 6), z. B. Entwürfe aus dem Design-Studio |
+| `--oeffentlich` | Bericht ohne Bilder und lokale Adressen zum Weitergeben |
+| `--android <paket>` | hybride Handy-App auf echtem Android-Gerät (siehe 3.) |
+| `--parallel n` | so viele Läufe gleichzeitig (Standard 4) |
+| `--ohne-cache` | alles neu messen, auch wenn die Seite unverändert ist |
+| `--schnell` | ohne Vorher-nachher-Bilder der Momente (Claude nutzt das mit `--ohne-momente`) |
+| `--ohne-profil` | `leifui.json` nicht lesen |
+
+## Mit Claude zusammen
+
+Der MCP-Server `leifui-live` (`.mcp.json`, beim ersten Start in Claude Code freigeben) gibt
+Claude fünf Werkzeuge: Profil lesen, Profil setzen, prüfen, Befund-Details, Empfehlung entscheiden.
+Claude liest zuerst `leifui.json` (Designziel, Zielgruppe, Stil, Seiten, Aufgaben, Schalter),
+fragt nur, was fehlt, prüft und bekommt eine Kurzfassung (Neues zuerst, höchstens 4 000 Zeichen).
+Ohne Claude: `leifui profil zeigen` bzw. `setzen '{"designziel":"…"}'`.
+
+**Empfehlungen** kommen aus einem kleinen Katalog kostenloser Bibliotheken und Werkzeuge
+(`testpersonen/empfehlungen.json`) und nur, wenn sie mehrere Befunde lösen, zu Rahmenwerk und
+Designziel passen (bei „minimal“ keine großen Pakete) und nichts Vergleichbares im Projekt ist.
+Es wird nie etwas installiert. Abwählen: `leifui profil ablehnen <id> "Grund"`
+(bleibt weg), `empfehlungen-aus` (alle aus), `zuruecksetzen <id>`; im Profil auch jeder Schalter.
+
+## Tempo
+
+Was nicht von der Persona abhängt (Seite, Gestaltung, axe, Momente), wird je Gerät und Adresse
+nur einmal gemessen; Läufe, Momente und Aufgaben laufen gleichzeitig auf eigenen Seiten; feste
+Wartezeiten sind durch „bis Netz und Animationen ruhig sind“ ersetzt. Unveränderte Seiten
+(gleicher Fingerabdruck aller Antworten, gleicher Werkzeugstand, gleiche Optionen) kommen aus
+dem Cache `berichte/testpersonen/cache/`. Gemessen an Leifplanner (2 Seiten × 3 Läufe):
+vorher 131 s, erster Lauf 33–44 s je nach Rechnerlast, unveränderte Seiten 4–5 s.
+Die Ladezeit wird vorab allein je Gerät und Seite gemessen; sie schwankt mit der Rechnerlast.
+`LEIFUI_ZEITLEISTE=1` zeigt, welche Phase wann lief.
+
+## Von guten Apps lernen
+
+`leifui vorbilder` prüft YouTube, GOV.UK, Stripe, Apple & Co. (Liste: `vorbilder.json`) und
+schreibt `vorbilder-gelernt.json`. Befunde, die auch die meisten guten Apps haben, sind danach in
+jedem Lauf leiser und als „eher Geschmack“ belegt; der Bericht vergleicht Kennwerte mit guten Apps.
+`LEIFUI_OHNE_VORBILDER=1` schaltet das ab. Eigene Vorbilder: Einträge in `vorbilder.json` ergänzen.
+
+## Im Design-Studio (KI-Werkstatt)
+
+`npm run design-studio` öffnet die Werkstatt: Stelle anklicken oder Bereich aufziehen, Wunsch
+eintippen, „10 Varianten“. Die Testpersonen prüfen jede Variante, die beste steht vorn. „Prüfen“
+zeigt die Befunde als Markierungen in der Vorschau; Klick darauf macht den Befund zum Wunsch an
+Claude. Mehr in `dokumentation/entwicklung/design-studio.md`.
+
+## Gestaltung prüfen
+
+Jeder Lauf prüft die ganze Seite: gleiche Knöpfe, eine Schattenrichtung, bündige Kanten,
+Zahl der Farben, Schriftgrößen, Abstandsraster, Weißraum, zu enge Knöpfe, Deko-Animation.
+Mehrere Seiten derselben App in einem Lauf (`--url /,/einstellungen,/hilfe`) werden zusätzlich
+untereinander verglichen (Hauptknopf, Schrift, Akzentfarbe). Grenzen: [KONZEPT.md](KONZEPT.md).
+
+## Was im Bericht steht
+
+- **Messwerte:** Unordnung, Balance, Symmetrie, Fluchtlinien, Weißraum.
+- **Blickverlauf:** wohin der Blick vermutlich zuerst fällt (🖱 = Bedienelement).
+- **Bilder** im Berichtsordner: `markiert-…png` (Befunde nummeriert auf der Seite),
+  `blick-…png` (Wärmebild mit Blickpunkten), nach der KI-Stufe `ki-…png` (Designkritik).
+- **Sicherheit** je Befund: ● sicher · ◐ wahrscheinlich · ○ Hinweis.
+- **Barrierefreiheit:** axe-core-Befunde („barriere-…“, abschaltbar mit `--ohne-axe`) und Fokus-Sprünge.
+- **Baseline:** `--baseline-schreiben baseline.json` friert den Stand ein; danach
+  `--baseline baseline.json --nur-neu --blockieren` zeigt nur 🆕/⬆ und scheitert nur an neuen Befunden.
+- **Token-Treue:** wie viel die Seite aus ihren eigenen CSS-Variablen nimmt; Werte daneben mit
+  der nächsten Variable als Korrektur. Eigene Datei als Maßstab: `--tokens tokens.css` (oder JSON;
+  API: `tokens: { "--radius-m": "8px" }`).
+- **Momente:** Menü, Tastatur, Fokus, Drücken, mit Vorher-nachher-Bild `moment-…png`.
+  Abschalten mit `--ohne-momente` (API: `momente: false`).
+- **Stil:** z. B. Neo-Brutalismus, mit Schattenlogik (Richtung, Stufen, Höhe, Drücken).
+- **Minimal und mächtig:** sechs Punkte von „wenige Elemente“ bis „klar verständlich“.
+- **Gelernte Designqualität (UIClip):** nach `leifui modell`.
+- **Konkrete Änderungen:** z. B. „Speichern“ (button): Ecken 4, Höhe 40 → **Ecken 8, Höhe 44**.
+
+Im UI-Test hängen `befunde-markiert.png` und `blickverlauf.png` am Testergebnis.
+
+## Typischer Ablauf beim Entwickeln
+
+1. Kernaufgabe festlegen, Lauf speichern: `leifui pruefen --url <seite> --aufgabe "termin eintragen;hilfe" --name vorher`
+2. Mehrere Entwürfe bauen und gegeneinander laufen lassen: `--url a,b,c --varianten`
+3. Den besten Entwurf umsetzen und messen: `--vergleich vorher`
+4. Fünf echten Menschen still zusehen ([TESTPROTOKOLL.md](TESTPROTOKOLL.md)), Ergebnisse eintragen.
+5. Was dann gilt, als Erwartung in einen UI-Test schreiben (Abschnitt 2).
+
+## 2. In UI-Tests (Playwright)
+
+```js
+import { test } from "@playwright/test";
+import { pruefeSeite, erwarteTestperson, geraetProfil } from "leifui-tools";
+
+test.use(geraetProfil("handy").kontext);            // oder ein eigenes Projekt in der Playwright-Konfiguration
+
+test("Jonas (18) findet Suche und Kontakt", async ({ page }) => {
+  await page.goto("/");
+  const bericht = await pruefeSeite(page, { persona: "jonas-18", aufgaben: ["suche", "kontakt"] });
+  erwarteTestperson(bericht, {
+    aufgabenGeloest: true,                            // oder ["suche"]
+    nichtRot: ["bedienen", "finden"],                 // Ampel darf hier nicht rot sein
+    keine: ["ohne-namen", "kontrast"],                // diese Befunde dürfen nicht vorkommen
+    maxSekunden: 20,                                  // geschätzte Zeit je Aufgabe
+  });
+});
+```
+
+- `pruefeSeite` misst die **schon geöffnete** Seite. Für Apps mit Testdaten den Startzustand
+  per `zuruecksetzen: () => meinOeffnen(page)` herstellen (Beispiel: `tests/ui/testpersonen.spec.mjs`).
+- Schlägt eine Erwartung fehl, nennt die Meldung Person, Gerät, Ampel, Befunde und Vorschläge.
+- `bericht.bericht()` liefert den Markdown-Bericht, z. B. als Anhang: `info.attach("testpersonen.md", …)`.
+- Bewährt: Erwartungen auf den heutigen Stand setzen und nur verschärfen (Sperrklinke).
+
+## 3. Handy-Apps
+
+| App-Art | Weg |
+|---|---|
+| Mobile Webseite, PWA | Handy-Profile (`--geraet handy`, `geraetProfil("iphone")`): echte Breite, Touch, Handy-Kennung |
+| Hybride App (Capacitor, Cordova, Ionic, WebView) | `--android <paket>` auf Gerät oder Emulator; App als Debug-Build installiert, `adb devices` zeigt das Gerät |
+| Rein native App (Jetpack Compose, SwiftUI) | noch nicht: braucht Appium statt Playwright (KONZEPT.md) |
+
+```powershell
+leifui pruefen --android com.beispiel.app --persona jonas-18 --aufgabe "aufgabe;einstellungen"
+```
+
+## 4. Danach
+
+```powershell
+leifui ki --max 4
+```
+
+Claude spielt die Person an den gefundenen Stellen und sagt, was sie nicht versteht
+(nutzt die lokale Claude-Code-Anmeldung).
+
+```powershell
+leifui kalibrieren
+```
+
+Gleicht echte Testergebnisse ([TESTPROTOKOLL.md](TESTPROTOKOLL.md)) mit der Simulation ab.
+
+## Eigene Personas und Aufgaben
+
+- Personas: `personas.json` (jede Zahl mit Quelle oder als `annahme` mit Begründung).
+- Aufgabenwörter und Synonyme: `SYNONYME` in `src/testpersonen-regeln.mjs`;
+  wo Menschen ein Ziel erwarten: `ERWARTETER_ORT`.
+
+## Sicherheit
+
+Die Simulation klickt nur innerhalb derselben Seite, lehnt Cookie-Hinweise ab, tippt nichts
+ein und klickt nie Kaufen, Senden, Löschen oder Abmelden.

@@ -1,0 +1,26 @@
+{
+  "id": "neobrutalismus",
+  "name": "Neo-Brutalismus",
+  "beschreibung": "Klare Konturen, harte Schatten aus einer Lichtquelle, starke Kontraste und bewusste Reduktion.",
+  "stile": ["neo-brutalismus"],
+  "grenzen": {
+    "maxElementeHandy": 8,
+    "maxElementeDesktop": 14,
+    "weissraumMin": 0.35,
+    "bunteFarbenMax": 4,
+    "schriftMinPx": 14,
+    "zielMinPx": 44,
+    "apcaLcMin": 75
+  },
+  "rubrikGewichte": {
+    "einheitlich": 1.6,
+    "charakter": 1.4,
+    "hauptaktion": 1.4,
+    "aufgeraeumt": 1.2,
+    "handy": 1.1,
+    "gewohnt": 1.0,
+    "inhalt": 0.8,
+    "sprache": 0.5
+  },
+  "hinweis": "Prüfe besonders harte, einheitliche Schattenrichtung, konsistente Rahmenstärken, starke Kontraste und klare Hierarchie."
+}

@@ -1,0 +1,202 @@
+{
+  "stand": "2026-12-12T23:07:30.936Z",
+  "seiten": 6,
+  "namen": [
+    "YouTube",
+    "GOV.UK",
+    "Stripe",
+    "Apple",
+    "Linear",
+    "GitHub"
+  ],
+  "schwelle": 0.5,
+  "ueblich": {
+    "unausgewogen": {
+      "seiten": 6,
+      "von": 6,
+      "beispiele": [
+        "YouTube",
+        "GOV.UK",
+        "Stripe"
+      ]
+    },
+    "lesbarkeit": {
+      "seiten": 5,
+      "von": 6,
+      "beispiele": [
+        "YouTube",
+        "GOV.UK",
+        "Stripe"
+      ]
+    },
+    "token-abstand": {
+      "seiten": 5,
+      "von": 6,
+      "beispiele": [
+        "YouTube",
+        "GOV.UK",
+        "Stripe"
+      ]
+    },
+    "fachwoerter": {
+      "seiten": 4,
+      "von": 6,
+      "beispiele": [
+        "YouTube",
+        "Stripe",
+        "Linear"
+      ]
+    },
+    "nur-symbol": {
+      "seiten": 4,
+      "von": 6,
+      "beispiele": [
+        "YouTube",
+        "Stripe",
+        "Apple"
+      ]
+    },
+    "farblos": {
+      "seiten": 4,
+      "von": 6,
+      "beispiele": [
+        "YouTube",
+        "Apple",
+        "Linear"
+      ]
+    },
+    "gewohnheit-navigation": {
+      "seiten": 4,
+      "von": 6,
+      "beispiele": [
+        "GOV.UK",
+        "Apple",
+        "Linear"
+      ]
+    },
+    "knoepfe-uneinheitlich": {
+      "seiten": 4,
+      "von": 6,
+      "beispiele": [
+        "Stripe",
+        "Apple",
+        "Linear"
+      ]
+    },
+    "zu-viele-hervorhebungen": {
+      "seiten": 4,
+      "von": 6,
+      "beispiele": [
+        "Stripe",
+        "Apple",
+        "Linear"
+      ]
+    },
+    "token-radius": {
+      "seiten": 3,
+      "von": 6,
+      "beispiele": [
+        "YouTube",
+        "Stripe",
+        "GitHub"
+      ]
+    },
+    "token-schrift": {
+      "seiten": 3,
+      "von": 6,
+      "beispiele": [
+        "GOV.UK",
+        "Stripe",
+        "GitHub"
+      ]
+    },
+    "unruhe": {
+      "seiten": 3,
+      "von": 6,
+      "beispiele": [
+        "Stripe",
+        "Apple",
+        "GitHub"
+      ]
+    },
+    "animation-langsam": {
+      "seiten": 3,
+      "von": 6,
+      "beispiele": [
+        "Stripe",
+        "Apple",
+        "GitHub"
+      ]
+    }
+  },
+  "haeufigkeit": {
+    "zielgroesse": 6,
+    "fokus-unsichtbar": 2,
+    "lesbarkeit": 5,
+    "kontrast": 4,
+    "token-radius": 3,
+    "token-abstand": 5,
+    "barriere-nested-interactive": 1,
+    "fachwoerter": 4,
+    "nur-symbol": 4,
+    "keine-hauptaktion": 1,
+    "unausgewogen": 6,
+    "farblos": 4,
+    "leer": 1,
+    "schrift": 1,
+    "barriere-meta-viewport": 1,
+    "token-schrift": 3,
+    "token-schatten": 2,
+    "hintergrund-scrollt": 2,
+    "druck-schattenlogik": 1,
+    "gewohnheit-navigation": 4,
+    "ohne-namen": 3,
+    "knoepfe-uneinheitlich": 4,
+    "unruhe": 3,
+    "lesbarkeit-flesch": 2,
+    "auswahl": 1,
+    "zu-viele-hervorhebungen": 4,
+    "barriere-label-content-name-mismatch": 2,
+    "ausrichtung": 2,
+    "token-farbe": 2,
+    "gewohnheit-suche": 1,
+    "eingabe-verdeckt": 1,
+    "menue-ohne-schliessen": 2,
+    "leiste-ueber-tastatur": 1,
+    "menue-escape": 2,
+    "animation-langsam": 3,
+    "animation-layout": 2,
+    "abschicken-versteckt": 1,
+    "fokus-reihenfolge": 1,
+    "barriere-aria-required-children": 1,
+    "menue-ohne-zustand": 2,
+    "bewegung-trotz-reduziert": 1,
+    "kein-druckfeedback": 2,
+    "barriere-color-contrast": 1,
+    "viele-fluchtlinien": 2,
+    "menue-oeffnet-nicht": 1,
+    "zu-eng": 1,
+    "barriere-aria-hidden-focus": 1,
+    "keine-handyansicht": 1
+  },
+  "normen": {
+    "handy": {
+      "aktionen": 9.5,
+      "laut": 2,
+      "bunte": 2,
+      "weissraum": 0.7,
+      "unordnung": 2.13,
+      "farbigkeit": 3.05,
+      "komplexitaet": 6.1
+    },
+    "desktop": {
+      "aktionen": 25.5,
+      "laut": 2.5,
+      "bunte": 2,
+      "weissraum": 0.84,
+      "unordnung": 1.81,
+      "farbigkeit": 3.05,
+      "komplexitaet": 6.1
+    }
+  }
+}

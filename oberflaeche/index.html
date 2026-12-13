@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="leifui-token" content="__TOKEN__">
+<title>LeifUI</title>
+<style>
+:root{--papier:#fff8e7;--tinte:#111;--gelb:#ffd93d;--rosa:#ff7ab6;--blau:#6bc5ff;--gruen:#7ee081;--rot:#ff5c5c;--rand:3px solid var(--tinte);--schatten:5px 5px 0 var(--tinte)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papier);color:var(--tinte);font:16px/1.45 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 20px;background:var(--gelb);border-bottom:var(--rand)}
+header h1{margin:0;font-size:28px;letter-spacing:-.5px;background:var(--tinte);color:var(--gelb);padding:2px 12px;transform:rotate(-1.5deg)}
+header .proj{font-weight:700}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:#fff;border:var(--rand);box-shadow:var(--schatten);padding:8px 14px;font-weight:700;min-height:44px;transition:transform .08s,box-shadow .08s}
+button:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--tinte)}
+button:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--tinte)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid var(--blau);outline-offset:2px}
+button.primaer{background:var(--rosa)} button.gut{background:var(--gruen)} button[aria-selected=true]{background:var(--tinte);color:var(--gelb)}
+input,select,textarea{border:var(--rand);background:#fff;padding:8px 10px;min-height:44px;width:100%}
+main{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:20px;padding:20px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.karte{background:#fff;border:var(--rand);box-shadow:var(--schatten);padding:16px;margin-bottom:20px}
+.karte h2{margin:0 0 10px;font-size:20px;display:inline-block;background:var(--blau);border:var(--rand);padding:0 10px;transform:rotate(-1deg)}
+.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.zeile>*{flex:1 1 auto}
+label{font-weight:700;font-size:14px;display:block;margin-top:8px}
+.bildkasten{position:relative;display:inline-block;max-width:100%;border:var(--rand);box-shadow:var(--schatten);background:#ddd;line-height:0}
+.bildkasten img{max-width:100%;max-height:78vh;display:block;cursor:crosshair}
+.marke{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid var(--tinte);background:var(--rosa);border-radius:50%;box-shadow:2px 2px 0 var(--tinte);pointer-events:none}
+pre{background:var(--tinte);color:#d7ffd9;padding:12px;overflow:auto;max-height:340px;white-space:pre-wrap;word-break:break-word;font:13px/1.4 ui-monospace,Consolas,monospace;margin:8px 0 0}
+.stand{display:inline-block;border:var(--rand);padding:0 8px;font-weight:700;background:var(--gelb)}
+.ok{background:var(--gruen)}.fehler{background:var(--rot)}
+.leer{padding:24px;border:3px dashed var(--tinte);text-align:center;font-weight:700}
+.tab{display:none}.tab.an{display:block}
+ul.liste{list-style:none;margin:0;padding:0}ul.liste li{border:var(--rand);margin:6px 0;padding:6px 10px;background:var(--papier);cursor:pointer;font-weight:600}
+ul.liste li:hover{background:var(--gelb)}
+.hinweis{font-size:14px;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>LeifUI</h1><span class="proj" id="proj">…</span>
+  <nav role="tablist" aria-label="Bereiche">
+    <button role="tab" aria-selected="true" data-tab="geraet">Gerät</button>
+    <button role="tab" aria-selected="false" data-tab="erkunden">Erkunden</button>
+    <button role="tab" aria-selected="false" data-tab="varianten">Varianten</button>
+    <button role="tab" aria-selected="false" data-tab="berichte">Berichte</button>
+    <button role="tab" aria-selected="false" data-tab="system">System</button>
+  </nav>
+</header>
+<main>
+  <section aria-label="Steuerung">
+    <div class="karte tab an" id="tab-geraet">
+      <h2>Gerät</h2>
+      <label for="geraete">Angeschlossen</label>
+      <div class="zeile"><select id="geraete"></select><button id="neu">Neu laden</button></div>
+      <label for="avd">Emulator starten</label>
+      <div class="zeile"><select id="avd"></select><button id="emu" class="gut">Start</button></div>
+      <label for="paket">App (Paketname, hybride App)</label>
+      <input id="paket" placeholder="com.beispiel.app" autocomplete="off">
+      <label for="url">… oder Adresse im Browser</label>
+      <input id="url" placeholder="https://…" autocomplete="off">
+      <div class="zeile"><button id="live" class="primaer">Bild holen</button><button id="auto">Auto-Bild: aus</button></div>
+      <p class="hinweis">Klick ins Bild wählt eine Stelle. Daneben erscheint das Element.</p>
+    </div>
+    <div class="karte tab" id="tab-erkunden">
+      <h2>Erkunden</h2>
+      <p>Klickt die App durch (nichts löschen, nichts senden) und meldet Unstimmigkeiten.</p>
+      <div class="zeile"><button id="erk" class="primaer">Erkunden starten</button><button id="pruef">Testpersonen-Prüfung</button><button id="bericht" class="gut">Gesamtbericht</button></div>
+    </div>
+    <div class="karte tab" id="tab-varianten">
+      <h2>Varianten</h2>
+      <label for="vordner">Ordner mit Bildern (PNG)</label>
+      <input id="vordner" placeholder=".leifui/berichte/…">
+      <label for="vurls">… oder Adressen (Komma)</label>
+      <input id="vurls" placeholder="https://a, https://b, …">
+      <label for="vziel">Designziel</label>
+      <input id="vziel" placeholder="klar, ruhig, einhändig bedienbar">
+      <div class="zeile"><button id="rennen" class="primaer">Rennen starten</button></div>
+      <p class="hinweis">LeifUI ordnet ein. Du wählst.</p>
+    </div>
+    <div class="karte tab" id="tab-berichte"><h2>Berichte</h2><ul class="liste" id="berichte"></ul></div>
+    <div class="karte tab" id="tab-system"><h2>System</h2><div class="zeile"><button id="doc" class="primaer">Doctor</button></div><p class="hinweis">Prüft Installation, Browser, Claude, UIClip, Android.</p></div>
+    <div class="karte" id="stellekarte" hidden>
+      <h2>Stelle</h2>
+      <div id="stelleinfo"></div>
+      <label for="wunsch">Was soll dort anders werden?</label>
+      <textarea id="wunsch" rows="3" placeholder="z. B. Knopf größer, Farbe ruhiger"></textarea>
+      <div class="zeile"><button id="senden" class="primaer">Auftrag für Claude erstellen</button></div>
+      <pre id="auftrag" hidden></pre>
+    </div>
+  </section>
+  <section aria-label="Anzeige">
+    <div class="karte"><h2>Live-Bild</h2><div id="bildplatz"><div class="leer">Noch kein Bild. Gerät wählen und „Bild holen“.</div></div></div>
+    <div class="karte"><h2>Ausgabe</h2><span class="stand" id="status" role="status">bereit</span><pre id="log">–</pre></div>
+  </section>
+</main>
+<script>
+"use strict";
+const T = document.querySelector('meta[name=leifui-token]').content;
+const $ = (id) => document.getElementById(id);
+const api = (p, o = {}) => fetch(p + (p.includes("?") ? "&" : "?") + "t=" + T, { ...o, headers: { "x-leifui-token": T, "content-type": "application/json" } }).then(async (r) => { const j = r.headers.get("content-type")?.includes("json") ? await r.json() : r; if (!r.ok) throw new Error(j.fehler || r.statusText); return j; });
+let stelle = null, bildInfo = null, autoUhr = null;
+
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("an", t.id === "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "berichte") berichte();
+}));
+const status = (t, k = "") => { $("status").textContent = t; $("status").className = "stand " + k; };
+const ziel = () => ($("paket").value.trim() && !$("url").value.trim() ? { paket: $("paket").value.trim(), seriell: $("geraete").value || undefined } : { url: $("url").value.trim() });
+
+async function geraete() {
+  const g = await api("/api/geraete");
+  $("proj").textContent = g.projekt;
+  $("geraete").replaceChildren(...g.geraete.filter((d) => d.zustand === "device").map((d) => Object.assign(document.createElement("option"), { value: d.serie, textContent: `${d.art === "emulator" ? "Emulator" : "Handy"} · ${d.serie}` })));
+  $("avd").replaceChildren(...g.avds.map((a) => Object.assign(document.createElement("option"), { value: a, textContent: a })));
+  if (!g.adb) status("adb nicht gefunden (System → Doctor)", "fehler");
+}
+$("neu").onclick = () => geraete().catch((e) => status(e.message, "fehler"));
+$("emu").onclick = async () => { try { await api("/api/emulator", { method: "POST", body: JSON.stringify({ avd: $("avd").value }) }); status("Emulator startet … in ca. 1 Minute „Neu laden“", ""); } catch (e) { status(e.message, "fehler"); } };
+
+async function bildHolen() {
+  const platz = $("bildplatz");
+  if (!$("url").value.trim() && $("geraete").value) {
+    const r = await fetch("/api/live?serie=" + encodeURIComponent($("geraete").value) + "&t=" + T + "&_=" + Date.now(), { headers: { "x-leifui-token": T } });
+    if (!r.ok) throw new Error((await r.json()).fehler || "Kein Bild");
+    const blob = await r.blob(), url = URL.createObjectURL(blob);
+    const img = new Image(); img.alt = "Live-Bild des Geräts"; img.src = url; await img.decode();
+    const kasten = document.createElement("div"); kasten.className = "bildkasten"; kasten.append(img); platz.replaceChildren(kasten);
+    bildInfo = { img, kasten, blob };
+    img.addEventListener("click", (e) => { const r2 = img.getBoundingClientRect(); stelleWaehlen((e.clientX - r2.left) / r2.width * 100, (e.clientY - r2.top) / r2.height * 100, e.clientX - r2.left, e.clientY - r2.top); });
+  } else { platz.replaceChildren(Object.assign(document.createElement("div"), { className: "leer", textContent: "Für Adressen: Stelle über x/y im Auftrag wählen oder Gerät/Emulator nutzen." })); }
+}
+$("live").onclick = () => bildHolen().then(() => status("Bild da", "ok")).catch((e) => status(e.message, "fehler"));
+$("auto").onclick = () => { if (autoUhr) { clearInterval(autoUhr); autoUhr = null; $("auto").textContent = "Auto-Bild: aus"; } else { autoUhr = setInterval(() => bildHolen().catch(() => {}), 2500); $("auto").textContent = "Auto-Bild: an"; } };
+
+async function stelleWaehlen(x, y, px, py) {
+  document.querySelectorAll(".marke").forEach((m) => m.remove());
+  const m = document.createElement("div"); m.className = "marke"; m.style.left = px + "px"; m.style.top = py + "px"; bildInfo.kasten.append(m);
+  $("stellekarte").hidden = false; $("stelleinfo").textContent = "Lese Element …";
+  try {
+    const id = (await api("/api/job", { method: "POST", body: JSON.stringify({ name: "stelle", params: { ...ziel(), x, y } }) })).id;
+    const j = await warten(id, false);
+    stelle = JSON.parse(j.log.slice(j.log.indexOf("{")));
+    const el = $("stelleinfo"); el.replaceChildren();
+    for (const [k, v] of [["Element", stelle.selektor], ["Text", stelle.text || "–"], ["Fläche", `${stelle.flaeche.b}×${stelle.flaeche.h} px`], ["Schrift", stelle.stil.schrift], ["Farbe", stelle.stil.farbe], ["Grund", stelle.stil.grund]]) { const p = document.createElement("div"); const b = document.createElement("b"); b.textContent = k + ": "; p.append(b, document.createTextNode(v)); el.append(p); }
+  } catch (e) { stelle = null; $("stelleinfo").textContent = "Stelle nicht lesbar: " + e.message; }
+}
+$("senden").onclick = async () => {
+  try {
+    const bild = bildInfo ? await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bildInfo.blob); }) : null;
+    const r = await api("/api/feedback", { method: "POST", body: JSON.stringify({ stelle, text: $("wunsch").value, bild, quelle: $("paket").value || $("url").value }) });
+    $("auftrag").hidden = false; $("auftrag").textContent = r.text + "\n\n→ gespeichert: " + r.datei + "\nIn Claude: „Setze " + r.datei + " um.“"; status("Auftrag gespeichert", "ok");
+  } catch (e) { status(e.message, "fehler"); }
+};
+
+async function warten(id, zeigen = true) {
+  status("läuft …", "");
+  for (;;) {
+    const j = await api("/api/job?id=" + id);
+    if (zeigen) $("log").textContent = j.log || "…";
+    if (j.status !== "läuft") { status(j.status, j.status === "fertig" ? "ok" : "fehler"); if (j.status === "fehler") throw new Error("Auftrag fehlgeschlagen: " + j.log.slice(-200)); return j; }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+}
+const job = (name, params) => api("/api/job", { method: "POST", body: JSON.stringify({ name, params }) }).then((r) => warten(r.id)).catch((e) => status(e.message, "fehler"));
+$("erk").onclick = () => job("erkunden", ziel());
+$("pruef").onclick = () => job("pruefen", ziel());
+$("bericht").onclick = () => job("bericht", { ...ziel(), erkunden: true });
+$("doc").onclick = () => job("doctor", {});
+$("rennen").onclick = () => job("varianten", { ordner: $("vordner").value.trim() || undefined, urls: $("vurls").value.trim() || undefined, ziel: $("vziel").value.trim() || undefined });
+async function berichte() {
+  const l = await api("/api/berichte"), ul = $("berichte"); ul.replaceChildren();
+  if (!l.length) ul.append(Object.assign(document.createElement("li"), { textContent: "Noch keine Berichte." }));
+  for (const b of l) { const li = document.createElement("li"); li.textContent = b.pfad; li.tabIndex = 0; const auf = async () => { $("log").textContent = await (await fetch("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, { headers: { "x-leifui-token": T } })).text(); }; li.onclick = auf; li.onkeydown = (e) => { if (e.key === "Enter") auf(); }; ul.append(li); }
+}
+geraete().catch((e) => status(e.message, "fehler"));
+</script>
+</body>
+</html>

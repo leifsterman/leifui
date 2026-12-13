@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo-Brutal mit Absicht-Fehlern</title>
+<style>
+  /* Prüfseite für den LeifUI Live-Tester: Neo-Brutalismus mit absichtlichen Fehlern.
+     Erwartet: Stil „neo-brutalismus“; schatten-stilbruch, schatten-laenge, rand-staerke, hoehen-logik,
+     druck-schattenlogik, menue-ohne-zustand, animation-langsam, animation-layout, leiste-ueber-tastatur. */
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #fff6d6; color: #111; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 16px; border-bottom: 3px solid #111; }
+  .karte { margin: 16px; padding: 16px; background: #fff; border: 3px solid #111; box-shadow: 4px 4px 0 #111; }
+  .karte.b { box-shadow: 6px 6px 0 #111; border-width: 2px; }
+  .karte.c { box-shadow: 3px 5px 0 #111; border-width: 4px; }
+  .karte.d { box-shadow: 8px 2px 0 #111; }
+  .weich { margin: 16px; padding: 16px; background: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .weich2 { margin: 16px; padding: 16px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  .knopf { display: inline-block; padding: 12px 20px; font-weight: 800; background: #ff5c8a; border: 3px solid #111; box-shadow: 4px 4px 0 #111; cursor: pointer; font-size: 18px; }
+  /* Fehler: beim Drücken bewegt er sich, der Schatten bleibt gleich (löst sich vom Schatten). */
+  .knopf:active { transform: translate(4px, 4px); }
+  #menueknopf { background: #7ae1ff; border: 3px solid #111; box-shadow: 2px 2px 0 #111; padding: 8px 12px; font-weight: 700; }
+  /* Fehler: Menü animiert „left“ und braucht 900 ms; flacher Schatten, obwohl es über allem liegt. */
+  #menue { position: fixed; top: 0; left: -100%; width: 85%; height: 100%; background: #fff; border-right: 3px solid #111; box-shadow: 1px 1px 0 #111; transition: left 900ms ease; z-index: 50; padding: 24px; }
+  #menue.offen { left: 0; }
+  /* Fehler: feste Leiste unten, die über der Tastatur stehen bliebe. */
+  .leiste { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #b9f18c; border-top: 3px solid #111; display: flex; align-items: center; justify-content: space-around; }
+  form { margin: 16px 16px 120px; }
+  input { width: 100%; padding: 12px; border: 3px solid #111; font-size: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Brutalo</strong>
+  <!-- Fehler: kein aria-expanded -->
+  <button id="menueknopf" onclick="document.getElementById('menue').classList.toggle('offen')">Menü</button>
+</header>
+<nav id="menue"><p><a href="#a">Start</a></p><p><a href="#b">Projekte</a></p><p><a href="#c">Kontakt</a></p></nav>
+<main>
+  <section class="karte"><h1>Mach was Lautes</h1><p>Neo-Brutalismus mit harten Schatten.</p><span class="knopf" role="button" tabindex="0">Loslegen</span></section>
+  <section class="karte b"><h2>Karte B</h2><p>Anderer Versatz, dünnerer Rand.</p></section>
+  <section class="karte c"><h2>Karte C</h2><p>Schräger Versatz, dicker Rand.</p></section>
+  <section class="karte d"><h2>Karte D</h2><p>Noch ein Versatz.</p></section>
+  <section class="weich"><h2>Weiche Karte</h2><p>Passt nicht zum Stil.</p></section>
+  <section class="weich2"><h2>Noch weicher</h2><p>Auch nicht.</p></section>
+  <form onsubmit="return false"><label for="nachricht">Nachricht</label><input id="nachricht" placeholder="Schreib was"></form>
+</main>
+<div class="leiste"><a href="#start">Start</a><a href="#suche">Suche</a><a href="#profil">Profil</a></div>
+</body>
+</html>

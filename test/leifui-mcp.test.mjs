@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { WERKZEUGE, werkzeugAufrufen, nachrichtBeantworten } from "../src/leifui-mcp.mjs";
+
+test("MCP: Schema enthält sitzung bei erkunden, bericht und stelle sowie leifui_ziele", () => {
+  const byName = new Map(WERKZEUGE.map((w) => [w.name, w]));
+  for (const name of ["leifui_erkunden", "leifui_bericht", "leifui_stelle"]) {
+    assert.equal(byName.get(name)?.inputSchema?.properties?.sitzung?.type, "boolean", `${name} braucht sitzung`);
+  }
+  assert.ok(byName.has("leifui_ziele"));
+});
+
+test("MCP: leifui_ziele listet Profile und mischt gewichtete Profile", async () => {
+  const liste = await werkzeugAufrufen("leifui_ziele", {});
+  assert.ok(!liste.isError);
+  const daten = JSON.parse(liste.content[0].text);
+  assert.ok(daten.profile.some((p) => p.id === "ultra-minimal"));
+  assert.ok(daten.profile.some((p) => p.id === "neobrutalismus"));
+
+  const mix = await werkzeugAufrufen("leifui_ziele", { profil: "ultra-minimal:70,verspielt:30" });
+  assert.ok(!mix.isError);
+  const m = JSON.parse(mix.content[0].text);
+  assert.equal(m.id, "ultra-minimal:70+verspielt:30");
+  assert.ok(m.rubrikGewichte.charakter > 0.8 && m.rubrikGewichte.charakter < 1.6);
+
+  const err = await werkzeugAufrufen("leifui_ziele", { profil: "gibts-nicht" });
+  assert.equal(err.isError, true);
+});
+
+test("MCP: leifui_befund liefert gültigen Bildpfad (Regression gegen BERICHT-Funktionsbug)", async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "leifui-mcp-"));
+  const vorher = process.env.LEIFUI_AUSGABE;
+  try {
+    process.env.LEIFUI_AUSGABE = tmp;
+    await mkdir(tmp, { recursive: true });
+    await writeFile(path.join(tmp, "testpersonen.json"), JSON.stringify({
+      laeufe: [{
+        persona: "sara-30",
+        geraet: "handy",
+        url: "http://127.0.0.1:4199/app",
+        bilder: { markiert: "markiert-sara.png" },
+        ergebnis: { befunde: [{ art: "kontrast", schwere: "hoch", text: "Kontrast zu schwach", vorschlag: "Dunkler machen" }] },
+        korrekturen: [{ art: "kontrast", aenderungen: [{ wo: "button", von: "#999", nach: "#333" }] }],
+      }],
+    }));
+    const r = await werkzeugAufrufen("leifui_befund", { art: "kontrast", lauf: 0 });
+    assert.ok(!r.isError, r.content?.[0]?.text);
+    const j = JSON.parse(r.content[0].text);
+    assert.equal(j.bild, path.join(tmp, "markiert-sara.png"));
+    assert.equal(j.aenderungen.length, 1);
+  } finally {
+    if (vorher === undefined) delete process.env.LEIFUI_AUSGABE;
+    else process.env.LEIFUI_AUSGABE = vorher;
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("MCP: JSON-RPC initialize und tools/list", async () => {
+  const init = await nachrichtBeantworten({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
+  assert.equal(init.result.serverInfo.name, "leifui-live");
+  const tools = await nachrichtBeantworten({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+  assert.ok(tools.result.tools.length >= 11);
+});

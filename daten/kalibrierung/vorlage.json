@@ -1,0 +1,18 @@
+{
+  "hinweis": "Kopie anlegen (z. B. 2026-12-20-gruppe-18.json), je getesteter Person und Aufgabe ein Eintrag. Keine Namen oder Kontaktdaten eintragen. Ablauf: TESTPROTOKOLL.md.",
+  "ergebnisse": [
+    {
+      "seite": "leifplanner lokal /landing",
+      "alter": 18,
+      "geraet": "handy",
+      "aufgabe": "anmelden",
+      "erfolg": true,
+      "sekunden": 14,
+      "unverstanden": ["Web-App"],
+      "zoegern": ["sucht Anmelden zuerst unten, findet es oben nach 8 s"],
+      "farbigkeit": 3,
+      "komplexitaet": 4,
+      "notiz": "Hat zuerst „Zur Web-App ↗“ gesucht."
+    }
+  ]
+}

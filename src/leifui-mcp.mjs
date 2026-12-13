@@ -1,0 +1,228 @@
+#!/usr/bin/env node
+// LeifUI Live-Tester als MCP-Server für Claude (stdio, JSON-RPC 2.0, ohne zusätzliche Abhängigkeit).
+// Claude erfährt Designziel und Zielgruppe aus dem Projektprofil (leifui.json), fragt Fehlendes nach,
+// startet Prüfungen, bekommt eine Kurzfassung und kann Empfehlungen annehmen oder ablehnen.
+// Der Server installiert nichts, schickt nichts ins Netz und ändert nur leifui.json.
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { profilLaden, profilSpeichern, projektLaden, empfehlungenBerechnen, letzterLauf, projektWurzel } from "./leifui-profil.mjs";
+import { offeneFragen, profilSetzen, STILE, PROFIL_DATEI } from "./testpersonen-profil.mjs";
+import { entscheiden } from "./testpersonen-empfehlungen.mjs";
+import { kurzfassung, befundeOrdnen } from "./testpersonen-kurz.mjs";
+import { auftragBauen } from "./ui-regeln.mjs";
+import { zieleLaden, zielProfilAufloesen } from "./ziele.mjs";
+import { zieleFormatieren } from "./ziele-regeln.mjs";
+
+import { SRC, berichtOrdner } from "./orte.mjs";
+const BERICHT = () => path.join(berichtOrdner(), "testpersonen.md");
+const VERSION = "1.0.0";
+
+const text = (t) => ({ content: [{ type: "text", text: typeof t === "string" ? t : JSON.stringify(t, null, 2) }] });
+const fehler = (t) => ({ content: [{ type: "text", text: t }], isError: true });
+
+/** Startet den Live-Tester als eigenen Prozess (Playwright bleibt aus dem Server heraus). */
+function liveTester(argumente, { zeitMs = 15 * 60 * 1000 } = {}) {
+  return new Promise((ok) => {
+    const p = spawn(process.execPath, [path.join(SRC, "testpersonen-browser-pruefung.mjs"), ...argumente], { cwd: projektWurzel(), env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+    let aus = "", err = "";
+    p.stdout.on("data", (d) => { aus += d; });
+    p.stderr.on("data", (d) => { err += d; });
+    const uhr = setTimeout(() => p.kill(), zeitMs);
+    p.on("close", (code) => { clearTimeout(uhr); ok({ code, aus, err }); });
+  });
+}
+
+/** Startet ein anderes LeifUI-Skript als eigenen Prozess und gibt Ausgabe zurück. */
+function skript(datei, argumente, { zeitMs = 20 * 60 * 1000 } = {}) {
+  return new Promise((ok) => {
+    const p = spawn(process.execPath, [path.join(SRC, datei), ...argumente], { cwd: projektWurzel(), env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+    let aus = "", err = "";
+    p.stdout.on("data", (d) => { aus += d; }); p.stderr.on("data", (d) => { err += d; });
+    const uhr = setTimeout(() => p.kill(), zeitMs);
+    p.on("close", (code) => { clearTimeout(uhr); ok({ code, aus, err }); });
+  });
+}
+
+export const WERKZEUGE = [
+  {
+    name: "leifui_doctor",
+    description: "Prüft die LeifUI-Installation (Node, Pakete, Browser, Claude, UIClip, Android, Emulator) und nennt je Fehler die Lösung. Bei Kern-Fehlern: Lösungen abarbeiten (Installationen nur mit Zustimmung des Menschen), dann erneut prüfen.",
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+  },
+  {
+    name: "leifui_erkunden",
+    description: "Klickt eine App oder Seite systematisch durch (ohne Eingaben, ohne Löschen/Kaufen/Senden), merkt sich alle Bildschirme und meldet Inkonsistenzen (Ecken, Schrift, Hauptaktion, Beschriftung, fehlender Rückweg, Zielgrößen).",
+    inputSchema: { type: "object", additionalProperties: false, properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string", description: "Hybride App im Emulator/Handy (WebView)" }, seriell: { type: "string", description: "Gerät, z. B. emulator-5554" }, max: { type: "number" }, tiefe: { type: "number" } } },
+  },
+  {
+    name: "leifui_bericht",
+    description: "Gesamtbericht der eigenen App: Marktposition (KI-Juror gegen gute und schwache Referenz-Apps), Gesamtnote, Schwachstellen mit Stelle, Problem und konkretem Vorschlag, optional mit Erkunder. Braucht Referenzbilder (gold-apps im Berichtsordner).",
+    inputSchema: { type: "object", additionalProperties: false, properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string" }, seriell: { type: "string" }, ziel: { type: "string", description: "Designziel" }, erkunden: { type: "boolean", description: "Zusätzlich durchklicken" } } },
+  },
+  {
+    name: "leifui_stelle",
+    description: "Wandelt einen Punkt im Bild (x, y in Prozent) in das Element um: Selektor, Text, Maße, Stil, Eltern. Damit kann der Mensch im Live-Bild auf eine Stelle zeigen und Claude weiß, was dort geändert werden soll.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["x", "y"], properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string" }, seriell: { type: "string" }, x: { type: "number" }, y: { type: "number" }, geraet: { type: "string", enum: ["handy", "desktop"] } } },
+  },
+  {
+    name: "leifui_varianten",
+    description: "Varianten-Rennen: bewertet 2–20 Entwürfe (Ordner mit PNG oder Adressen) paarweise mit dem KI-Juror (Rubrik, beide Reihenfolgen) und gibt Rangliste mit konkreten Hinweisen je Variante. LeifUI ordnet nur ein; die Wahl trifft der Mensch.",
+    inputSchema: { type: "object", additionalProperties: false, properties: { ordner: { type: "string", description: "Ordner mit PNG-Bildern der Varianten" }, urls: { type: "string", description: "Adressen, durch Komma getrennt" }, ziel: { type: "string", description: "Designziel" }, gegner: { type: "number", description: "Gegner je Variante bei mehr als 6 (Standard 4)" } } },
+  },
+  {
+    name: "leifui_ziele",
+    description: "Listet alle verfügbaren Designziel-Profile auf (z. B. ultra-minimal, dicht-profi, verspielt, barrierearm, neobrutalismus) oder mischt mehrere Profile mit Gewichten (z. B. „ultra-minimal:70,verspielt:30“).",
+    inputSchema: { type: "object", additionalProperties: false, properties: { profil: { type: "string", description: "Optional: einzelne Profil-ID oder Mischung wie ultra-minimal:70,verspielt:30" } } },
+  },
+  {
+    name: "leifui_profil",
+    description: "Liest das Projektprofil des LeifUI Live-Testers (Designziel, Stil, Zielgruppe, Seiten, Aufgaben, Schalter, Empfehlungs-Entscheidungen) und nennt offene Fragen, die du dem Menschen stellen solltest, bevor du prüfst. Zuerst aufrufen.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "leifui_profil_setzen",
+    description: "Speichert, was der Mensch zum Projekt gesagt hat (nur seine Antworten, nichts Geratenes). Zielgruppe als Satz; daraus werden Personas und Geräte abgeleitet. Schalter schalten Teile ab (momente, axe, bilder, ki, uiclip, empfehlungen).",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        designziel: { type: "string", description: "Designziel in einem Satz, z. B. „ultra-minimal, klar verständlich, viele Funktionen“" },
+        stil: { type: "string", description: `Gewollter Stil, z. B. ${STILE.join(", ")}` },
+        zielgruppe: { type: "string", description: "Wer nutzt es (Alter, Erfahrung, Gerät)" },
+        seiten: { type: "array", items: { type: "string" }, description: "Zu prüfende Adressen oder Pfade" },
+        aufgaben: { type: "array", items: { type: "string" }, description: "Typische Aufgaben, z. B. „termin eintragen“" },
+        tokens: { type: "string", description: "Pfad zu einer Token-Datei (CSS oder JSON); leer = CSS-Variablen der Seite" },
+        schalter: { type: "object", additionalProperties: { type: "boolean" } },
+      },
+    },
+  },
+  {
+    name: "leifui_pruefen",
+    description: "Prüft Seiten wie echte Testpersonen (Wahrnehmen, Verstehen, Bedienen, Finden, Gewohnheit, Momente, Gestaltung, Barrierefreiheit, Token-Treue) und gibt eine Kurzfassung mit den wichtigsten Befunden, konkreten Änderungen und passenden kostenlosen Empfehlungen zurück. Ohne Angaben gilt das Projektprofil. Dauert je nach Umfang Sekunden bis wenige Minuten.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        url: { type: "string", description: "Adresse(n), durch Komma getrennt; leer = Profil bzw. lokale App" },
+        persona: { type: "string", description: "z. B. jonas-18, sara-30, alle" },
+        geraet: { type: "string", enum: ["handy", "tablet", "desktop"] },
+        aufgaben: { type: "array", items: { type: "string" } },
+        schnell: { type: "boolean", description: "Ohne Momente und ohne Bilder (deutlich schneller)" },
+        baseline: { type: "string", description: "Pfad einer Baseline: nur neue oder schlimmere Befunde hervorheben" },
+        baseline_schreiben: { type: "string", description: "Aktuellen Stand als Baseline speichern" },
+        befunde_je_lauf: { type: "number", description: "Wie viele Befunde je Lauf in der Kurzfassung (Standard 5)" },
+      },
+    },
+  },
+  {
+    name: "leifui_befund",
+    description: "Details zu einem Befund aus dem letzten Lauf: Text, Sicht der Testperson, Vorschlag, konkrete Änderungen mit Stellen, Quelle und Sicherheit.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["art"], properties: { art: { type: "string" }, lauf: { type: "number", description: "Index des Laufs (0 = erster)" } } },
+  },
+  {
+    name: "leifui_empfehlung",
+    description: "Hält die Entscheidung des Menschen zu einer Empfehlung fest: annehmen, ablehnen (bleibt künftig weg), zuruecksetzen, oder alle Empfehlungen aus-/anschalten. Nur nach ausdrücklicher Antwort des Menschen aufrufen. Installiert nichts.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["entscheidung"], properties: { id: { type: "string" }, entscheidung: { type: "string", enum: ["annehmen", "ablehnen", "zuruecksetzen", "alle-aus", "alle-an"] }, grund: { type: "string" } } },
+  },
+];
+
+export async function werkzeugAufrufen(name, a = {}) {
+  if (name === "leifui_ziele") {
+    if (a.profil) {
+      try { return text(await zielProfilAufloesen(a.profil)); }
+      catch (e) { return fehler(e.message); }
+    }
+    const alle = await zieleLaden();
+    return text({ uebersicht: zieleFormatieren(alle), profile: alle });
+  }
+  if (name === "leifui_profil") {
+    const { profil, vorhanden } = await profilLaden();
+    const projekt = await projektLaden();
+    const lauf = await letzterLauf();
+    return text({ datei: PROFIL_DATEI, vorhanden, profil, offeneFragen: offeneFragen(profil, { projekt, letzterStil: lauf?.laeufe?.[0]?.design?.stil?.stil }), projekt: { rahmen: projekt.rahmen, css: projekt.css, mobil: projekt.mobil, abhaengigkeiten: projekt.abhaengigkeiten.length } });
+  }
+  if (name === "leifui_profil_setzen") {
+    const { profil } = await profilLaden();
+    const neu = profilSetzen(profil, a);
+    await profilSpeichern(neu);
+    return text({ gespeichert: PROFIL_DATEI, profil: neu, offeneFragen: offeneFragen(neu) });
+  }
+  if (name === "leifui_pruefen") {
+    const arg = [];
+    if (a.url) arg.push("--url", a.url);
+    if (a.persona) arg.push("--persona", a.persona);
+    if (a.geraet) arg.push("--geraet", a.geraet);
+    if (a.aufgaben?.length) arg.push("--aufgabe", a.aufgaben.join(";"));
+    if (a.schnell) arg.push("--ohne-momente", "--schnell");
+    if (a.baseline) arg.push("--baseline", a.baseline);
+    if (a.baseline_schreiben) arg.push("--baseline-schreiben", a.baseline_schreiben);
+    const start = Date.now();
+    const r = await liveTester(arg);
+    const bericht = await letzterLauf();
+    if (r.code !== 0 && !bericht) return fehler(`Live-Tester ist abgebrochen (Code ${r.code}).\n${r.err.slice(-1500)}`);
+    const kopf = `Dauer ${Math.round((Date.now() - start) / 1000)} s${r.code ? ` · Rückgabe ${r.code}` : ""}`;
+    return text(`${kopf}\n${kurzfassung(bericht, { je: a.befunde_je_lauf || 5, berichtPfad: BERICHT() })}${r.code && r.err ? `\n\nHinweise:\n${r.err.slice(-800)}` : ""}`);
+  }
+  if (name === "leifui_doctor") {
+    const r = await skript("doctor.mjs", ["--json"], { zeitMs: 120000 });
+    return r.aus ? text(r.aus) : fehler(r.err.slice(-1500) || "doctor ohne Ausgabe");
+  }
+  if (name === "leifui_erkunden" || name === "leifui_bericht" || name === "leifui_stelle" || name === "leifui_varianten") {
+    // Eingaben mit denselben Regeln prüfen wie die Oberfläche (Paketname, Gerät, Adresse, Prozentwerte); keine freien Argumente.
+    let auftrag;
+    try {
+      const p = { sitzung: a.sitzung, erkunden: a.erkunden, paket: a.android_paket, seriell: a.seriell, url: a.url, max: a.max, tiefe: a.tiefe, x: a.x, y: a.y, ordner: a.ordner, urls: a.urls, ziel: a.ziel };
+      auftrag = auftragBauen(name.replace("leifui_", ""), p);
+    } catch (e) { return fehler(e.message); }
+    const argumente = [...auftrag.argumente];
+    if (name === "leifui_stelle" && a.geraet === "desktop") argumente.push("--geraet", "desktop");
+    if (name === "leifui_varianten" && Number.isFinite(a.gegner)) argumente.push("--gegner", String(Math.max(1, Math.min(10, Math.floor(a.gegner)))));
+    const r = await skript(auftrag.skript, argumente, { zeitMs: name === "leifui_stelle" ? 120000 : undefined });
+    if (r.code) return fehler(`${name} abgebrochen (Code ${r.code}).\n${(r.err || r.aus).slice(-1500)}`);
+    return text(name === "leifui_stelle" ? r.aus : r.aus.slice(-3000));
+  }
+  if (name === "leifui_befund") {
+    const bericht = await letzterLauf();
+    const l = bericht?.laeufe?.[a.lauf || 0];
+    if (!l) return fehler("Kein Lauf mit diesem Index.");
+    const b = befundeOrdnen(l.ergebnis.befunde).find((x) => x.art === a.art);
+    if (!b) return fehler(`Befund „${a.art}“ nicht im Lauf. Vorhanden: ${l.ergebnis.befunde.map((x) => x.art).join(", ")}`);
+    const k = (l.korrekturen || []).find((x) => x.art === a.art);
+    return text({ lauf: `${l.persona} · ${l.geraet} · ${l.url}`, ...Object.fromEntries(["art", "schwere", "sicherheit", "text", "sicht", "vorschlag", "quelle", "beispiele", "stellen", "baseline"].filter((x) => b[x] !== undefined).map((x) => [x, b[x]])), aenderungen: k?.aenderungen || [], bild: l.bilder?.markiert ? path.join(path.dirname(BERICHT()), l.bilder.markiert) : null });
+  }
+  if (name === "leifui_empfehlung") {
+    if (!a.id && !a.entscheidung.startsWith("alle-")) return fehler("Bitte die id der Empfehlung angeben.");
+    const { profil } = await profilLaden();
+    const neu = entscheiden(profil, a.id, a.entscheidung, { grund: a.grund || "" });
+    await profilSpeichern(neu);
+    return text({ gespeichert: PROFIL_DATEI, empfehlungen: neu.empfehlungen, offen: (await empfehlungenBerechnen({ profil: neu })).empfehlungen.map((e) => e.id) });
+  }
+  return fehler(`Unbekanntes Werkzeug „${name}“.`);
+}
+
+const ANLEITUNG = `LeifUI Live-Tester: prüft Oberflächen wie echte Testpersonen und schlägt konkrete Änderungen vor.
+Ablauf: 1) leifui_profil lesen. 2) Fehlen Designziel oder Zielgruppe, den Menschen kurz fragen und mit leifui_profil_setzen speichern (nur seine Antworten). 3) leifui_pruefen. 4) Befunde nach Designziel gewichten; Details mit leifui_befund. 5) Empfehlungen nur nennen, nie installieren; Entscheidung mit leifui_empfehlung festhalten. Alles ist abwählbar (Schalter, Empfehlungen aus).`;
+
+/** JSON-RPC-Nachricht beantworten (null = keine Antwort, z. B. bei Benachrichtigungen). */
+export async function nachrichtBeantworten(n) {
+  const antwort = (result) => ({ jsonrpc: "2.0", id: n.id, result });
+  if (n.method === "initialize") return antwort({ protocolVersion: n.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "leifui-live", version: VERSION }, instructions: ANLEITUNG });
+  if (n.method === "ping") return antwort({});
+  if (n.method === "tools/list") return antwort({ tools: WERKZEUGE });
+  if (n.method === "tools/call") {
+    try { return antwort(await werkzeugAufrufen(n.params?.name, n.params?.arguments || {})); }
+    catch (e) { return antwort(fehler(`Fehler: ${e.message}`)); }
+  }
+  if (n.id === undefined || n.id === null) return null;
+  return { jsonrpc: "2.0", id: n.id, error: { code: -32601, message: `Methode ${n.method} unbekannt` } };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const zeilen = createInterface({ input: process.stdin });
+  zeilen.on("line", async (zeile) => {
+    if (!zeile.trim()) return;
+    let n; try { n = JSON.parse(zeile); } catch { process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Kein gültiges JSON" } }) + "\n"); return; }
+    const a = await nachrichtBeantworten(n);
+    if (a) process.stdout.write(JSON.stringify(a) + "\n");
+  });
+}

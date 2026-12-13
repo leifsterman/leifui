@@ -96,7 +96,7 @@ export function paarVorhersagen(modell, aMerkmale, bMerkmale) {
   return { sieger, wahrscheinlichkeit: Math.round(p * 1000) / 1000, differenz: Math.round(score * 1000) / 1000 };
 }
 
-/** Leave-one-out-Kreuzvalidierung über alle gültigen Paare (ehrliche Out-of-Sample-Trefferquote). */
+/** Leave-one-out-Kreuzvalidierung über alle gültigen Paare (Paar-LOO; Webseiten können zwischen Folds überlappen). */
 export function leaveOneOut(paare, merkmaleJeSeite, opt = {}) {
   const gueltig = (paare || []).filter((p) => merkmaleJeSeite?.[p.sieger] && merkmaleJeSeite?.[p.verlierer]);
   let treffer = 0, entschieden = 0;
@@ -110,7 +110,28 @@ export function leaveOneOut(paare, merkmaleJeSeite, opt = {}) {
   return { paare: gueltig.length, entschieden, treffer, quote: entschieden ? treffer / entschieden : null, untere: w.untere, obere: w.obere };
 }
 
-/** Drift-Wächter (Baustein E): meldet, wenn die LOO-Güte um mehr als 5 Pp von einem früheren Stand abweicht. */
+/**
+ * Website-disjunkte Leave-Websites-Out-Validierung (LOWO):
+ * Für jedes Testpaar werden alle Trainingspaare und Merkmalsstatistiken entfernt,
+ * die eine der beiden Seiten des Testpaars enthalten (kein Seiten-/Z-Score-Leakage).
+ */
+export function leaveWebsitesOut(paare, merkmaleJeSeite, opt = {}) {
+  const gueltig = (paare || []).filter((p) => merkmaleJeSeite?.[p.sieger] && merkmaleJeSeite?.[p.verlierer]);
+  let treffer = 0, entschieden = 0, uebersprungen = 0;
+  for (const p of gueltig) {
+    const train = gueltig.filter((q) => q.sieger !== p.sieger && q.sieger !== p.verlierer && q.verlierer !== p.sieger && q.verlierer !== p.verlierer);
+    if (!train.length) { uebersprungen++; continue; }
+    const trainMerkmale = Object.fromEntries(Object.entries(merkmaleJeSeite).filter(([k]) => k !== p.sieger && k !== p.verlierer));
+    const m = logistikPaareTrainieren(train, trainMerkmale, opt);
+    if (!m.merkmale.length) { uebersprungen++; continue; }
+    const v = paarVorhersagen(m, merkmaleJeSeite[p.sieger], merkmaleJeSeite[p.verlierer]);
+    if (v.sieger !== "gleich") { entschieden++; if (v.sieger === "erste") treffer++; }
+  }
+  const w = wilson(treffer, entschieden);
+  return { paare: gueltig.length, entschieden, treffer, uebersprungen, quote: entschieden ? treffer / entschieden : null, untere: w.untere, obere: w.obere };
+}
+
+/** Drift-Wächter (Baustein E): meldet, wenn die Güte um mehr als 5 Pp von einem früheren Stand abweicht. */
 export function driftPruefen(altQuote, neuQuote, { schwelle = 0.05 } = {}) {
   if (altQuote == null || neuQuote == null) return { drift: false, diff: 0, text: "Kein früherer Stand zum Vergleich." };
   const diff = neuQuote - altQuote;
@@ -120,14 +141,15 @@ export function driftPruefen(altQuote, neuQuote, { schwelle = 0.05 } = {}) {
 }
 
 /** Markdown-Bericht der Lernschicht (ändert nichts selbst; nur Vorschlag). */
-export function lernschichtBericht(modell, loo, { drift = null, quelle = "goldset-markt.json" } = {}) {
+export function lernschichtBericht(modell, loo, { lowo = null, drift = null, quelle = "goldset-markt.json" } = {}) {
   const pr = (x) => (x == null ? "–" : `${Math.round(x * 100)} %`);
   const sortiert = Object.entries(modell.gewichte || {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const z = [
     "# LeifUI Lernschicht – Gütebericht (Vorschlag)",
     "",
     `Quelle: ${quelle} (${modell.paare} Paare, ${modell.merkmale.length} Merkmale)`,
-    `- Leave-one-out-Trefferquote: **${loo.treffer}/${loo.entschieden} = ${pr(loo.quote)}** (95 %-Wilson: ${pr(loo.untere)}–${pr(loo.obere)})`,
+    ...(lowo ? [`- Leave-Websites-Out (website-disjunkt): **${lowo.treffer}/${lowo.entschieden} = ${pr(lowo.quote)}** (95 %-Wilson: ${pr(lowo.untere)}–${pr(lowo.obere)}${lowo.uebersprungen ? `, ${lowo.uebersprungen} übersprungen` : ""})`] : []),
+    `- Leave-one-out-Trefferquote: **${loo.treffer}/${loo.entschieden} = ${pr(loo.quote)}** (95 %-Wilson: ${pr(loo.untere)}–${pr(loo.obere)}; Paar-LOO: Webseiten können zwischen Training und Test überlappen)`,
     `- Trainings-Trefferquote: ${modell.trefferTrain}/${modell.paare} = ${pr(modell.quoteTrain)}`,
     ...(drift ? [`- Drift-Wächter: ${drift.text}`] : []),
     "",
@@ -137,7 +159,7 @@ export function lernschichtBericht(modell, loo, { drift = null, quelle = "goldse
     "|---|---:|---|",
     ...sortiert.map(([k, v]) => `| ${k} | ${v >= 0 ? "+" : ""}${v.toFixed(3)} | ${v > 0.05 ? "höher bevorzugt" : v < -0.05 ? "niedriger bevorzugt" : "kaum Einfluss"} |`),
     "",
-    "Hinweis: Dieser Lauf ändert keine Regeln automatisch. Gewichte gelten nur als Orientierung (○), solange die Quote unter 80 % der Menschen-Obergrenze liegt.",
+    "Hinweis: Dieser Lauf ändert keine Regeln automatisch. Paar-LOO ohne Website-Trennung kann die Generalisierung überschätzen; maßgeblich für ungesehene Apps sind website-disjunkte Splits (LOWO) sowie ein unabhängiger Testsatz mit anderen Apps und Bewertern.",
   ];
   return z.join("\n");
 }

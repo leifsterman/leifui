@@ -90,15 +90,13 @@ Was Stufe 3 misst, stellt die Zahlen von Stufe 1 nach.
 
 ## Was eine Testperson ist
 
-- **Altersmodell (12 bis 90 Jahre):** Lesetempo, Lesekompetenz (PIAAC), Sehen, Feinmotorik,
-  Geduld, Lieblingsfarbigkeit, Gewohnheiten aus anderen Apps. Jede Zahl hat eine Quelle oder
-  ist als Annahme markiert.
+- **Altersmodell (12 bis 90 Jahre):** Parametrisierte Heuristik aus Literaturwerten oder markierten Annahmen (Lesetempo, PIAAC-Lesekompetenz, Kontrast-/Schriftbedarf, Motorik, Geduld, Vorlieben). **Wichtig:** Menschen gleichen Alters unterscheiden sich erheblich; die Profile sind keine repräsentative Personengruppe, sondern Vergleichssonden. Kalibrierung mit echten Menschen (`TESTPROTOKOLL.md`, `leifui kalibrieren`) bleibt entscheidend.
 - **Gerät:** Handy mit Daumen (ein- oder zweihändig) oder PC mit Maus.
 - **Ziele:** Aufgaben wie „Suche finden“, „Kontakt finden“, „Termin eintragen“.
 - **Benannte Personas** (Jonas 18, Sara 30) sind Beispiele mit Lebenslauf für die KI-Stufe.
   Ihre Zahlen kommen aus dem Altersmodell.
 
-## Sieben Bereiche statt einer Note
+## Sieben Bereiche und getrennte Evidenz-Ebenen statt Gesamtnote
 
 | Bereich | Frage | Beispiele für Befunde |
 |---|---|---|

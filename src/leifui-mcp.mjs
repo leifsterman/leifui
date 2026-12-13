@@ -65,7 +65,7 @@ export const WERKZEUGE = [
   },
   {
     name: "leifui_bericht",
-    description: "Gesamtbericht der eigenen App: Marktposition (KI-Juror gegen gute und schwache Referenz-Apps), Gesamtnote, Schwachstellen mit Stelle, Problem und konkretem Vorschlag, optional mit Erkunder. Braucht Referenzbilder (gold-apps im Berichtsordner).",
+    description: "Gesamtbericht der eigenen App: Marktposition (KI-Juror gegen gute und schwache Referenz-Apps), getrenntes Ebenen-Profil (●/◐/○, ohne künstliche Gesamtnote), Schwachstellen mit Stelle, Problem und konkretem Vorschlag, optional mit Erkunder. Braucht Referenzbilder (gold-apps im Berichtsordner).",
     inputSchema: { type: "object", additionalProperties: false, properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string" }, seriell: { type: "string" }, ziel: { type: "string", description: "Designziel" }, erkunden: { type: "boolean", description: "Zusätzlich durchklicken" } } },
   },
   {
@@ -188,7 +188,7 @@ export async function werkzeugAufrufen(name, a = {}) {
   if (name === "leifui_guete") {
     const baseline = JSON.parse(await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").catch(() => "null"));
     const training = JSON.parse(await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").catch(() => "null"));
-    return text({ jurorBaseline: baseline, lernschicht: training ? { zeit: training.zeit, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
+    return text({ jurorBaseline: baseline, lernschicht: training ? { zeit: training.zeit, lowo: training.lowo ?? null, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
   }
   if (name === "leifui_vertiefen") {
     try { return text(await vertiefenErstellen(a)); }

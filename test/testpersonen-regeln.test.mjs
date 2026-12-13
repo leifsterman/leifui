@@ -280,6 +280,9 @@ test("Nutzen vor Politur: Finden wiegt dreifach, Geschmack halb; Kernaufgabe ist
   assert.equal(kernaufgabe(l).aufgabe, "termin");
   const md = berichtMd([l], { personas: [jonas], regeln: regelCheck([l]) });
   assert.ok(md.includes("**Kernaufgabe „termin“:** ❌") && md.includes("_(Politur)_"));
+  assert.match(md, /Parametrisierte Heuristik/);
+  assert.match(md, /Menschen gleichen Alters unterscheiden sich erheblich/);
+  assert.match(md, /echten Menschen/);
   // Der Vorschlag zur verlorenen Aufgabe steht vor der Politur.
   assert.ok(md.indexOf("Den gesuchten Weg") < md.indexOf("_Politur:_"));
 });

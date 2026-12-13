@@ -32,22 +32,72 @@ export function schwachstellen({ juror = [], erkunder = [], personen = [] } = {}
   return eindeutig.sort((a, b) => RANG[a.schwere] - RANG[b.schwere] || b.belege - a.belege).slice(0, max);
 }
 
-/** Gesamtnote 0–100 aus Marktposition und Schwachstellen (Orientierung, keine Messung). */
+/**
+ * Trennt Befunde und Einordnung strikt nach Evidenz-Ebene statt einer künstlichen 0–100-Gesamtnote.
+ * ● objektiv (Erkunder-Struktur/Regeln), ◐ verhalten (simulierte Testpersonen), ○ vergleich (visueller KI-Paarvergleich).
+ */
+export function ebenenProfil(markt, stellen = []) {
+  const zaehle = (quelle) => {
+    const liste = stellen.filter((s) => s.quelle === quelle);
+    return { anzahl: liste.length, hoch: liste.filter((s) => s.schwere === "hoch").length };
+  };
+  const er = zaehle("Erkunder");
+  const tp = zaehle("Testpersonen");
+  const ju = zaehle("Juror");
+  return {
+    objektiv: { symbol: "●", titel: "Messbare Struktur & Regeln", ...er },
+    verhalten: { symbol: "◐", titel: "Simuliertes Nutzungsverhalten", ...tp },
+    vergleich: {
+      symbol: "○",
+      titel: "Visueller KI-Paarvergleich",
+      ...ju,
+      stufe: markt.stufe,
+      gegenGut: markt.gegenGut.quote,
+      gegenSchwach: markt.gegenSchwach.quote,
+      pruefsteinVerletzt: markt.pruefsteinVerletzt,
+    },
+  };
+}
+
+/**
+ * @deprecated Frühere 0–100-Gesamtnote; im Gesamtbericht durch das getrennte `ebenenProfil` ersetzt.
+ * Bleibt vorübergehend für bestehende Importe erhalten und wird in neuen Berichten nicht mehr ausgegeben.
+ */
 export function gesamtnote(markt, stellen) {
   const basis = markt.gegenGut.quote == null ? 50 : Math.round(markt.gegenGut.quote * 80 + (markt.gegenSchwach.quote ?? 0.5) * 20);
   const abzug = stellen.reduce((s, x) => s + (x.schwere === "hoch" ? 4 : x.schwere === "mittel" ? 2 : 0.5), 0);
   return Math.max(0, Math.min(100, Math.round(basis - Math.min(abzug, 25))));
 }
 
-export function berichtMarkdown({ app, ziel, markt, stellen, note, erkunderBildschirme = 0, referenzen = 0, grenzen = [] }) {
+export function berichtMarkdown({ app, ziel, markt, stellen, profil = null, erkunderBildschirme = 0, referenzen = 0, grenzen = [] }) {
   const pr = (x) => (x == null ? "–" : `${Math.round(x * 100)} %`);
-  const z = [`# LeifUI Gesamtbericht: ${app}`, "", `Designziel: ${ziel}`, "", `**Gesamtnote ${note} von 100** (Orientierung aus Marktposition und Schwachstellen, keine Messung).`, "", "## Marktposition", "",
-    `Verglichen mit ${referenzen} Referenz-Apps (je Paar zwei Läufe, Reihenfolge vertauscht):`, "", `- gegen gute Apps: ${pr(markt.gegenGut.quote)} Siege (${markt.gegenGut.entschieden} von ${markt.gegenGut.paare} Paaren entschieden)`, `- gegen schwache Apps: ${pr(markt.gegenSchwach.quote)} Siege (${markt.gegenSchwach.entschieden} von ${markt.gegenSchwach.paare})`, `- Einordnung: **${markt.stufe}**`];
+  const p = profil || ebenenProfil(markt, stellen);
+  const z = [
+    `# LeifUI Gesamtbericht: ${app}`,
+    "",
+    `Designziel: ${ziel}`,
+    "",
+    "## Befund-Profil nach Evidenz-Ebene",
+    "",
+    `- **${p.objektiv.symbol} ${p.objektiv.titel}:** ${p.objektiv.anzahl} Befunde (${p.objektiv.hoch} hoch)`,
+    `- **${p.verhalten.symbol} ${p.verhalten.titel}:** ${p.verhalten.anzahl} Befunde (${p.verhalten.hoch} hoch)`,
+    `- **${p.vergleich.symbol} ${p.vergleich.titel}:** ${p.vergleich.anzahl} Hinweise (${p.vergleich.hoch} hoch) · ${markt.stufe}`,
+    "",
+    "Messbare Regeln, simuliertes Verhalten und visueller Vergleich werden bewusst nicht zu einer scheinbar objektiven Gesamtnote zusammengefasst.",
+    "",
+    "## Marktposition",
+    "",
+    `Verglichen mit ${referenzen} Referenz-Apps (je Paar zwei Läufe, Reihenfolge vertauscht):`,
+    "",
+    `- gegen gute Apps: ${pr(markt.gegenGut.quote)} Siege (${markt.gegenGut.entschieden} von ${markt.gegenGut.paare} Paaren entschieden)`,
+    `- gegen schwache Apps: ${pr(markt.gegenSchwach.quote)} Siege (${markt.gegenSchwach.entschieden} von ${markt.gegenSchwach.paare})`,
+    `- Einordnung: **${markt.stufe}**`,
+  ];
   if (markt.hinweis) z.push("", `> ${markt.hinweis}`);
   z.push("", "## Schwachstellen und Vorschläge", "");
   if (!stellen.length) z.push("Keine Schwachstellen gefunden.");
   stellen.forEach((s, i) => z.push(`${i + 1}. **[${s.schwere}] ${s.stelle}** (${s.quelle}${s.belege > 1 ? `, ${s.belege}×` : ""})  \n   Problem: ${s.problem}  \n   Vorschlag: ${s.vorschlag || "–"}`));
   if (erkunderBildschirme) z.push("", `Der Erkunder hat ${erkunderBildschirme} Bildschirm(e) durchgeklickt.`);
-  z.push("", "## Grenzen", "", ...[...grenzen, "Der Juror ist ein Sprachmodell mit Rubrik; gemessen auf Marktpaaren (siehe TRAINING-KONZEPT.md), nicht auf deiner App.", "Das Urteil über Geschmack bleibt beim Menschen."].map((g) => `- ${g}`));
+  z.push("", "## Grenzen", "", ...[...grenzen, "Der Juror ist ein Sprachmodell mit Rubrik; gemessen auf Marktpaaren (siehe TRAINING-KONZEPT.md), nicht auf deiner App.", "Das Urteil über Geschmack, Ästhetik und Passung bleibt beim Menschen."].map((g) => `- ${g}`));
   return z.join("\n");
 }

@@ -7,7 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DATEN, berichtBasis, projektWurzel } from "./orte.mjs";
-import { merkmaleExtrahieren, leaveOneOut } from "./lernschicht-regeln.mjs";
+import { merkmaleExtrahieren, leaveOneOut, leaveWebsitesOut } from "./lernschicht-regeln.mjs";
 import { bewerterAuswerten, pruefstandTabelle } from "./pruefstand-regeln.mjs";
 
 const lesen = async (d) => JSON.parse(await readFile(d, "utf8"));
@@ -35,9 +35,24 @@ export async function pruefstandLaufen({ goldDatei = path.join(DATEN, "goldset-e
     }
 
     const merkmaleJeSeite = Object.fromEntries(daten.map((d) => [d.design, merkmaleExtrahieren(d, { uiclip: uiclip[d.design] ?? null })]));
+    const lowo = leaveWebsitesOut(paare, merkmaleJeSeite);
+    eintraege.push({
+      name: "Lernschicht (Leave-Websites-Out)",
+      typ: "Merkmale",
+      paare: lowo.paare,
+      entschieden: lowo.entschieden,
+      treffer: lowo.treffer,
+      unsicher: lowo.paare - lowo.entschieden,
+      quote: lowo.quote,
+      abdeckung: lowo.paare ? lowo.entschieden / lowo.paare : null,
+      untere: lowo.untere,
+      obere: lowo.obere,
+      hinweis: "Website-disjunkt (kein Seiten-Leakage)",
+    });
+
     const loo = leaveOneOut(paare, merkmaleJeSeite);
     eintraege.push({
-      name: "Lernschicht (Bradley-Terry LOO)",
+      name: "Lernschicht (Paar-LOO)",
       typ: "Merkmale",
       paare: loo.paare,
       entschieden: loo.entschieden,
@@ -47,7 +62,7 @@ export async function pruefstandLaufen({ goldDatei = path.join(DATEN, "goldset-e
       abdeckung: loo.paare ? loo.entschieden / loo.paare : null,
       untere: loo.untere,
       obere: loo.obere,
-      hinweis: "Out-of-Sample auf 5 Merkmalen",
+      hinweis: "Paar-LOO (Webseiten überlappen zwischen Folds)",
     });
   }
 

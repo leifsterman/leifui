@@ -32,9 +32,10 @@ Most UI/UX tools either return vague, uncalibrated LLM opinions ("Score: 84/100"
 
 LeifUI deliberately separates deterministic checks from behavioral models and AI-generated judgments. A rule-based accessibility finding is not the same kind of evidence as a simulated persona result or an LLM design opinion.
 
-The current human-labeled comparison set contains 42 stable pairwise judgments from one evaluator across 18 public websites. It is useful for developing the workflow, but it is small, subjective, and not representative of users in general. Pair-level cross-validation may also overestimate generalization when the same website appears in both training and test folds. Independent evaluators, more websites, and website-level holdouts are needed before making broad accuracy claims.
-
-Simulated ages and personas are models, not substitutes for usability studies with real participants. AI scores are decision support, not objective measurements of design quality. Treat all aggregate scores as diagnostic signals and inspect the underlying evidence.
+- **Goldset & Website Leakage (A):** `daten/goldset-markt.json` contains 42 stable pairwise judgments from one evaluator across 18 public websites. It is useful for developing the workflow, not a representative measure of general human perception. Because pair-level Leave-One-Out (LOO) allows the same website to appear in both training and test folds, `leifui trainieren` and `leifui pruefstand` report strictly website-disjoint **Leave-Websites-Out (LOWO)** validation first (`goldset-experten.json`: **65 % LOWO** vs. 83 % pair-LOO; `goldset-markt.json`: **69 % LOWO** vs. 71 % pair-LOO). Independent datasets with unseen apps and multiple human evaluators are required for broader claims.
+- **Accuracy & Repeatability Claims (B):** The reported **84–87 %** reflects judge agreement with one rater on those 42 homepage pairs — **not** 84–87 % agreement with general human perception. Likewise, **94 % repeat-run self-consistency** (32/34) measures stability of the same LLM judge across two runs, **not** human inter-rater reliability.
+- **Simulated Personas (C):** Age-based personas (12–90 years) are parameterized heuristic probes (reading speed, patience, motor targeting, scent search), not representative demographic groups. Real people of the same age differ widely, so real-user observation (`TESTPROTOKOLL.md`, `leifui kalibrieren`) remains essential.
+- **No Single Overall Grade (D):** Contrast, target sizes, and spacing are measurable (`●`), while clarity, hierarchy, aesthetics, and goal fit are not (`◐`/`○`). `leifui bericht` therefore outputs separated evidence layers (`●` / `◐` / `○`) and never collapses them into a pseudo-objective 0–100 overall grade.
 
 ## Search terms
 
@@ -82,13 +83,13 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui urteil --sieger A --verlierer B` | Records human pairwise judgments locally (`.leifui/gold/urteile.json`) and tracks self-consistency. |
 | `leifui ziele [profile]` | List or blend **design-goal profiles** (`ultra-minimal`, `dicht-profi`, `verspielt`, `barrierearm`, `neobrutalismus`, e.g. `ultra-minimal:70,verspielt:30`). |
 | `leifui synthese [--url <url>]` | **Synthetic defect sensitivity gate:** injects 8 known UI/UX defects offline (**8/8 = 100 %**) or live into Playwright via CSS (**7/8 = 88 %** in browser probe). |
-| `leifui trainieren [--goldset experten\|markt]` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with Leave-One-Out validation and drift guard. Note: pair-level LOO is exploratory because the same websites can appear across folds. |
-| `leifui pruefstand [--goldset experten\|markt]` | **Exploratory benchmark:** compares rule scores, UIClip, feature learner (**83 % LOO** on Designer/Expert goldset vs. **66 %** rules / **55 %** UIClip), and AI judge (**87 %** Claude Sonnet on market goldset). Results are specific to each dataset. |
+| `leifui trainieren [--goldset experten\|markt]` | **Pairwise feature learning layer** (L2-regularized Bradley-Terry logistic regression) with strictly website-disjoint **Leave-Websites-Out (LOWO)**, pair-level LOO, and drift guard. |
+| `leifui pruefstand [--goldset experten\|markt]` | **Exploratory benchmark:** compares rule scores, UIClip, feature learner (**65 % website-disjoint LOWO** / **83 % pair-LOO** on Designer/Expert goldset vs. **66 %** rules / **55 %** UIClip; **69 % LOWO** on market goldset), and LLM judge (**87 %** / **84 %** single-rater match on 42 market pairs). |
 | `leifui goldset [--schreiben]` | Build/refresh the **Designer & Expert Goldset** (`daten/goldset-experten.json`) from curated references and App Breakdown expert ratings (no self-bias). |
 | `leifui diff <a> <b>` | **Semantic layout diff:** detects vanished, clipped, overlapping, shrunken, and shifted UI elements without pixel-diff noise. |
 | `leifui update` | Checks GitHub Releases for a newer LeifUI version and prints the safe manual update command. |
 | `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
-| `leifui bericht --url <url>` | Overall app report with market position vs. reference apps and deduplicated prioritized issues. |
+| `leifui bericht --url <url>` | App report with **separated evidence layers (`●`/`◐`/`○`, no artificial overall grade)**, market position vs. reference apps, and deduplicated issues. |
 | `leifui ui --offen` | Local web UI (`127.0.0.1` + random access token) with AI provider switch (`claude`/`codex`/`gemini`), design-goal profiles, sensitivity check, training dashboard, Android live screen, and click-to-prompt feedback. |
 | `leifui android --paket <id>` | Audit native/hybrid Android apps via `adb` (`uiautomator` + `screencap` / WebView). |
 | `leifui windows --titel "<name>"` | Audit native Windows desktop programs via built-in UI Automation (Narrator names, target size, estimated contrast; `--liste` lists windows). |

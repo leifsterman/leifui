@@ -51,14 +51,14 @@ Gemini liest dabei `gemini-extension.json` und `GEMINI.md`. Danach genügt in je
 ```
 leifui ui --offen                 # lokale Oberfläche (nur 127.0.0.1, Zugriffstoken in der Adresse)
 leifui erkunden --url https://…   # App durchklicken, Inkonsistenzen + replay.html + ARIA-Snapshot erzeugen
-leifui bericht --android <paket>  # Gesamtbericht: Marktposition, Note, Schwachstellen mit Vorschlägen (braucht Referenzbilder)
+leifui bericht --android <paket>  # Gesamtbericht: getrennte Ebenen (●/◐/○), Marktposition & Schwachstellen (ohne Gesamtnote)
 leifui regression                 # Juror gegen das feste Goldset messen, mit Baseline vergleichen (Exit 1 nur bei deutlichem Rückgang)
 leifui varianten <ordner>         # 2–20 Entwürfe bewerten und per Bradley-Terry einordnen (--anbieter claude|codex|gemini)
 leifui vertiefen --rennen …       # Gewählte Variante verfeinern + Playwright-Sperrklinken-Test erzeugen
 leifui urteil --sieger A --verlierer B  # Eigenes Paarurteil lokal speichern & Selbststabilität messen
 leifui ziele [profil]             # Designziel-Profile anzeigen oder mischen (z. B. ultra-minimal:70,verspielt:30)
 leifui synthese [--url …|--sitzung] # Sensibilitätstest: 8 synthetische Designfehler prüfen (offline oder live im Browser)
-leifui trainieren                 # Merkmals-Lernschicht (Bradley-Terry/Logistik) trainieren & LOO-Güte berichten
+leifui trainieren                 # Merkmals-Lernschicht trainieren: Leave-Websites-Out (website-disjunkt) & Paar-LOO
 leifui pruefstand [--goldset experten|markt] # Phase-7-Marktvergleich (Standard: Designer/Experten-Goldset)
 leifui goldset [--schreiben]      # Designer- & Experten-Goldset (goldset-experten.json) aktualisieren
 leifui diff vorher.json nachher.json # Semantischer Layout-Diff (verschwunden, abgeschnitten, überlappt)
@@ -261,3 +261,10 @@ Gleicht echte Testergebnisse ([TESTPROTOKOLL.md](TESTPROTOKOLL.md)) mit der Simu
 
 Die Simulation klickt nur innerhalb derselben Seite, lehnt Cookie-Hinweise ab, tippt nichts
 ein und klickt nie Kaufen, Senden, Löschen oder Abmelden.
+
+## Grenzen und Einordnung (Methodik)
+
+- **Goldset & Leakage:** `goldset-markt.json` umfasst 42 stabile Paare aus 18 Webseiten eines einzelnen Bewerters. Das ist ein erster Entwicklungs-Datensatz, keine repräsentative menschliche Qualitätsmessung. Da Paar-LOO dieselben Webseiten in Training und Test überlappen lässt, weist `leifui trainieren` und `leifui pruefstand` zusätzlich strikt website-disjunktes **Leave-Websites-Out (LOWO)** aus (z. B. `goldset-experten.json`: **65 % LOWO** vs. 83 % Paar-LOO; `goldset-markt.json`: **69 % LOWO** vs. 71 % Paar-LOO). Für allgemeine Aussagen sind unabhängige Apps und mehrere menschliche Bewerter nötig.
+- **Genauigkeit & Selbststabilität:** Die gemessenen **84–87 %** zeigen Übereinstimmung des KI-Jurors mit dem einen Bewerter auf diesen 42 Marktpaaren – nicht 84–87 % Übereinstimmung mit allgemeiner menschlicher Wahrnehmung. **94 % Selbststabilität** (32/34) misst nur die Wiederholungskonsistenz desselben Sprachmodells über zwei Läufe, nicht menschliche Zuverlässigkeit.
+- **Simulierte Testpersonen:** Alters-Profile (12–90 Jahre) sind parametrisierte Heuristiken. Menschen gleichen Alters unterscheiden sich erheblich in Lesetempo, Geduld, Motorik und Suchverhalten; deshalb ersetzen Simulationen niemals echte Testpersonen (`TESTPROTOKOLL.md`, `leifui kalibrieren`).
+- **Keine künstliche Gesamtnote:** Kontrast, Zielgrößen und Abstände sind gut messbar (`●`); Verständlichkeit, Hierarchie, Passung und Ästhetik bleiben heuristisch oder geschmacksabhängig (`◐`/`○`). `leifui bericht` trennt deshalb diese Ebenen und verzichtet bewusst auf eine scheinobjektive 0–100-Gesamtnote.

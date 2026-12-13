@@ -12,7 +12,7 @@ import { browserSitzung, sitzungsProfil } from "./browser-sitzung.mjs";
 import { jurorVergleich, rubrikLaden } from "./juror.mjs";
 import { zielProfilAufloesen } from "./ziele.mjs";
 import { rubrikFuerZiel } from "./ziele-regeln.mjs";
-import { marktPosition, schwachstellen, gesamtnote, berichtMarkdown } from "./bericht-regeln.mjs";
+import { marktPosition, schwachstellen, ebenenProfil, berichtMarkdown } from "./bericht-regeln.mjs";
 
 /** Referenzen wählen (gleich viele gute und schwache, wiederholbar). */
 export function referenzenWaehlen(daten, ordner, n = 3, seed = 3) {
@@ -38,10 +38,10 @@ export async function bericht({ eigenesBild, app, ziel, zielprofil = null, rubri
   for (const e of ergebnisse) { for (const h of e.l1?.hinweise || []) if (h.bild === "A") juror.push(h); for (const h of e.l2?.hinweise || []) if (h.bild === "B") juror.push(h); }
   const markt = marktPosition(ergebnisse.map(({ name, gruppe, urteil }) => ({ name, gruppe, urteil })));
   const stellen = schwachstellen({ juror, erkunder, personen });
-  const note = gesamtnote(markt, stellen);
+  const profil = ebenenProfil(markt, stellen);
   const grenzen = [];
   if (referenzen.length < 6) grenzen.push(`Nur ${referenzen.length} Referenzen; die Marktposition ist grob.`);
-  return { markt, stellen, note, ergebnisse, md: berichtMarkdown({ app, ziel: zielText, markt, stellen, note, erkunderBildschirme, referenzen: referenzen.length, grenzen }) };
+  return { markt, stellen, profil, ergebnisse, md: berichtMarkdown({ app, ziel: zielText, markt, stellen, profil, erkunderBildschirme, referenzen: referenzen.length, grenzen }) };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -74,7 +74,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   const b = await bericht({ eigenesBild: eigenes, app, ziel, zielprofil: arg("zielprofil", undefined), rubrikName: arg("rubrik", "rubrik"), referenzen, erkunder: erk, erkunderBildschirme: erkBild, modell: arg("modell", "sonnet"), anbieter: arg("anbieter", process.env.LEIFUI_ANBIETER || "claude"), protokoll: (t) => console.log(t) });
   await writeFile(path.join(ausgabe, "gesamtbericht.md"), b.md);
-  await writeFile(path.join(ausgabe, "gesamtbericht.json"), JSON.stringify({ app, ziel, note: b.note, markt: b.markt, stellen: b.stellen }, null, 2));
-  console.log(`\nGesamtnote ${b.note}/100 · ${b.markt.stufe}\n${b.stellen.slice(0, 5).map((s) => `  [${s.schwere}] ${s.stelle}: ${s.problem}`).join("\n")}\nBericht: ${path.join(ausgabe, "gesamtbericht.md")}`);
+  await writeFile(path.join(ausgabe, "gesamtbericht.json"), JSON.stringify({ app, ziel, profil: b.profil, markt: b.markt, stellen: b.stellen }, null, 2));
+  console.log(`\n● Struktur/Regeln: ${b.profil.objektiv.anzahl} · ◐ Verhalten: ${b.profil.verhalten.anzahl} · ○ Vergleich: ${b.markt.stufe}\n${b.stellen.slice(0, 5).map((s) => `  [${s.schwere}] ${s.stelle}: ${s.problem}`).join("\n")}\nBericht: ${path.join(ausgabe, "gesamtbericht.md")}`);
   await Promise.race([schliessen(), new Promise((r) => setTimeout(r, 4000))]); process.exit(0);
 }

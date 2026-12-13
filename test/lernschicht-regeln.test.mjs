@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { merkmaleExtrahieren, standardisieren, logistikPaareTrainieren, paarVorhersagen, leaveOneOut, driftPruefen, lernschichtBericht } from "../src/lernschicht-regeln.mjs";
+import { merkmaleExtrahieren, standardisieren, logistikPaareTrainieren, paarVorhersagen, leaveOneOut, leaveWebsitesOut, driftPruefen, lernschichtBericht } from "../src/lernschicht-regeln.mjs";
 
 test("Lernschicht: Merkmale extrahieren und Z-standardisieren", () => {
   const m = merkmaleExtrahieren({ punkte: 70, ampel: "🟢🟢🟡🔴", probleme: ["x"] }, { uiclip: 0.85 });
@@ -39,7 +39,32 @@ test("Lernschicht: logistische Regression lernt klares Signal ohne Positionsneig
 
   const loo = leaveOneOut(paare, merkmale);
   assert.equal(loo.quote, 1);
+  const lowo = leaveWebsitesOut(
+    [
+      { sieger: "a1", verlierer: "a2" },
+      { sieger: "b1", verlierer: "b2" },
+      { sieger: "c1", verlierer: "c2" },
+    ],
+    {
+      a1: { punkte: 90 }, a2: { punkte: 30 },
+      b1: { punkte: 85 }, b2: { punkte: 25 },
+      c1: { punkte: 80 }, c2: { punkte: 20 },
+    },
+  );
+  assert.equal(lowo.quote, 1);
+  assert.equal(lowo.uebersprungen, 0);
+
+  // Geteilte Hub-Webseite: alle Paare teilen "hub" -> muss im LOWO übersprungen werden (kein Leakage).
+  const hubLowo = leaveWebsitesOut(
+    [{ sieger: "hub", verlierer: "a" }, { sieger: "hub", verlierer: "b" }],
+    { hub: { punkte: 90 }, a: { punkte: 30 }, b: { punkte: 20 } },
+  );
+  assert.equal(hubLowo.entschieden, 0);
+  assert.equal(hubLowo.uebersprungen, 2);
+
   const drift = driftPruefen(0.7, 0.8);
   assert.equal(drift.drift, true);
-  assert.match(lernschichtBericht(modell, loo, { drift }), /Leave-one-out-Trefferquote/);
+  const bericht = lernschichtBericht(modell, loo, { lowo, drift });
+  assert.match(bericht, /Leave-Websites-Out \(website-disjunkt\)/);
+  assert.match(bericht, /Leave-one-out-Trefferquote/);
 });

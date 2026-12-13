@@ -48,6 +48,7 @@ und im Aufgabenkatalog der App festgehalten.
 | Eingabeaufwand | Zeichen, Feldwechsel, Auswahllisten | ● gemessen |
 | Verlauf | Rückschritte, Sackgassen, Wiederholungen, Fehltaps (Tap ohne Wirkung), Rückgängig | ● gemessen |
 | KLM-Zeit | Tastenschlag K, Zeigen P (Fitts), Hand-Wechsel H, Denken M nach Card/Moran/Newell | ◐ Modell |
+| Warten, Springen, Sackgassen | Wartezeit je Tap (offene Netzanfragen und DOM-Ruhe), Layout-Verschiebung ohne eigene Eingabe, neue Ansicht ohne sichtbaren Ausweg | ● gemessen (Sackgasse ○ Hinweis) |
 | Wirkungsgrad | Idealweg ÷ tatsächlicher Weg, getrennt für Taps und Daumenweg (1,0 = ideal) | ● aus Messwerten |
 | Erster-Versuch-Erfolg | Anteil der Tester, die die Aufgabe ohne Sackgasse lösen | ◐ Schwarm |
 | Entdeckbarkeit | Anteil, der die Hauptaktion beim ersten Blick findet, ohne Hinweis | ◐ Schwarm |

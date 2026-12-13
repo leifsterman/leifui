@@ -101,7 +101,7 @@ const traege = `<!doctype html><html lang="de"><meta name="viewport" content="wi
 <script>laden.onclick=async()=>{const t=await (await fetch("https://leifui.test/eintraege")).json();for(const x of t){const li=document.createElement("li");li.textContent=x;l.append(li)}}</script>`;
 const springend = `<!doctype html><html lang="de"><meta name="viewport" content="width=device-width"><style>body{margin:0;font:16px sans-serif}li{height:60px}button{width:200px;height:56px;margin:0 0 0 120px}</style>
 <div id="oben"></div><ul>${"<li>Eintrag</li>".repeat(8)}</ul><button id="weiter">Weiter</button>
-<script>setTimeout(()=>{oben.style.height="160px";oben.textContent="Angebot"},100)</script>`;
+<script>setTimeout(()=>{oben.style.height="160px";oben.textContent="Angebot"},800)</script>`;
 
 test("Gegenprobe im Browser: Warten und Springen werden gemessen", { skip: !chromium && "kein Chromium für Playwright installiert", timeout: 60000 }, async () => {
   const browser = await chromium.launch();
@@ -119,10 +119,22 @@ test("Gegenprobe im Browser: Warten und Springen werden gemessen", { skip: !chro
     assert.ok(k.wartezeitMaxS >= 1.4 && k.wartezeitMaxS < 3, `Warten ${k.wartezeitMaxS} s`);
     assert.ok(befundeAus(k).some((b) => b.art === "warten"));
 
-    await page.setContent(springend);
-    const r2 = await bedienRekorder(page, { warteMs: 50 });
-    await page.waitForTimeout(400);
-    await r2.tippe(page.locator("#weiter"));
+    // Eine Dauer-Animation (JS ändert ständig Attribute) darf weder Warten vortäuschen noch Fehltaps verdecken.
+    const page3 = await ctx.newPage();
+    await page3.setContent(`<!doctype html><html lang="de"><meta name="viewport" content="width=device-width"><style>body{margin:0}p{margin:300px 0 0 120px;width:200px;height:56px}</style>
+<div id="uhr" data-t="0"></div><svg width="40" height="40"><circle id="k" r="5" cx="5" cy="5"/></svg><p id="text">Nur Text</p>
+<script>setInterval(()=>{uhr.dataset.t=Date.now();k.setAttribute("cx",String(5+Math.random()*30))},16)</script>`);
+    const r3 = await bedienRekorder(page3, { warteMs: 50 });
+    await r3.tippe(page3.locator("#text"));
+    const k3 = r3.kennzahlen();
+    assert.equal(k3.fehltaps, 1, "Tap auf Text bleibt ein Fehltap trotz Animation");
+    assert.ok(k3.wartezeitMaxS < 1, `Animation ist kein Warten: ${k3.wartezeitMaxS} s`);
+
+    const page2 = await ctx.newPage();
+    await page2.setContent(springend);
+    const r2 = await bedienRekorder(page2, { warteMs: 50 });
+    await page2.waitForTimeout(1200);
+    await r2.tippe(page2.locator("#weiter"));
     const k2 = r2.kennzahlen();
     assert.ok(k2.layoutVerschiebung > 0.1, `Springen ${k2.layoutVerschiebung}`);
     assert.ok(befundeAus(k2).some((b) => b.art === "springt"));

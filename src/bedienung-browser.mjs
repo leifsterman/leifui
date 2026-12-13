@@ -17,8 +17,27 @@ export { kontextFuer };
 // Läuft in der Seite: Zähler für DOM-Änderungen und eine Signatur der sichtbaren Bedienelemente.
 const SEITEN_HELFER = () => {
   if (window.__leifuiBed) return;
-  const st = { mut: 0, letzteMut: performance.now(), verschiebung: 0 };
-  new MutationObserver((l) => { st.mut += l.length; st.letzteMut = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const st = { mut: 0, letzteMut: performance.now(), verschiebung: 0, lernen: false };
+  // Hintergrundrauschen: Elemente, die sich ohne Zutun ändern (Dauer-Animationen, Uhren). Sie zählen nicht als Reaktion.
+  const rauschen = new WeakSet();
+  const traeger = (t) => {
+    let e = t?.nodeType === 1 ? t : t?.parentElement;
+    let svg = e?.closest?.("svg");
+    while (svg?.parentElement?.closest("svg")) svg = svg.parentElement.closest("svg");
+    return svg || e;
+  };
+  new MutationObserver((l) => {
+    let zaehlt = 0;
+    for (const x of l) {
+      const t = traeger(x.target);
+      if (!t) continue;
+      if (st.lernen) { rauschen.add(t); continue; }
+      if (rauschen.has(t)) continue;
+      if (x.type === "attributes" && x.target instanceof SVGElement) continue; // Grafik-Animation, keine Reaktion
+      zaehlt++;
+    }
+    if (zaehlt) { st.mut += zaehlt; st.letzteMut = performance.now(); }
+  }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   // Layout-Verschiebung wie Cumulative Layout Shift: nur Sprünge ohne eigene Eingabe in den letzten 500 ms.
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) st.verschiebung += e.value; }).observe({ type: "layout-shift", buffered: true }); } catch { st.verschiebung = null; }
   const sichtbar = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && s.visibility !== "hidden" && s.display !== "none"; };
@@ -144,6 +163,10 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
     return a.knoepfe === 0 && a.navigation === 0 && a.verlauf <= verlaufVorher && page.url() === urlVorher;
   };
   const touch = Boolean(await page.evaluate(() => "ontouchstart" in window || navigator.maxTouchPoints > 0).catch(() => false));
+  // 0,5 s lernen, was sich ohne Zutun bewegt (z. B. animierte Figuren), damit es nicht als Reaktion zählt.
+  await page.evaluate(() => { window.__leifuiBed.st.lernen = true; }).catch(() => {});
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { window.__leifuiBed.st.lernen = false; }).catch(() => {});
   bekannteAnsichten.push((await zustand()).signatur); // Startansicht
   const notiere = (a) => { protokoll.push({ ...a, zeit: Date.now() - start }); return a; };
 

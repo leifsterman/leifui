@@ -28,6 +28,7 @@ r.kennzahlen(); // Taps, daumenwegMm, umgreifen, fehltaps, scrollBildschirme, ei
 - Der Rekorder scrollt nie heimlich; liegt ein Ziel außerhalb, wischt er sichtbar und zählt den Weg.
 - `sperrePruefen(baseline, aktuell)` meldet jede schlechtere Kennzahl, `berichtMd` und `daumenkarteSvg` zeigen das Ergebnis.
 - Geräte mit echten Maßen: `handy` (390 × 844 px = 64,6 × 139,8 mm), `handy-klein`, `handy-gross`, `pixel-8`.
+- Im Browser gemessen werden auch Wartezeit je Tap, Layout-Sprünge (wie Cumulative Layout Shift) und Sackgassen (neue Ansicht ohne sichtbaren Ausweg und ohne Verlaufseintrag). Vor der ersten Aktion lernt der Rekorder 0,5 s lang, was sich von selbst bewegt (Dauer-Animationen, Uhren); das zählt weder als Reaktion noch als Warten.
 - Alle Modellwerte (Daumenzonen, Fehlerquote, KLM) stehen mit Quelle in `ANNAHMEN` und im Bericht; die Belege und Evidenzstufen in `EVIDENZ.md`.
 
 ## 0. Einrichten und in der KI nutzen

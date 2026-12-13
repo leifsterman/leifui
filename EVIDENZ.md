@@ -1,0 +1,222 @@
+# Evidenz für den Messkern Bedienbarkeit
+
+Stand: 13.12.2026. Alle Studien unten wurden **im Volltext gelesen**. Zahlen sind aus
+Tabellen und Text der Originale übernommen. Abgelesene Werte aus Abbildungen sind als
+„abgelesen“ markiert. Volltexte liegen nicht im Repo (Urheberrecht), sie lassen sich
+über die DOI neu holen (siehe unten).
+
+## Evidenzstufen
+
+| Stufe | Bedeutung | Darf im Messkern |
+|---|---|---|
+| **A** | mehrfach unabhängig bestätigte, begutachtete Messstudien | Messwert liefern |
+| **B** | eine begutachtete Messstudie mit offengelegter Methode | Messwert liefern, Grenze nennen |
+| **C** | große Beobachtung aus der Praxis ohne Begutachtung (z. B. Hoober 2013, NN/g) | nur Hinweis |
+| **D** | Richtlinie oder Norm (WCAG, Apple HIG, Material) | nur Hinweis |
+
+Jeder Wert im Messkern trägt seine Quelle. Werte ohne Quelle heißen **Annahme** und
+werden im Bericht als solche ausgewiesen.
+
+## Übersicht
+
+| Thema | Studie | Stufe | Stichprobe | Kernaussage |
+|---|---|---|---|---|
+| Bequemer Daumenbereich | Le, Mayer, Bader, Henze, CHI 2018 | B | 16, Motion-Capture | ca. 36 cm² je Person, unabhängig von der Handygröße; Zentrum rechts in der Mitte, nicht unten |
+| Maximale Daumenreichweite | Bergstrom-Lehtovirta, Oulasvirta, CHI 2014 | B | 20, 160 Bahnen | Grenze ist eine Parabel; nur die Fingerspanne sagt sie voraus |
+| Zielgröße, Labor | Parhi, Karlson, Bederson, MobileHCI 2006 | B | 20 | Fehler fallen bis ca. 9,6 mm; Empfehlung 9,2 mm (einzeln), 9,6 mm (Serie) |
+| Zielgröße, Feld | Henze, Rukzio, Boll, MobileHCI 2011 | B | 91.731 Installationen, 120 Mio. Taps | unter 8 mm über 40 % Fehler; Ränder fehleranfälliger als die Mitte |
+| Treffzeit Finger | Bi, Li, Zhai, CHI 2013 (FFitts) | B | 12 | Fingerungenauigkeit σa = 1,5 mm (2D); T = 109,8 ms + 115,4 ms · ID_f |
+| Tippgeschwindigkeit | Palin u. a., MobileHCI 2019 | B | 37.370 | 36,2 WPM im Mittel; rechter Daumen allein 30,2 WPM |
+| Zeitmodell Handy | Holleis u. a., CHI 2007 | B | 7 Studien à 9–19 | Denkpause M = 1,35 s bestätigt; Tastenwerte gelten für Tastenhandys |
+| Zeitmodell Touch | El Batran, Dunlop, MobileHCI 2014 | B− | 51 | Bewegungszeiten auf dem Tablet; ab 4 bit schlechte Passung |
+| Umgreifen | Eardley, Roudaut, Gill, Thompson, CHI 2017 | B | 18 + 16 | größere Handys und fernere Ziele bewirken mehr Kippen und Drehen; keine Zeitkosten gemessen |
+| Menütiefe | Geven, Sefelin, Tscheligi, MobileHCI 2006 | B− | 15 | schmale Hierarchien (4–8 je Ebene) besser als 64; nur auf dem kleinsten Gerät signifikant |
+
+Die klassische Denkpause M = 1,35 s stammt aus Card, Moran & Newell (1983) und gilt als
+Stufe A; Holleis 2007 hat sie für Handys übernommen und im Feld bestätigt.
+
+## Studien im Einzelnen
+
+### Le u. a. 2018: bequemer Bereich des Daumens
+
+DOI 10.1145/3173574.3173605.
+- **Methode:** 16 Personen (7 Frauen), 19–30 Jahre, Rechtshänder, Handlänge 163–219 mm
+  (5. bis 95. Perzentil). OptiTrack mit 8 Kameras, 240 fps, Genauigkeit unter 1 mm.
+  Vier Handys von 63 × 122 mm bis 83 × 159 mm (Gehäusemaß). Aufgabe: 60 s lang alles
+  abtasten, was ohne Griffwechsel und ohne Überdehnen erreichbar ist.
+- **Ergebnisse:**
+  - Bequeme Fläche des Daumens je Person: 33,6 / 41,9 / 35,2 / 35,0 cm², Mittel
+    36,4 cm² (SD 3,3).
+  - Kein Zusammenhang mit der Gerätediagonale (r = −0,30, p = 0,70).
+  - Schwerpunkt des Bereichs (abgelesen): etwa 25 mm vom rechten Rand und 77 mm über der
+    Unterkante, bei allen vier Größen nahezu gleich.
+  - Die Kontur, die mindestens 25 % der Personen erreichen (abgelesen), reicht etwa von
+    15–30 mm bis 120–130 mm Höhe und bis etwa 70 mm nach links. Die Ecke unten rechts
+    liegt außerhalb, dort sitzt der Daumenballen.
+  - Mit größeren Geräten wandert der Griff nach oben. Die Ecke oben links ist ohne
+    Griffwechsel nicht erreichbar.
+- **Grenzen:** wenige, junge, rechtshändige Personen, im Sitzen. Gemessen wurde am
+  Gehäuse, nicht am Bildschirm; die Geräte hatten deutlich breitere Ränder als heutige.
+  Die abgelesenen Lagewerte haben etwa ±5 mm Ungenauigkeit.
+
+### Bergstrom-Lehtovirta & Oulasvirta 2014: maximale Daumenreichweite
+
+DOI 10.1145/2556288.2557354.
+- **Methode:** 20 Personen (8 Frauen), Mittel 29,4 Jahre. Fingerspanne zwischen Daumen- und
+  Zeigefingerspitze 161–220 mm (Mittel 189,7 mm). Gemessen auf einem iPad mini: der
+  gestreckte Daumen fährt seine äußerste Bahn ab, während die Zeigefingerspitze auf der
+  Rückseite an einer festen Stelle `d` liegt. 160 Bahnen.
+- **Modell (mm):** `y = a·(x + h)² + s − d·(1 + a_k) − b_k` mit a = −0,013, h = −15,996,
+  a_k = −0,257 und b_k = 64,655.
+  - `s` ist die Fingerspanne, `d` der Abstand der Zeigefingerspitze von der Kante.
+  - Die Bahn ist eine nach unten offene Parabel; ihr Scheitel liegt 16 mm neben der
+    Zeigefingerlinie.
+  - Von acht Handmaßen hängt die Reichweite nur mit der Fingerspanne zusammen
+    (r = 0,70).
+- **Güte:** Am Mittelwert passt das Modell mit R² = 0,95. Für einzelne Personen ergibt
+  die Kreuzvalidierung R² = 0,68 und RMSE = 16 mm, etwa eine Fingerkuppe.
+- **Grenzen:** Das Modell beschreibt, was der Daumen *gerade noch* erreicht, nicht was
+  bequem ist. Die andere Hand durfte das Gerät stützen. Der Griff wird nur über `d`
+  beschrieben; `d` muss man für einen typischen Einhandgriff schätzen.
+
+### Parhi, Karlson & Bederson 2006: Zielgröße im Labor
+
+DOI 10.1145/1152215.1152260.
+- **Methode:** 20 Personen (17 Männer), 19–42 Jahre, Rechtshänder, Einhandbedienung mit
+  dem Daumen. Gerät HP iPAQ h4155 mit 8,9-cm-Bildschirm (resistiv).
+- **Einzelziele:**
+
+  | Zielgröße | 3,8 mm | 5,8 mm | 7,7 mm | 9,6 mm | 11,5 mm |
+  |---|---|---|---|---|---|
+  | Fehler | 29,9 % | 12,9 % | 5,0 % | 2,8 % | 1,6 % |
+  | Zeit | 1160 ms | 900 ms | 720 ms | 640 ms | 600 ms |
+
+  Die Lage auf dem Bildschirm hatte keinen signifikanten Einfluss. Zwischen 9,6 und
+  11,5 mm gab es keinen signifikanten Unterschied mehr bei den Fehlern.
+- **Serienziele (Ziffernblock):** 5,8 mm 16,5 %, 7,7 mm 8,3 %, ab 9,6 mm 5,0 % Fehler.
+  Der Bereich oben rechts war am bequemsten (5,7 von 7), unten rechts am unbequemsten
+  (5,0 von 7).
+- **Empfehlung der Autoren:** 9,2 mm für Einzelziele, 9,6 mm für Serien.
+- **Grenzen:** kleiner, resistiver Bildschirm von 2006, überwiegend Männer.
+
+### Henze, Rukzio & Boll 2011: Zielgröße im Feld
+
+DOI 10.1145/2037373.2037395.
+- **Methode:** Ein Spiel im Android-Market (Kreise antippen) mit 91.731 Installationen
+  und 120.626.225 Taps; ausgewertet für vier verbreitete Geräte.
+- **Fehler je Kreisdurchmesser:** 10 mm etwa 18–22 %, 15 mm 7,5–10 %, 20 mm 6–8 %,
+  35 mm 3–4,5 %. Unter 8 mm über 40 %.
+- **Lage:** Am Rand deutlich mehr Fehler als in der Mitte, bei Zielen unter 12 mm etwa
+  31,7 % gegenüber 17,6 % (HTC Wildfire).
+- **Weiteres:** Die Tap-Positionen sind systematisch verschoben. Eine
+  Ausgleichsfunktion senkte die Fehler um 7,79 %.
+- **Grenzen:** Spiel unter Zeitdruck, Haltung unbekannt, Geräte von 2010. Die
+  Fehlerquoten liegen deshalb höher als im Labor; die Richtung stimmt mit Parhi überein.
+
+### Bi, Li & Zhai 2013: FFitts-Gesetz
+
+DOI 10.1145/2470654.2466180.
+- **Methode:** 12 Personen (3 Frauen) auf einem HTC Nexus One (Bildschirm 48 × 80 mm).
+  Getippt wurde mit dem Zeigefinger, das Gerät lag in der anderen Hand.
+- **Ergebnisse:**
+  - Absolute Fingerungenauigkeit σa = 0,94 mm (1D) bzw. 1,5 mm (2D).
+  - 1D-Modell: T = 109,8 ms + 115,4 ms · ID_f (R² = 0,96).
+  - Fehler bei 2D-Kreisen: 2,4 mm 65–66 %, 4,8 mm 25–27 %, 7,2 mm 7 %.
+- **Grenzen:** Zeigefinger statt Daumen, kleine Stichprobe. Eine spätere Arbeit
+  (arXiv:2101.05244) fand die Passung nicht in allen Fällen besser als beim klassischen
+  Fitts-Gesetz.
+
+### Palin u. a. 2019: Tippen auf dem Handy
+
+DOI 10.1145/3338286.3340120.
+- **Methode:** Webbasierte Abschreibaufgabe mit 37.370 Freiwilligen.
+- **Ergebnisse:**
+  - Im Mittel 36,17 WPM (SD 13,2), 2,3 % unkorrigierte Fehler.
+  - Nach Haltung: beide Daumen 38,0, rechter Daumen allein 30,2, linker Daumen 30,8 WPM.
+  - Nach Alter: 10–19 Jahre 39,6, 40–49 Jahre 28,9, 50–59 Jahre 26,3 WPM.
+  - Ein Wort sind 5 Zeichen. Einhändig mit dem Daumen sind das also etwa 0,40 s je
+    Zeichen, beidhändig etwa 0,32 s.
+- **Grenzen:** Abschreiben statt eigenen Text formulieren; Freiwillige, eher jung;
+  englische Sätze.
+
+### Holleis u. a. 2007: Zeitmodell für Handys
+
+DOI 10.1145/1240624.1240851.
+- **Methode:** Sieben Studien mit je 9–19 Personen (41 % Frauen), meist im Alltag.
+- **Ergebnisse:**
+  - Denkpause M = 1,35 s, unverändert aus Card u. a. 1983, samt Regeln, wo ein M zu
+    setzen ist.
+  - Kleiner Blickwechsel 0,14 s; Tastendruck auf dem Tastenhandy 0,39 s.
+  - Die Validierung wich bei einzelnen Durchgängen um −15 % bis +8 % ab, beim
+    Mittelwert um 5 % bzw. 3 %.
+- **Grenzen:** Tastenhandys. Ihr „Pointing“ (1,0 s) meint das Hinhalten des Handys an
+  ein Objekt, nicht das Tippen auf dem Bildschirm, und taugt deshalb nicht für uns.
+
+### El Batran & Dunlop 2014: Touch-Operatoren
+
+DOI 10.1145/2628363.2628385.
+- **Methode:** Kurzbeitrag mit 51 Personen (30 für Wischen und Zoomen, 21 für Tippen),
+  iPad mini, Zeigefinger.
+- **Ergebnisse:** Tippen MT = 54,38 + 13,27 · ID ms, Wischen 44,78 + 34,64 · ID ms,
+  Zoomen 13,75 + 94,33 · ID ms (jeweils für ID 1–3). Ab ID 4 passt das Fitts-Gesetz
+  schlecht; die Autoren sehen darin eine Grenze der bequemen Dehnung.
+- **Grenzen:** Tablet, Zeigefinger, nur Bewegungszeiten ohne Reaktion, Kurzbeitrag.
+  Die Zeiten liegen weit unter Bi 2013 und werden deshalb nur zum Vergleich geführt.
+
+### Eardley u. a. 2017: Umgreifen
+
+DOI 10.1145/3025453.3025835.
+- **Methode:**
+  - Studie 1: 18 Personen, Nachrichtenaufgabe, freie Griffwahl.
+  - Studie 2: 16 Rechtshänder (18–50 Jahre) auf iPhone 4, 5, 6 und 6 Plus;
+    Zielauswahl mit vorgegebenen Griffen.
+- **Ergebnisse:** Größe und Zielposition beeinflussen Kippen und Drehen des Geräts
+  signifikant. Kleinere Handys bewegen sich weniger. Liegt ein Ziel zu weit weg, wird
+  umgegriffen oder das Gerät gedreht.
+- **Grenzen:** Es gibt keine Zeit- oder Fehlerkosten für einen Griffwechsel. Die Kosten
+  des Umgreifens bleiben deshalb eine Annahme.
+
+### Geven, Sefelin & Tscheligi 2006: Menütiefe und -breite
+
+DOI 10.1145/1152215.1152248.
+- **Methode:** 15 Personen (14 kamen dreimal), drei Geräte von 2006 (Tastenhandys und
+  ein PDA).
+- **Ergebnisse:**
+  - Schmale Hierarchien (4⁶ und 8⁴) waren besser als breite (16³, 64²).
+  - Signifikant ist nur der Unterschied „sehr schmal“ gegen „sehr breit“ auf dem
+    kleinsten Gerät.
+  - Die Vorliebe blieb auch mit Übung bestehen.
+- **Grenzen:** alte Geräte, kleine Stichprobe, große Streuung. Für heutige Touch-Apps
+  gilt das nur als Hinweis.
+
+## Folgen für den Messkern
+
+Diese Punkte sind noch nicht umgesetzt; sie sind der Auftrag für den nächsten Schritt.
+
+| Heute im Messkern | Befund | Vorschlag |
+|---|---|---|
+| Daumenzonen als Ring um einen Drehpunkt außen (20–75 mm bequem, über 105 mm umgreifen), eigene Annahme | Le 2018: bequemes Zentrum etwa 25 mm vom Rand und 77 mm hoch, die Ecke unten rechts ist nicht bequem. BL 2014: maximale Reichweite als Parabel | zwei belegte Grenzen: „bequem“ nach Le 2018, „erreichbar“ nach BL 2014 (s = 189,7 mm, d für einen typischen Griff als Annahme), dahinter „umgreifen“ |
+| Mindestgröße 7 mm (hoober2013, Stufe C) | Parhi 2006 und Henze 2011: Fehler fallen bis etwa 9–10 mm deutlich | statt Ja/Nein die erwartete Fehlerquote je Größe aus Parhi 2006 (Labor) und Henze 2011 (Feld); Befund unter 9,2 mm |
+| Zeigezeit mit a = 0,1 s und b = 0,15 s ohne Quelle | Bi 2013: a = 109,8 ms, b = 115,4 ms/bit, σa = 1,5 mm | Werte aus Bi 2013 übernehmen, als Zeigefinger-Messung kennzeichnen |
+| Taste 0,35 s ohne Quelle | Palin 2019: rechter Daumen 30,2 WPM, also etwa 0,40 s je Zeichen | 0,40 s für Einhandbedienung |
+| Denkpause M = 1,35 s | Card 1983, Holleis 2007 | bleibt |
+| Umgreifen mit Gewicht 3 | Eardley 2017 misst keine Kosten | eigene Kennzahl ohne Gewichtung oder Gewicht als Annahme ausweisen |
+| Menütiefe nicht gemessen | Geven 2006 nur schwach | kein Messwert; höchstens Hinweis |
+
+## Offene Lücken
+
+- **Griffverteilung:** wie oft wird einhändig, mit zwei Daumen oder mit dem Zeigefinger
+  bedient? Bisher nur Hoober 2013 (Stufe C); eine begutachtete Quelle fehlt noch.
+- **Navigationsmuster:** Tab-Leiste, verstecktes Menü und Gesten im direkten Vergleich.
+  NN/g 2016 (179 Personen) ist Stufe C und wurde noch nicht im Original gelesen.
+- **Ältere Menschen und motorische Einschränkungen:** Zielgröße und Reichweite bei
+  über 60-Jährigen.
+- **Kosten eines Griffwechsels** in Zeit und Fehlern.
+
+## Volltexte holen
+
+Die ACM Digital Library ist frei zugänglich, sperrt aber automatische Abrufe aus
+Containern. Mit dem verbundenen Firecrawl-Connector klappt es:
+`firecrawl_scrape` mit `https://dl.acm.org/doi/pdf/<DOI>`, Format `markdown`,
+Parser `pdf` (ca. 4–12 Credits je Studie). Volltexte nur lokal auswerten, nicht ins
+Repo legen.

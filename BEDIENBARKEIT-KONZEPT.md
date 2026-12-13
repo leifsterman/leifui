@@ -163,6 +163,7 @@ Eingefroren heißt: Code bleibt im Verlauf, wird aus Standardbefehlen, Doku und 
 |---|---|---|
 | 0 Aufräumen ✅ | Eine Quelle entschieden und eingerichtet; eingefrorene Teile aus Befehlen und Doku genommen | Tests grün in beiden Repos |
 | 1 Messkern ✅ | Gerätprofile mit echten mm, Tap-Protokoll, Kennzahlen (Taps, Daumenweg, Umgreifen, KLM), Aufgabenformat mit Idealweg | Node-Tests der Regeln, Sensitivitätsprüfung mit schlechterer Fassung |
+| 1b Evidenz | Acht Studien im Volltext gelesen, Evidenzstufen A–D, Vorschläge für den Umbau: [EVIDENZ.md](EVIDENZ.md) | Umbau des Messkerns steht aus |
 | 2 Sitzungsdienst | Koordinatenbedienung im Browser mit Protokoll, Fehltaps möglich | Skriptlauf an Leifplanner, 3 Aufgaben, Protokoll plausibel |
 | 3 Schwarm klein | Matrix, Subagenten, Auswerter, Bericht (Smoke: 6 Tester) | Bericht mit Befunden „n von N“, Wiederholbarkeit sichtbar |
 | 4 Schleife | 3 echte Verbesserungen aus Befunden, vorher/nachher | Kennzahlen besser, Sperre aktiv |

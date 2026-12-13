@@ -18,6 +18,7 @@ import { zieleFormatieren } from "./ziele-regeln.mjs";
 import { selbsttest as syntheseSelbsttest } from "./synthese.mjs";
 import { vertiefenErstellen } from "./vertiefen.mjs";
 import { urteilSpeichern } from "./urteil.mjs";
+import { auftraegeLaden, auftragLesen, auftragMarkieren } from "./auftraege.mjs";
 
 import { DATEN, SRC, berichtBasis, berichtOrdner } from "./orte.mjs";
 const BERICHT = () => path.join(berichtOrdner(), "testpersonen.md");
@@ -101,6 +102,16 @@ export const WERKZEUGE = [
     inputSchema: { type: "object", additionalProperties: false, required: ["sieger", "verlierer"], properties: { sieger: { type: "string" }, verlierer: { type: "string" }, gleich: { type: "boolean" }, ziel: { type: "string" }, geraet: { type: "string" }, grund: { type: "string" } } },
   },
   {
+    name: "leifui_windows",
+    description: "Prüft native Windows-Programme per UI Automation (Narrator-Namen, Zielgröße, geschätzter Kontrast) oder listet offene Fenster mit liste=true.",
+    inputSchema: { type: "object", additionalProperties: false, properties: { liste: { type: "boolean" }, titel: { type: "string" }, prozess: { type: "string" }, dump: { type: "string" }, bild: { type: "string" } } },
+  },
+  {
+    name: "leifui_auftraege",
+    description: "Auftrags-Postfach zwischen leifui ui und der Host-KI: offene Klick-Wünsche aus .leifui/auftraege/ auflisten, lesen und nach der Umsetzung als erledigt abhaken.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["aktion"], properties: { aktion: { type: "string", enum: ["liste", "lesen", "erledigen"] }, id: { type: "string" }, nur_offen: { type: "boolean" }, notiz: { type: "string" } } },
+  },
+  {
     name: "leifui_profil",
     description: "Liest das Projektprofil des LeifUI Live-Testers (Designziel, Stil, Zielgruppe, Seiten, Aufgaben, Schalter, Empfehlungs-Entscheidungen) und nennt offene Fragen, die du dem Menschen stellen solltest, bevor du prüfst. Zuerst aufrufen.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -175,6 +186,27 @@ export async function werkzeugAufrufen(name, a = {}) {
     try { return text(await urteilSpeichern(a)); }
     catch (e) { return fehler(e.message); }
   }
+  if (name === "leifui_windows") {
+    const arg = [];
+    if (a.liste) arg.push("--liste", "--json");
+    else {
+      if (a.titel) arg.push("--titel", a.titel);
+      if (a.prozess) arg.push("--prozess", a.prozess);
+      if (a.dump) arg.push("--dump", a.dump);
+      if (a.bild) arg.push("--bild", a.bild);
+      arg.push("--json");
+    }
+    const r = await skript("windows-pruefung.mjs", arg, { zeitMs: 60000 });
+    return r.code ? fehler(r.err || r.aus || "Windows-Prüfung fehlgeschlagen") : text(r.aus);
+  }
+  if (name === "leifui_auftraege") {
+    try {
+      if (a.aktion === "liste") return text(await auftraegeLaden(projektWurzel(), { nurOffen: Boolean(a.nur_offen) }));
+      if (a.aktion === "lesen") return text(await auftragLesen(a.id, projektWurzel()));
+      if (a.aktion === "erledigen") return text(await auftragMarkieren(a.id, { erledigt: true, notiz: a.notiz || "" }, projektWurzel()));
+      return fehler(`Unbekannte Aktion „${a.aktion}“.`);
+    } catch (e) { return fehler(e.message); }
+  }
   if (name === "leifui_profil") {
     const { profil, vorhanden } = await profilLaden();
     const projekt = await projektLaden();
@@ -241,7 +273,7 @@ export async function werkzeugAufrufen(name, a = {}) {
 }
 
 const ANLEITUNG = `LeifUI Live-Tester: prüft Oberflächen wie echte Testpersonen und schlägt konkrete Änderungen vor.
-Ablauf: 1) leifui_profil lesen. 2) Fehlen Designziel oder Zielgruppe, den Menschen kurz fragen und mit leifui_profil_setzen speichern (nur seine Antworten). 3) leifui_pruefen. 4) Befunde nach Designziel gewichten; Details mit leifui_befund. 5) Empfehlungen nur nennen, nie installieren; Entscheidung mit leifui_empfehlung festhalten. Alles ist abwählbar (Schalter, Empfehlungen aus).`;
+Ablauf: 1) leifui_profil lesen. 2) Fehlen Designziel oder Zielgruppe, den Menschen kurz fragen und mit leifui_profil_setzen speichern (nur seine Antworten). 3) leifui_pruefen oder leifui_windows. 4) Offene Klick-Wünsche aus leifui ui mit leifui_auftraege (aktion="liste", nur_offen=true) abrufen und nach Umsetzung abhaken. 5) Empfehlungen nur nennen, nie installieren; Entscheidung mit leifui_empfehlung festhalten.`;
 
 /** JSON-RPC-Nachricht beantworten (null = keine Antwort, z. B. bei Benachrichtigungen). */
 export async function nachrichtBeantworten(n) {

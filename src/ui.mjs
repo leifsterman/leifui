@@ -14,6 +14,7 @@ import { auftragBauen, zugriffErlaubt, feedbackAuftrag } from "./ui-regeln.mjs";
 import { adbGeraete } from "./doctor-regeln.mjs";
 import { zieleLaden } from "./ziele.mjs";
 import { urteilSpeichern } from "./urteil.mjs";
+import { auftraegeLaden } from "./auftraege.mjs";
 
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
 const win = process.platform === "win32";
@@ -92,6 +93,7 @@ export function server() {
         const b = await body(req);
         return senden(res, 200, await urteilSpeichern(b));
       }
+      if (u.pathname === "/api/auftraege") return senden(res, 200, await auftraegeLaden(projektWurzel()));
       if (u.pathname === "/api/berichte") {
         const basis = berichtBasis(), liste = [];
         const lesen = async (d, tiefe) => { for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) { const p = path.join(d, e.name); if (e.isDirectory() && tiefe < 3) await lesen(p, tiefe + 1); else if (/\.(md)$/.test(e.name)) liste.push({ pfad: path.relative(projektWurzel(), p).replace(/\\/g, "/"), zeit: (await stat(p)).mtimeMs }); } };

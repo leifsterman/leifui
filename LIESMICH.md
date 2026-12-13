@@ -61,12 +61,14 @@ leifui synthese [--url …|--sitzung] # Sensibilitätstest: 8 synthetische Desig
 leifui trainieren                 # Merkmals-Lernschicht (Bradley-Terry/Logistik) trainieren & LOO-Güte berichten
 leifui pruefstand                 # Phase-7-Marktvergleich (Regeln, UIClip, Lernschicht, KI-Juror) als Tabelle
 leifui update                     # Auf neue GitHub-Release-Version prüfen
+leifui windows --liste            # offene Windows-Programme auflisten (UI Automation)
+leifui windows --titel "…"        # natives Windows-Programm prüfen (Narrator-Namen, Zielgröße, Kontrast)
 leifui stelle --url … --x 50 --y 80   # Punkt im Bild → Element, Selektor, Stil
 ```
 
 In der Oberfläche (`leifui ui`): Emulator starten, Gerät wählen, Live-Bild holen, ins Bild klicken (Stelle), Wunsch schreiben →
 Auftrag für Claude in `.leifui/auftraege/`. Außerdem wählst du dort Zielprofil (`--zielprofil`), KI-Anbieter (`claude`/`codex`/`gemini`), startest den Sensibilitätstest oder trainierst die Lernschicht mit direktem Güte-Nachweis (`/api/guete`). Dieselben Funktionen gibt es als MCP-Werkzeuge (`leifui_erkunden`,
-`leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_ziele`, `leifui_synthese`, `leifui_guete`, `leifui_doctor`). Der Juror unterstützt `--anbieter claude|codex|gemini` (Standard `claude -p`, lokale Anmeldung, kein API-Schlüssel).
+`leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_ziele`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_doctor`). Der Juror unterstützt `--anbieter claude|codex|gemini` (Standard `claude -p`, lokale Anmeldung, kein API-Schlüssel). Offene Klick-Aufträge aus `leifui ui` ruft die Host-KI direkt über `leifui_auftraege` ab und hakt sie dort ab.
 Grenze: Das Live-Bild eines Geräts zeigt auch Statusleiste und Navigation; die Stelle wird aus dem Anteil im Bild berechnet und kann bei Hybrid-Apps leicht abweichen.
 
 ## Läuft etwas nicht? `leifui doctor`

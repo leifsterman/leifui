@@ -8,6 +8,7 @@ import { SRC } from "./orte.mjs";
 export const BEFEHLE = {
   pruefen: ["testpersonen-browser-pruefung.mjs", "Seiten wie Testpersonen prüfen (--url …, --ordner …, --persona …, --geraet …)"],
   android: ["android-pruefung.mjs", "native Android-App per adb prüfen (--paket …; ohne Gerät: --dump datei.xml)"],
+  windows: ["windows-pruefung.mjs", "native Windows-App per UI Automation prüfen (--liste | --titel … | --prozess … | --dump datei.json)"],
   vorbilder: ["leifui-vorbilder.mjs", "an guten Apps lernen, was üblich ist (schreibt daten/vorbilder-gelernt.json)"],
   ki: ["testpersonen-ki.mjs", "Claude spielt die Personas anhand des letzten Laufs"],
   kalibrieren: ["testpersonen-kalibrieren.mjs", "Simulation mit echten Testpersonen abgleichen"],

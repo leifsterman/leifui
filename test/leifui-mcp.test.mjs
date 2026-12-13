@@ -95,9 +95,42 @@ test("MCP: leifui_vertiefen und leifui_urteil arbeiten lokal sauber", async () =
   }
 });
 
+test("MCP: leifui_auftraege und leifui_windows registriert und nutzbar", async () => {
+  const byName = new Map(WERKZEUGE.map((w) => [w.name, w]));
+  assert.ok(byName.has("leifui_windows"));
+  assert.ok(byName.has("leifui_auftraege"));
+
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "leifui-inbox-"));
+  const vorher = process.env.LEIFUI_PROJEKT;
+  try {
+    process.env.LEIFUI_PROJEKT = tmp;
+    await mkdir(path.join(tmp, ".leifui", "auftraege"), { recursive: true });
+    await writeFile(path.join(tmp, ".leifui", "auftraege", "req1.md"), "Wunsch: Größer machen\n- Selektor: `#go`");
+
+    const l = await werkzeugAufrufen("leifui_auftraege", { aktion: "liste", nur_offen: true });
+    assert.ok(!l.isError);
+    assert.equal(JSON.parse(l.content[0].text).length, 1);
+
+    const r = await werkzeugAufrufen("leifui_auftraege", { aktion: "lesen", id: "req1" });
+    assert.ok(!r.isError);
+    assert.equal(JSON.parse(r.content[0].text).selektor, "#go");
+
+    const e = await werkzeugAufrufen("leifui_auftraege", { aktion: "erledigen", id: "req1", notiz: "erledigt" });
+    assert.ok(!e.isError);
+    assert.equal(JSON.parse(e.content[0].text).erledigt, true);
+
+    const l2 = await werkzeugAufrufen("leifui_auftraege", { aktion: "liste", nur_offen: true });
+    assert.equal(JSON.parse(l2.content[0].text).length, 0);
+  } finally {
+    if (vorher === undefined) delete process.env.LEIFUI_PROJEKT;
+    else process.env.LEIFUI_PROJEKT = vorher;
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("MCP: JSON-RPC initialize und tools/list", async () => {
   const init = await nachrichtBeantworten({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
   assert.equal(init.result.serverInfo.name, "leifui-live");
   const tools = await nachrichtBeantworten({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.ok(tools.result.tools.length >= 15);
+  assert.ok(tools.result.tools.length >= 17);
 });

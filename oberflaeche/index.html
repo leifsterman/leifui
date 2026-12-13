@@ -86,7 +86,7 @@ ul.liste li:hover{background:var(--gelb)}
       <div class="zeile"><button id="rennen" class="primaer">Rennen starten</button></div>
       <p class="hinweis">LeifUI ordnet ein (Bradley-Terry). Du wählst.</p>
     </div>
-    <div class="karte tab" id="tab-berichte"><h2>Berichte</h2><ul class="liste" id="berichte"></ul></div>
+    <div class="karte tab" id="tab-berichte"><h2>Berichte</h2><ul class="liste" id="berichte"></ul><h2 style="margin-top:14px">Aufträge an die KI</h2><ul class="liste" id="auftraegeListe"></ul></div>
     <div class="karte tab" id="tab-system">
       <h2>System &amp; Güte</h2>
       <div class="zeile"><button id="doc" class="primaer">Doctor</button><button id="synthese">Sensibilitätstest (8 Eingriffe)</button><button id="trainieren" class="gut">Lernschicht trainieren</button></div>
@@ -214,6 +214,18 @@ async function berichte() {
   const l = await api("/api/berichte"), ul = $("berichte"); ul.replaceChildren();
   if (!l.length) ul.append(Object.assign(document.createElement("li"), { textContent: "Noch keine Berichte." }));
   for (const b of l) { const li = document.createElement("li"); li.textContent = b.pfad; li.tabIndex = 0; const auf = async () => { $("log").textContent = await (await fetch("/api/datei?pfad=" + encodeURIComponent(b.pfad) + "&t=" + T, { headers: { "x-leifui-token": T } })).text(); }; li.onclick = auf; li.onkeydown = (e) => { if (e.key === "Enter") auf(); }; ul.append(li); }
+  try {
+    const a = await api("/api/auftraege"), al = $("auftraegeListe"); al.replaceChildren();
+    if (!a.length) al.append(Object.assign(document.createElement("li"), { textContent: "Noch keine Klick-Aufträge." }));
+    for (const x of a) {
+      const li = document.createElement("li");
+      li.textContent = `[${x.status}] ${x.wunsch}${x.notiz ? ` (${x.notiz})` : ""}`;
+      li.tabIndex = 0;
+      const auf = async () => { $("log").textContent = await (await fetch("/api/datei?pfad=" + encodeURIComponent(".leifui/auftraege/" + x.id + ".md") + "&t=" + T, { headers: { "x-leifui-token": T } })).text(); };
+      li.onclick = auf; li.onkeydown = (e) => { if (e.key === "Enter") auf(); };
+      al.append(li);
+    }
+  } catch {}
 }
 geraete().catch((e) => status(e.message, "fehler"));
 zieleLaden();

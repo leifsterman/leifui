@@ -60,6 +60,7 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui bericht --url <url>` | Overall app report with market position vs. reference apps and deduplicated prioritized issues. |
 | `leifui ui --offen` | Local web UI (`127.0.0.1` + random access token) with AI provider switch (`claude`/`codex`/`gemini`), design-goal profiles, sensitivity check, training dashboard, Android live screen, and click-to-prompt feedback. |
 | `leifui android --paket <id>` | Audit native/hybrid Android apps via `adb` (`uiautomator` + `screencap` / WebView). |
+| `leifui windows --titel "<name>"` | Audit native Windows desktop programs via built-in UI Automation (Narrator names, target size, estimated contrast; `--liste` lists windows). |
 | `leifui vorbilder` | Learn common patterns from well-designed reference apps to quiet pure-taste false positives (never weakens objective a11y rules). |
 | `leifui regression` | Measure the pairwise judge against the fixed goldset (`daten/goldset-markt.json`) with Wilson confidence intervals. |
 | `leifui doctor` | Self-check Node, Playwright, axe-core, browser, optional Claude CLI, UIClip, and Android SDK/emulator (`--report` for AI self-repair). |
@@ -68,7 +69,7 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 
 ## Connect to AI Coding Agents (MCP)
 
-LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 15 tools (`leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_synthese`, `leifui_guete`, `leifui_doctor`).
+LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 17 tools (`leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_doctor`).
 
 - **Claude Code:**
   ```bash

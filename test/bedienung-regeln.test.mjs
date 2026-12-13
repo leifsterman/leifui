@@ -123,7 +123,7 @@ test("Wirkungsgrad und Sperre", () => {
   assert.deepEqual(wirkungsgrad(ideal, { taps: 4, daumenwegMm: 80, klmSekunden: 8 }), { taps: 0.5, daumenweg: 0.5, zeit: 0.5 });
   assert.equal(wirkungsgrad({ taps: 0, daumenwegMm: 0, klmSekunden: 0 }, { taps: 0, daumenwegMm: 0, klmSekunden: 0 }).taps, 1);
 
-  const basis = { anlegen: { taps: 3, daumenwegMm: 60, umgreifen: 0, fehltaps: 0, zurueck: 0, scrollBildschirme: 0, eingabeZeichen: 5, klmSekunden: 6, sackgassen: 0, layoutVerschiebung: 0 } };
+  const basis = { anlegen: { taps: 3, daumenwegMm: 60, umgreifen: 0, fehltaps: 0, zurueck: 0, scrollBildschirme: 0, eingabeZeichen: 5, klmSekunden: 6, sackgassen: 0 } };
   assert.equal(sperrePruefen(basis, { anlegen: { ...basis.anlegen, daumenwegMm: 63 } }).ok, true, "Rauschen unter der Toleranz");
   const s = sperrePruefen(basis, { anlegen: { ...basis.anlegen, taps: 4, umgreifen: 1 }, neu: { taps: 1 } });
   assert.equal(s.ok, false);
@@ -173,7 +173,7 @@ test("Warten, Springen, Sackgasse: Kennzahlen und Befunde", () => {
   assert.ok(!befundeAus(alt).some((b) => ["warten", "sackgasse", "springt"].includes(b.art)));
   // Sperre: neue Sackgasse oder deutliches Springen ist schlechter
   const s = sperrePruefen({ x: { sackgassen: 0, layoutVerschiebung: 0 } }, { x: { sackgassen: 1, layoutVerschiebung: 0.2 } });
-  assert.deepEqual(s.schlechter.map((x) => x.kennzahl).sort(), ["layoutVerschiebung", "sackgassen"]);
+  assert.deepEqual(s.schlechter.map((x) => x.kennzahl), ["sackgassen"], "Layout-Verschiebung schwankt mit dem Timing und sperrt nicht");
 });
 
 test("Bericht und Daumenkarte", () => {

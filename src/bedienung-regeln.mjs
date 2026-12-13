@@ -262,9 +262,10 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
 /** Kennzahlen, die die Sperre vergleicht, mit absoluter Toleranz (Rauschen der Messung). */
 export const SPERR_KENNZAHLEN = {
   taps: 0, daumenwegMm: 5, umgreifen: 0, fehltaps: 0, zurueck: 0, scrollBildschirme: 0.2, eingabeZeichen: 0, klmSekunden: 0.3,
-  sackgassen: 0, layoutVerschiebung: 0.05,
+  sackgassen: 0,
 };
-// Wartezeit hängt am Rechner und an der Last der Testmaschine; sie steht im Bericht, aber nicht in der Sperre.
+// Wartezeit und Layout-Verschiebung hängen am Timing der Testmaschine (gemessen schwankte dieselbe Aufgabe
+// zwischen 0 und 0,11); sie stehen im Bericht und erzeugen Befunde, sind aber nicht in der Sperre.
 
 /** Wirkungsgrad: ideal ÷ tatsächlich (1 = so gut wie der Idealweg; über 1 heißt: Idealweg veraltet). */
 export function wirkungsgrad(ideal, ist) {

@@ -69,6 +69,8 @@ test("MCP: leifui_synthese und leifui_guete liefern strukturierte Nachweise", as
   assert.ok(!guete.isError);
   const g = JSON.parse(guete.content[0].text);
   assert.equal(g.jurorBaseline.goldset, 42);
+  assert.equal(g.gpuModell.lowo_treffer, 25);
+  assert.equal(g.gpuModell.dimensionen, 512);
 });
 
 test("MCP: leifui_vertiefen und leifui_urteil arbeiten lokal sauber", async () => {

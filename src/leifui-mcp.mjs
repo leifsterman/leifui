@@ -222,7 +222,12 @@ export async function werkzeugAufrufen(name, a = {}) {
   if (name === "leifui_guete") {
     const baseline = JSON.parse(await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").catch(() => "null"));
     const training = JSON.parse(await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").catch(() => "null"));
-    return text({ jurorBaseline: baseline, lernschicht: training ? { zeit: training.zeit, lowo: training.lowo ?? null, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
+    const gpu = JSON.parse(await readFile(path.join(DATEN, "gpu-gewichte.json"), "utf8").catch(() => "null"));
+    return text({
+      jurorBaseline: baseline,
+      lernschicht: training ? { zeit: training.zeit, lowo: training.lowo ?? null, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null,
+      gpuModell: gpu ? { modell: gpu.modell, paare: gpu.paare, websites: gpu.websites, lowo_treffer: gpu.lowo_treffer, lowo_gesamt: gpu.lowo_gesamt, lowo_quote: gpu.lowo_quote, dimensionen: Array.isArray(gpu.gewichte) ? gpu.gewichte.length : 0 } : null,
+    });
   }
   if (name === "leifui_vertiefen") {
     try { return text(await vertiefenErstellen(a)); }

@@ -157,9 +157,38 @@ test("MCP: leifui_aria und leifui_diff funktionieren direkt über Projektordner"
   }
 });
 
+test("MCP: leifui_varianten_vorschlagen und leifui_auswahl registriert und nutzbar", async () => {
+  const byName = new Map(WERKZEUGE.map((w) => [w.name, w]));
+  for (const n of ["leifui_mission", "leifui_varianten_vorschlagen", "leifui_auswahl"]) {
+    assert.ok(byName.has(n), `${n} fehlt im MCP-Schema`);
+  }
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "leifui-v20-"));
+  const vorher = process.env.LEIFUI_PROJEKT;
+  try {
+    process.env.LEIFUI_PROJEKT = tmp;
+    const v = await werkzeugAufrufen("leifui_varianten_vorschlagen", {
+      bereich: "Speichern",
+      stelle: "#save",
+      varianten: [
+        { id: "a", titel: "Klein", html: "<button style='height:30px'>x</button>" },
+        { id: "b", titel: "Stark", html: "<button style='height:48px;border:3px solid #111;box-shadow:4px 4px 0 #111'>Speichern</button>" },
+      ],
+    });
+    assert.ok(!v.isError);
+    const vd = JSON.parse(v.content[0].text);
+    assert.equal(vd.rangliste[0].id, "b");
+    const a = await werkzeugAufrufen("leifui_auswahl", {});
+    assert.equal(JSON.parse(a.content[0].text).status, "keine_auswahl");
+  } finally {
+    if (vorher === undefined) delete process.env.LEIFUI_PROJEKT;
+    else process.env.LEIFUI_PROJEKT = vorher;
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("MCP: JSON-RPC initialize und tools/list", async () => {
   const init = await nachrichtBeantworten({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
   assert.equal(init.result.serverInfo.name, "leifui-live");
   const tools = await nachrichtBeantworten({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.ok(tools.result.tools.length >= 19);
+  assert.ok(tools.result.tools.length >= 22);
 });

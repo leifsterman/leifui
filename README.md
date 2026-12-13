@@ -6,6 +6,8 @@ Use it to audit a website, explore a web app, test Android interfaces, compare d
 
 **Project status:** actively developed; research and evaluation features are experimental. See [limitations and evaluation](#evaluation-and-limitations) before interpreting scores.
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leifsterman/leifui/blob/main/training/leifui_colab_gpu_training.ipynb) — train the pairwise visual ranker on a free **Google Colab T4 GPU** using the curated top-designer reference catalog (`daten/designer-vorbilder.json`) and strict website-disjoint **LOWO** validation.
+
 *(Ausführliche deutsche Anleitung: [LIESMICH.md](LIESMICH.md) · Konzept: [KONZEPT.md](KONZEPT.md) · Training & Benchmarks: [TRAINING-KONZEPT.md](TRAINING-KONZEPT.md) · Wissenschaftliche Quellen: [QUELLEN.md](QUELLEN.md))*
 
 ---
@@ -90,7 +92,8 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 | `leifui update` | Checks GitHub Releases for a newer LeifUI version and prints the safe manual update command. |
 | `leifui stelle --url <url> --x 50 --y 80` | Resolve a screenshot coordinate (%) to the exact DOM selector, bounding box, computed style, and parent chain. |
 | `leifui bericht --url <url>` | App report with **separated evidence layers (`●`/`◐`/`○`, no artificial overall grade)**, market position vs. reference apps, and deduplicated issues. |
-| `leifui ui --offen` | Unified **Neo-Brutalism 3-column Workbench** (`127.0.0.1` + random access token) combining live Web/Android/Windows screen capture (`GET /api/web-bild`, ADB emulator, UI Automation), click-to-element inspection, Live Tester / Explorer / Replay launcher, training dashboard (`LOWO`), and AI order inbox (`POST /api/auftraege`). |
+| `leifui ui --offen` | Passive **AI-first Neo-Brutalism Live Dashboard** (`127.0.0.1` + random token): watches live missions launched by Claude Code / Codex / Gemini (`leifui_mission`), renders your app on the right with numbered problem hotspots, and displays evaluated **2–10 area variants** (`leifui_varianten_vorschlagen`) for 1-click user selection (`leifui_auswahl`). |
+| `leifui mission --url <url> --zweck "…" --zielgruppe "…"` | Launch an autonomous tester & explorer fleet from app purpose + target audience and push hotspots directly to the live dashboard. |
 | `leifui android --paket <id>` | Audit native/hybrid Android apps via `adb` (`uiautomator` + `screencap` / WebView). |
 | `leifui windows --titel "<name>"` | Audit native Windows desktop programs via built-in UI Automation (Narrator names, target size, estimated contrast; `--liste` lists windows). |
 | `leifui vorbilder` | Learn common patterns from well-designed reference apps to quiet pure-taste false positives (never weakens objective a11y rules). |
@@ -101,7 +104,12 @@ leifui pruefen --url https://example.org --persona alle --aufgabe "suche;kontakt
 
 ## Connect to AI Coding Agents (MCP)
 
-LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 19 tools (`leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_aria`, `leifui_diff`, `leifui_doctor`).
+LeifUI ships with a zero-dependency stdio MCP server (`src/leifui-mcp.mjs`) providing 22 tools (`leifui_mission`, `leifui_varianten_vorschlagen`, `leifui_auswahl`, `leifui_profil`, `leifui_profil_setzen`, `leifui_ziele`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_aria`, `leifui_diff`, `leifui_doctor`).
+
+### Autonomous AI Collaboration Loop
+1. **Your coding agent** sends app purpose, target audience, tasks, and URL/Android package via **`leifui_mission`**.
+2. **LeifUI** dispatches matching simulated personas + explorer automatically, measures durations and issues, and updates the live dashboard with numbered hotspots next to your app preview.
+3. **Your agent** generates up to 10 concrete UI variants for a weak spot (`leifui_varianten_vorschlagen`), **you pick your favorite in the dashboard**, and your agent reads your choice via **`leifui_auswahl`**.
 
 - **Claude Code:**
   ```bash

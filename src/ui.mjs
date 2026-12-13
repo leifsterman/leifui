@@ -15,6 +15,9 @@ import { adbGeraete } from "./doctor-regeln.mjs";
 import { zieleLaden } from "./ziele.mjs";
 import { urteilSpeichern } from "./urteil.mjs";
 import { auftraegeLaden, auftragMarkieren } from "./auftraege.mjs";
+import { profilLaden } from "./leifui-profil.mjs";
+import { variantenBewerten } from "./mission-regeln.mjs";
+import { missionLaden, missionSpeichern, vorschlaegeLaden, vorschlaegeSpeichern, auswahlSpeichern, auswahlLaden } from "./mission.mjs";
 
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
 const win = process.platform === "win32";
@@ -109,6 +112,71 @@ export function server() {
         const jurorBaseline = await readFile(path.join(DATEN, "regression-baseline.json"), "utf8").then(JSON.parse).catch(() => null);
         const training = await readFile(path.join(berichtBasis(), "training", "lernschicht-modell.json"), "utf8").then(JSON.parse).catch(() => null);
         return senden(res, 200, { jurorBaseline, lernschicht: training ? { zeit: training.zeit, lowo: training.lowo ?? null, loo: training.loo, gewichte: training.modell?.gewichte, drift: training.drift } : null });
+      }
+      if (u.pathname === "/api/designer") {
+        const kat = await readFile(path.join(DATEN, "designer-vorbilder.json"), "utf8").then(JSON.parse).catch(() => null);
+        return senden(res, 200, kat || { designSysteme: [], vorbilder: [] });
+      }
+      if (u.pathname === "/api/dashboard") {
+        const [mission, vorschlaege, auswahl, auftraege, { profil }] = await Promise.all([
+          missionLaden(projektWurzel()),
+          vorschlaegeLaden(projektWurzel()),
+          auswahlLaden(projektWurzel()),
+          auftraegeLaden(projektWurzel()),
+          profilLaden(projektWurzel()),
+        ]);
+        return senden(res, 200, { projekt: path.basename(projektWurzel()), mission, vorschlaege, auswahl, auftraege, profil });
+      }
+      if (u.pathname === "/api/auswahl" && req.method === "POST") {
+        const b = await body(req);
+        return senden(res, 200, await auswahlSpeichern(b, projektWurzel()));
+      }
+      if (u.pathname === "/api/demo-mission" && req.method === "POST") {
+        const demoMission = {
+          id: "demo-1",
+          zeit: new Date().toISOString(),
+          status: "bereit_fuer_ki",
+          demo: true,
+          app: path.basename(projektWurzel()),
+          zweck: "Schnell Aufgaben erfassen und Termine im Alltag ohne Suchen verwalten",
+          zielgruppe: "18–55 Jahre, Smartphone einhändig & Desktop",
+          aufgaben: ["termin eintragen", "suche", "hilfe"],
+          quelle: { url: "https://example.org" },
+          tester: [
+            { id: "jonas-18-handy", persona: "jonas-18", geraet: "handy", status: "fertig", ampel: "🟢🟡🟢🟢🟢🟢🟡", orientierungSek: 3.1, befunde: 2 },
+            { id: "sara-30-handy", persona: "sara-30", geraet: "handy", status: "fertig", ampel: "🟢🟢🟢🟡🟢🟢🟢", orientierungSek: 4.4, befunde: 1 },
+            { id: "erkunder", persona: "erkunder", geraet: "handy", status: "fertig", ampel: "🟢🟢🟢🟢🟢🟢🟢", orientierungSek: 6.2, befunde: 1 },
+          ],
+          schwachstellen: [
+            { nr: 1, art: "hauptaktion", schwere: "hoch", ebene: "●", stelle: "#save-btn", problem: "Speichern-Knopf schwer erkennbar und 38 px hoch (Ziel ≥ 44 px)", vorschlag: "Klare Primärfarbe, ≥ 44 px Höhe und 3 px Kontur geben", persona: "jonas-18", zeitSek: 3.1, x: 50, y: 68 },
+            { nr: 2, art: "finden", schwere: "mittel", ebene: "◐", stelle: "nav > .suchfeld", problem: "Suchweg dauert 4,4 s (im Menü versteckt)", vorschlag: "Direkt im Kopfbereich platzieren", persona: "sara-30", zeitSek: 4.4, x: 78, y: 14 },
+            { nr: 3, art: "kontrast", schwere: "mittel", ebene: "●", stelle: ".hinweis-text", problem: "Hinweistext unterschreitet APCA Lc 75", vorschlag: "Tinte #111 auf hellem Papier nutzen", persona: "sara-30", zeitSek: 4.4, x: 35, y: 46 },
+          ],
+          erkunder: { bildschirme: 6, schritte: 14, befunde: [] },
+          bild: null,
+          zusammenfassung: "Demo: 3 Tester abgeschlossen, 3 Hotspots & 10 Knopf-Varianten geladen.",
+        };
+        const demoVarianten = variantenBewerten({
+          bereich: "Hauptaktion (#save-btn)",
+          stelle: "#save-btn",
+          problem: "Speichern-Knopf schwer erkennbar und unter 44 px",
+          hotspotNr: 1,
+          varianten: [
+            { id: "v01", titel: "Gelber Block + Schatten", beschreibung: "Hoher Kontrast, 48 px, 3 px Rand", html: "<button style='height:48px;padding:0 20px;font:700 16px sans-serif;background:#ffd93d;color:#111;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer'>Termin speichern</button>" },
+            { id: "v02", titel: "Grün + Pfeil", beschreibung: "Direkte Bestätigung, 48 px", html: "<button style='height:48px;padding:0 20px;font:700 16px sans-serif;background:#7ee081;color:#111;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer'>Speichern →</button>" },
+            { id: "v03", titel: "Invertiert Schwarz", beschreibung: "Maximaler Fokus, gelbe Schrift", html: "<button style='height:48px;padding:0 20px;font:700 16px sans-serif;background:#111;color:#ffd93d;border:3px solid #111;box-shadow:4px 4px 0 #ffd93d;cursor:pointer'>Jetzt sichern</button>" },
+            { id: "v04", titel: "Rosa Highlight", beschreibung: "Auffälliger Akzent, 46 px", html: "<button style='height:46px;padding:0 18px;font:700 16px sans-serif;background:#ffb8d9;color:#111;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer'>Speichern</button>" },
+            { id: "v05", titel: "Blau Klar", beschreibung: "Ruhig, sachlich, 46 px", html: "<button style='height:46px;padding:0 18px;font:700 16px sans-serif;background:#6bc5ff;color:#111;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer'>Übernehmen</button>" },
+            { id: "v06", titel: "Volle Breite Block", beschreibung: "Leicht mit Daumen erreichbar", html: "<button style='width:100%;height:48px;font:700 16px sans-serif;background:#ffd93d;color:#111;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer'>✓ Speichern</button>" },
+            { id: "v07", titel: "Doppelrand Studio", beschreibung: "Klarer Rahmen ohne Bunt-Overkill", html: "<button style='height:46px;padding:0 18px;font:700 16px sans-serif;background:#fff;color:#111;border:3px solid #111;outline:2px solid #ffd93d;box-shadow:4px 4px 0 #111;cursor:pointer'>Sichern</button>" },
+            { id: "v08", titel: "Minimal Flach", beschreibung: "Ohne Schatten, 44 px", html: "<button style='height:44px;padding:0 18px;font:700 16px sans-serif;background:#ffd93d;color:#111;border:2px solid #111;cursor:pointer'>Fertig</button>" },
+            { id: "v09", titel: "Mono-Tag Stil", beschreibung: "Technisch mit Plus-Zeichen", html: "<button style='height:46px;padding:0 18px;font:700 15px monospace;background:#fff8e7;color:#111;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer'>+ SPEICHERN</button>" },
+            { id: "v10", titel: "Zu klein (Vergleich)", beschreibung: "Gegenbeispiel unter 44 px", html: "<button style='height:32px;padding:0 10px;font:700 12px sans-serif;background:#eee;color:#666;border:1px solid #999'>speichern</button>" },
+          ],
+        });
+        await missionSpeichern(demoMission, projektWurzel());
+        await vorschlaegeSpeichern([demoVarianten], projektWurzel());
+        return senden(res, 200, { mission: demoMission, vorschlag: demoVarianten });
       }
       if (u.pathname === "/api/urteil" && req.method === "POST") {
         const b = await body(req);

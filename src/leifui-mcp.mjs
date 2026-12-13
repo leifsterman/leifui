@@ -21,6 +21,8 @@ import { urteilSpeichern } from "./urteil.mjs";
 import { auftraegeLaden, auftragLesen, auftragMarkieren } from "./auftraege.mjs";
 import { ariaBaumFormatieren, zustaendePruefen } from "./aria-regeln.mjs";
 import { layoutDiff, layoutDiffBericht } from "./layout-diff-regeln.mjs";
+import { variantenBewerten } from "./mission-regeln.mjs";
+import { missionStarten, vorschlaegeLaden, vorschlaegeSpeichern, auswahlLaden } from "./mission.mjs";
 
 import { DATEN, SRC, berichtBasis, berichtOrdner } from "./orte.mjs";
 const BERICHT = () => path.join(berichtOrdner(), "testpersonen.md");
@@ -53,6 +55,21 @@ function skript(datei, argumente, { zeitMs = 20 * 60 * 1000 } = {}) {
 }
 
 export const WERKZEUGE = [
+  {
+    name: "leifui_mission",
+    description: "Autonomer KI-Prüfauftrag: Host-KI nennt App-Zweck, Zielgruppe, Aufgaben und URL/Android-Paket. LeifUI schickt passende Testpersonen und den Erkunder los, aktualisiert das Live-Dashboard (inkl. Hotspots) und liefert Schwachstellen + Zeiten zurück.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["zweck", "zielgruppe"], properties: { app: { type: "string" }, zweck: { type: "string" }, zielgruppe: { type: "string" }, aufgaben: { type: "array", items: { type: "string" } }, url: { type: "string" }, sitzung: { type: "boolean" }, android_paket: { type: "string" }, seriell: { type: "string" }, geraet: { type: "string", enum: ["handy", "tablet", "desktop"] }, erkunden: { type: "boolean" } } },
+  },
+  {
+    name: "leifui_varianten_vorschlagen",
+    description: "Nimmt 2–20 vom KI-Assistenten erzeugte Bereichs-Varianten (z. B. 10 Knopf-Entwürfe als HTML oder Bild) entgegen, bewertet sie getrennt nach objektiven Regeln/Bedienbarkeit und stellt sie im Live-Dashboard zur Auswahl durch den Menschen.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["bereich", "varianten"], properties: { bereich: { type: "string" }, stelle: { type: "string" }, problem: { type: "string" }, hotspotNr: { type: "number" }, varianten: { type: "array", items: { type: "object", additionalProperties: true } } } },
+  },
+  {
+    name: "leifui_auswahl",
+    description: "Liest die vom Menschen im LeifUI Live-Dashboard getroffene Varianten-Auswahl (.leifui/auswahl.json), damit die Host-KI genau diese Variante im Code umsetzt.",
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+  },
   {
     name: "leifui_doctor",
     description: "Prüft die LeifUI-Installation (Node, Pakete, Browser, Claude, UIClip, Android, Emulator) und nennt je Fehler die Lösung. Bei Kern-Fehlern: Lösungen abarbeiten (Installationen nur mit Zustimmung des Menschen), dann erneut prüfen.",
@@ -174,6 +191,23 @@ export const WERKZEUGE = [
 ];
 
 export async function werkzeugAufrufen(name, a = {}) {
+  if (name === "leifui_mission") {
+    try { return text(await missionStarten({ ...a, wurzel: projektWurzel() })); }
+    catch (e) { return fehler(e.message); }
+  }
+  if (name === "leifui_varianten_vorschlagen") {
+    try {
+      const bewertet = variantenBewerten(a);
+      const alt = await vorschlaegeLaden(projektWurzel());
+      const neu = [bewertet, ...alt.filter((x) => x.bereich !== bewertet.bereich)].slice(0, 12);
+      await vorschlaegeSpeichern(neu, projektWurzel());
+      return text({ gespeichert: bewertet.id, bereich: bewertet.bereich, rangliste: bewertet.varianten.map(({ html, ...rest }) => rest) });
+    } catch (e) { return fehler(e.message); }
+  }
+  if (name === "leifui_auswahl") {
+    const auswahl = await auswahlLaden(projektWurzel());
+    return text(auswahl || { status: "keine_auswahl", hinweis: "Der Mensch hat im Live-Dashboard noch keine Variante gewählt." });
+  }
   if (name === "leifui_ziele") {
     if (a.profil) {
       try { return text(await zielProfilAufloesen(a.profil)); }
@@ -306,8 +340,12 @@ export async function werkzeugAufrufen(name, a = {}) {
   return fehler(`Unbekanntes Werkzeug „${name}“.`);
 }
 
-const ANLEITUNG = `LeifUI Live-Tester: prüft Oberflächen wie echte Testpersonen und schlägt konkrete Änderungen vor.
-Ablauf: 1) leifui_profil lesen. 2) Fehlen Designziel oder Zielgruppe, den Menschen kurz fragen und mit leifui_profil_setzen speichern (nur seine Antworten). 3) leifui_pruefen oder leifui_windows. 4) Offene Klick-Wünsche aus leifui ui mit leifui_auftraege (aktion="liste", nur_offen=true) abrufen und nach Umsetzung abhaken. 5) Empfehlungen nur nennen, nie installieren; Entscheidung mit leifui_empfehlung festhalten.`;
+const ANLEITUNG = `LeifUI Studio: arbeitet autonom mit der Host-KI (Claude Code, Codex, Gemini) zusammen.
+Autonomer Ablauf:
+1) Starte leifui_mission mit app, zweck, zielgruppe, aufgaben und url/sitzung/android_paket (LeifUI schickt Testpersonen + Erkunder los und füllt das Live-Dashboard automatisch).
+2) Erzeuge bei Schwachstellen bis zu 10 konkrete Bereichs-Varianten (HTML/CSS) und schicke sie mit leifui_varianten_vorschlagen ins Dashboard.
+3) Prüfe die Wahl des Menschen über leifui_auswahl (und offene Klick-Wünsche über leifui_auftraege), setze sie um und starte leifui_mission erneut.
+Ergänzend stehen leifui_profil, leifui_pruefen, leifui_windows und leifui_empfehlung bereit.`;
 
 /** JSON-RPC-Nachricht beantworten (null = keine Antwort, z. B. bei Benachrichtigungen). */
 export async function nachrichtBeantworten(n) {

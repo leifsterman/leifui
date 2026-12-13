@@ -45,6 +45,8 @@ export const ANNAHMEN = {
   zeigenB: { wert: 0.1154, quelle: "bi2013", begruendung: "FFitts-Steigung in s je bit (Zeigefinger, 2D-Ziele)." },
   fingerSigmaMm: { wert: 1.5, quelle: "bi2013", begruendung: "Absolute Fingerungenauigkeit σa bei 2D-Zielen." },
   tasteS: { wert: 0.4, quelle: "palin2019", begruendung: "Rechter Daumen allein 30,2 Wörter/min, etwa 0,40 s je Zeichen (37.370 Personen)." },
+  warteGrenzeS: { wert: 1, quelle: "nielsen1993", begruendung: "Bis etwa 1 s bleibt der Gedankenfluss erhalten; darüber merkt man das Warten." },
+  verschiebungGrenze: { wert: 0.1, quelle: "webvitals", begruendung: "Cumulative Layout Shift bis 0,1 gilt als gut, über 0,25 als schlecht (Leitlinie, Stufe D)." },
   scrollS: { wert: 1, quelle: "annahme", begruendung: "Wischen und neu orientieren je Bildschirmhöhe; kein belegter Wert." },
   zurueckS: { wert: 0.5, quelle: "annahme", begruendung: "Zurück-Geste oder Systemtaste; kein belegter Wert." },
 };
@@ -190,7 +192,7 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
   protokollPruefen(protokoll);
   const g = geraetMm(geraet);
   let vorher = ruhepunktPx(g, hand);
-  let wegMm = 0, aufwand = 0, fehlerErwartet = 0, scrollPx = 0, zeichen = 0, felder = 0, tasten = 0, fehltaps = 0, zurueck = 0, ansichten = 0;
+  let wegMm = 0, aufwand = 0, fehlerErwartet = 0, warteMs = 0, warteMaxMs = 0, verschiebung = 0, sackgassen = 0, scrollPx = 0, zeichen = 0, felder = 0, tasten = 0, fehltaps = 0, zurueck = 0, ansichten = 0;
   const zonen = { bequem: 0, dehnen: 0, umgreifen: 0 };
   const taps = [];
   let klm = A("denkenS"); // Orientierung am Anfang
@@ -226,6 +228,10 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
       zurueck++;
       klm += A("zurueckS");
     }
+    if (Number.isFinite(a.wartezeitMs)) { warteMs += a.wartezeitMs; warteMaxMs = Math.max(warteMaxMs, a.wartezeitMs); }
+    if (Number.isFinite(a.verschiebung)) verschiebung += a.verschiebung;
+    if (a.sackgasse) sackgassen++;
+    if (a.typ === "tap") Object.assign(taps[taps.length - 1], { wartezeitMs: a.wartezeitMs ?? null, verschiebung: a.verschiebung ?? null, sackgasse: Boolean(a.sackgasse) });
     if (a.wirkung === "ansicht") ansichten++;
     if (a.wirkung === "ansicht" || a.wirkung === "keine" || a.typ === "zurueck") neuOrientieren = true;
   }
@@ -245,6 +251,10 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
     zurueck,
     ansichten,
     klmSekunden: r1(klm),
+    wartezeitS: r1(warteMs / 1000),
+    wartezeitMaxS: r1(warteMaxMs / 1000),
+    layoutVerschiebung: Math.round(verschiebung * 1000) / 1000,
+    sackgassen,
     tapListe: taps,
   };
 }
@@ -252,7 +262,9 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
 /** Kennzahlen, die die Sperre vergleicht, mit absoluter Toleranz (Rauschen der Messung). */
 export const SPERR_KENNZAHLEN = {
   taps: 0, daumenwegMm: 5, umgreifen: 0, fehltaps: 0, zurueck: 0, scrollBildschirme: 0.2, eingabeZeichen: 0, klmSekunden: 0.3,
+  sackgassen: 0, layoutVerschiebung: 0.05,
 };
+// Wartezeit hängt am Rechner und an der Last der Testmaschine; sie steht im Bericht, aber nicht in der Sperre.
 
 /** Wirkungsgrad: ideal ÷ tatsächlich (1 = so gut wie der Idealweg; über 1 heißt: Idealweg veraltet). */
 export function wirkungsgrad(ideal, ist) {
@@ -311,8 +323,11 @@ export function befundeAus(ist, { ideal = null } = {}) {
       const quote = t.fehlerquote != null ? `, erwartete Fehlerquote etwa ${zahl(Math.round(t.fehlerquote * 1000) / 10)} % (parhi2006, Labor; im Alltag höher)` : "";
       b.push({ art: "ziel-klein", ebene: "●", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} trifft ein Ziel mit ${zahl(t.kanteMm)} mm Kantenlänge (Untergrenze ${zahl(A("zielMinMm"))} mm${quote}).`, vorschlag: `Trefffläche auf mindestens ${Math.ceil(A("zielMinMm") / (ist.mmProPx || geraetMm("handy").mmProPx))} CSS-px vergrößern (Abstand oder unsichtbare Fläche reichen).` });
     }
+    if (t.wartezeitMs > A("warteGrenzeS") * 1000) b.push({ art: "warten", ebene: "●", stelle: t.name || `Tap ${t.nr}`, text: `Nach Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} dauert es ${zahl(r1(t.wartezeitMs / 1000))} s, bis die Ansicht ruht (über ${zahl(A("warteGrenzeS"))} s merkt man das Warten, nielsen1993; gemessen auf der Testmaschine).`, vorschlag: "Sofort sichtbar reagieren (optimistisch anzeigen) und Laden oder lange Animationen kürzen." });
+    if (t.sackgasse) b.push({ art: "sackgasse", ebene: "○", stelle: t.name || `Tap ${t.nr}`, text: `Nach Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} zeigt die neue Ansicht keinen sichtbaren Ausweg (kein Zurück, Schließen oder Abbrechen, keine Navigation), und die Zurück-Geste ändert den Verlauf nicht.`, vorschlag: "Schließen oder Abbrechen sichtbar anbieten und die Ansicht in den Verlauf eintragen, damit die Zurück-Geste sie schließt." });
     if (t.wirkung === "keine") b.push({ art: "fehltap", ebene: "●", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` auf „${t.name}“` : ""} hatte keine sichtbare Wirkung.`, vorschlag: "Sofortige Rückmeldung zeigen oder das Element nicht wie ein Bedienelement aussehen lassen." });
   }
+  if (ist.layoutVerschiebung > A("verschiebungGrenze")) b.push({ art: "springt", ebene: "●", stelle: "Ansicht", text: `Das Layout springt während der Aufgabe ohne eigenes Zutun (Summe ${zahl(ist.layoutVerschiebung)}; gut bis ${zahl(A("verschiebungGrenze"))}, webvitals). Man tippt dann leicht daneben.`, vorschlag: "Platz für spät geladene Inhalte vorab reservieren (feste Höhen, Platzhalter) und nichts über bestehenden Inhalten einschieben." });
   if (ist.scrollBildschirme >= 1) b.push({ art: "scrollen", ebene: "●", stelle: "Ansicht", text: `Für die Aufgabe muss man ${String(ist.scrollBildschirme).replace(".", ",")} Bildschirmhöhen wischen.`, vorschlag: "Das Ziel weiter nach oben holen oder eine Abkürzung anbieten." });
   if (ist.zurueck > 0) b.push({ art: "rueckschritt", ebene: "●", stelle: "Ablauf", text: `${ist.zurueck}× zurück nötig.`, vorschlag: "Den Weg so bauen, dass man nicht zurückmuss (Abschluss führt zum Ausgangspunkt)." });
   if (ideal) {
@@ -330,11 +345,11 @@ export function berichtMd(ergebnisse, { titel = "Bedienbarkeit", geraet = "handy
   const g = geraetMm(geraet);
   const z = [`# ${titel}`, "", `Gerät: ${g.name} (${g.breitePx} × ${g.hoehePx} px, ${zahl(g.breiteMm)} × ${zahl(r1(g.hoeheMm))} mm), einhändig.`,
     "Ebenen: ● gemessen · ◐ Modell (Daumenzonen, KLM-Zeit) · ○ Hinweis. Keine Gesamtnote.", "",
-    "| Aufgabe | Taps | Daumenweg | Umgreifen | Scrollen | Zeichen | Fehltaps | Zurück | Zeit (KLM) ◐ | Wirkungsgrad Taps |",
-    "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"];
+    "| Aufgabe | Taps | Daumenweg | Umgreifen | Scrollen | Zeichen | Fehltaps | Zurück | Zeit (KLM) ◐ | Warten ● | Springt ● | Sackgassen ○ | Wirkungsgrad Taps |",
+    "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"];
   for (const e of ergebnisse) {
     const k = e.ist; const w = e.ideal ? wirkungsgrad(e.ideal, k) : null;
-    z.push(`| ${e.aufgabe.id} | ${k.taps} | ${zahl(k.daumenwegMm)} mm | ${k.umgreifen} | ${zahl(k.scrollBildschirme)} | ${k.eingabeZeichen} | ${k.fehltaps} | ${k.zurueck} | ${zahl(k.klmSekunden)} s | ${w?.taps == null ? "–" : zahl(w.taps)} |`);
+    z.push(`| ${e.aufgabe.id} | ${k.taps} | ${zahl(k.daumenwegMm)} mm | ${k.umgreifen} | ${zahl(k.scrollBildschirme)} | ${k.eingabeZeichen} | ${k.fehltaps} | ${k.zurueck} | ${zahl(k.klmSekunden)} s | ${k.wartezeitS == null ? "–" : `${zahl(k.wartezeitS)} s`} | ${k.layoutVerschiebung == null ? "–" : zahl(k.layoutVerschiebung)} | ${k.sackgassen ?? "–"} | ${w?.taps == null ? "–" : zahl(w.taps)} |`);
   }
   const befunde = ergebnisse.flatMap((e) => befundeAus(e.ist, { ideal: e.ideal }).map((b) => ({ ...b, aufgabe: e.aufgabe.id, gewicht: wichtigkeit(e.aufgabe) })))
     .sort((a, b) => b.gewicht - a.gewicht);

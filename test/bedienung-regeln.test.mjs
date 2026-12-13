@@ -123,7 +123,7 @@ test("Wirkungsgrad und Sperre", () => {
   assert.deepEqual(wirkungsgrad(ideal, { taps: 4, daumenwegMm: 80, klmSekunden: 8 }), { taps: 0.5, daumenweg: 0.5, zeit: 0.5 });
   assert.equal(wirkungsgrad({ taps: 0, daumenwegMm: 0, klmSekunden: 0 }, { taps: 0, daumenwegMm: 0, klmSekunden: 0 }).taps, 1);
 
-  const basis = { anlegen: { taps: 3, daumenwegMm: 60, umgreifen: 0, fehltaps: 0, zurueck: 0, scrollBildschirme: 0, eingabeZeichen: 5, klmSekunden: 6 } };
+  const basis = { anlegen: { taps: 3, daumenwegMm: 60, umgreifen: 0, fehltaps: 0, zurueck: 0, scrollBildschirme: 0, eingabeZeichen: 5, klmSekunden: 6, sackgassen: 0, layoutVerschiebung: 0 } };
   assert.equal(sperrePruefen(basis, { anlegen: { ...basis.anlegen, daumenwegMm: 63 } }).ok, true, "Rauschen unter der Toleranz");
   const s = sperrePruefen(basis, { anlegen: { ...basis.anlegen, taps: 4, umgreifen: 1 }, neu: { taps: 1 } });
   assert.equal(s.ok, false);
@@ -154,11 +154,34 @@ test("Aufgaben: Format, Wichtigkeit, Befunde mit Stelle", () => {
   assert.ok(b.every((x) => x.stelle && x.vorschlag && ["●", "◐", "○"].includes(x.ebene)));
 });
 
+test("Warten, Springen, Sackgasse: Kennzahlen und Befunde", () => {
+  const k = kennzahlen([
+    tap(260, 400, { wirkung: "ansicht", name: "Öffnen", wartezeitMs: 1800, verschiebung: 0.15, sackgasse: true }),
+    tap(260, 450, { wirkung: "aenderung", name: "Haken", wartezeitMs: 200, verschiebung: 0 }),
+  ]);
+  assert.equal(k.wartezeitS, 2);
+  assert.equal(k.wartezeitMaxS, 1.8);
+  assert.equal(k.layoutVerschiebung, 0.15);
+  assert.equal(k.sackgassen, 1);
+  assert.equal(k.tapListe[0].sackgasse, true);
+  const arten = befundeAus(k).map((b) => b.art);
+  assert.deepEqual(["warten", "sackgasse", "springt"].filter((a) => arten.includes(a)), ["warten", "sackgasse", "springt"]);
+  assert.equal(befundeAus(k).filter((b) => b.art === "warten").length, 1, "nur der Tap über 1 s");
+  // Ohne Messwerte (alte Protokolle) bleiben die Kennzahlen bei 0 und es gibt keine Befunde dazu
+  const alt = kennzahlen([tap(260, 400)]);
+  assert.equal(alt.wartezeitS, 0);
+  assert.ok(!befundeAus(alt).some((b) => ["warten", "sackgasse", "springt"].includes(b.art)));
+  // Sperre: neue Sackgasse oder deutliches Springen ist schlechter
+  const s = sperrePruefen({ x: { sackgassen: 0, layoutVerschiebung: 0 } }, { x: { sackgassen: 1, layoutVerschiebung: 0.2 } });
+  assert.deepEqual(s.schlechter.map((x) => x.kennzahl).sort(), ["layoutVerschiebung", "sackgassen"]);
+});
+
 test("Bericht und Daumenkarte", () => {
   const a = aufgabeNormalisieren({ id: "abhaken", ziel: "Aufgabe abhaken", erfolg: "erledigt", haeufigkeit: "taeglich" });
   const ist = kennzahlen([tap(60, 300, { name: "Milch" })]);
   const md = berichtMd([{ aufgabe: a, ist, ideal: { taps: 1, daumenwegMm: 30, klmSekunden: 2 } }], { sperre: { ok: true, schlechter: [], besser: [], neu: ["abhaken"] } });
   assert.match(md, /\| abhaken \| 1 \|/);
+  assert.match(md, /Warten ● \| Springt ● \| Sackgassen ○/);
   assert.match(md, /Keine Gesamtnote/);
   assert.match(md, /ohne Baseline: abhaken/);
   assert.match(md, /Modellwerte/);

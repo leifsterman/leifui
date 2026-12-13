@@ -17,12 +17,23 @@ export { kontextFuer };
 // Läuft in der Seite: Zähler für DOM-Änderungen und eine Signatur der sichtbaren Bedienelemente.
 const SEITEN_HELFER = () => {
   if (window.__leifuiBed) return;
-  const st = { mut: 0 };
-  new MutationObserver((l) => { st.mut += l.length; }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const st = { mut: 0, letzteMut: performance.now(), verschiebung: 0 };
+  new MutationObserver((l) => { st.mut += l.length; st.letzteMut = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  // Layout-Verschiebung wie Cumulative Layout Shift: nur Sprünge ohne eigene Eingabe in den letzten 500 ms.
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) st.verschiebung += e.value; }).observe({ type: "layout-shift", buffered: true }); } catch { st.verschiebung = null; }
   const sichtbar = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && s.visibility !== "hidden" && s.display !== "none"; };
   const name = (e) => (e.getAttribute("aria-label") || e.innerText || e.value || e.title || e.getAttribute("placeholder") || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  const AUSWEG = /zurück|schließen|schliessen|abbrechen|fertig|close|back|cancel|done|^[×✕✖←‹<]$/i;
   window.__leifuiBed = {
     st,
+    ruhe: () => ({ seitRuheMs: performance.now() - st.letzteMut, verschiebung: st.verschiebung }),
+    // Sichtbare Wege aus der aktuellen Ansicht: Zurück/Schließen/Abbrechen oder eine Navigation mit mindestens zwei Zielen.
+    auswege: () => {
+      const knoepfe = [...document.querySelectorAll('a[href],button,[role="button"]')].filter(sichtbar).filter((e) => AUSWEG.test(name(e)) || AUSWEG.test(e.title || ""));
+      const navs = [...document.querySelectorAll('nav,[role="navigation"],[role="tablist"]')].filter(sichtbar)
+        .filter((n) => [...n.querySelectorAll('a[href],button,[role="tab"]')].filter(sichtbar).length >= 2);
+      return { knoepfe: knoepfe.length, navigation: navs.length, verlauf: history.length };
+    },
     signatur: () => [...document.querySelectorAll('a[href],button,input,select,textarea,[role="button"],[role="tab"],[role="menuitem"],[role="checkbox"],[contenteditable="true"]')]
       .filter(sichtbar).slice(0, 80).map((e) => `${e.tagName}:${name(e)}`),
     zielAn: (x, y) => {
@@ -87,8 +98,53 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
     }).catch(() => ({ mut: 0, signatur: [], fokus: "" }));
     return { ...z, url: page.url() };
   };
-  const ruhen = async () => { await page.waitForLoadState("domcontentloaded").catch(() => {}); await page.waitForTimeout(warteMs); };
+  /**
+   * Wartet, bis die Seite ruht (keine offene Netzanfrage und 150 ms ohne DOM-Änderung, mindestens warteMs, höchstens 10 s).
+   * Gibt die Wartezeit zurück: von der Aktion bis zur letzten Änderung (ms). Enthält auch JS-Animationen.
+   */
+  // Offene Netzanfragen: solange eine läuft, wartet der Mensch auf die Antwort.
+  const ARTEN = new Set(["document", "xhr", "fetch", "script"]);
+  const offen = new Set();
+  page.on("request", (q) => { if (ARTEN.has(q.resourceType())) offen.add(q); });
+  for (const ende of ["requestfinished", "requestfailed"]) page.on(ende, (q) => offen.delete(q));
+  const ruhen = async (t0 = Date.now()) => {
+    await page.waitForLoadState("domcontentloaded").catch(() => {});
+    let letzteAenderung = t0;
+    for (;;) {
+      await helfer();
+      const r = await page.evaluate(() => window.__leifuiBed.ruhe()).catch(() => null);
+      const jetzt = Date.now();
+      if (r) letzteAenderung = Math.max(letzteAenderung, jetzt - r.seitRuheMs);
+      if ((r && r.seitRuheMs >= 150 && offen.size === 0 && jetzt - t0 >= warteMs) || jetzt - t0 > 10000) break;
+      await page.waitForTimeout(50);
+    }
+    return Math.max(0, Math.min(10000, Math.round(letzteAenderung - t0)));
+  };
+  const verschiebung = async () => (await page.evaluate(() => window.__leifuiBed.st.verschiebung).catch(() => null)) ?? null;
+  let verschiebungGesamt = 0;
+  /** Neue Layout-Verschiebung seit dem letzten Aufruf (pro Seite; bei Seitenwechsel beginnt der Zähler neu). */
+  const neueVerschiebung = async (urlVorher) => {
+    const v = await verschiebung();
+    if (v == null) return null;
+    const neu = page.url() !== urlVorher ? v : Math.max(0, v - verschiebungGesamt);
+    verschiebungGesamt = v;
+    return Math.round(neu * 1000) / 1000;
+  };
+  /** Sackgasse: neue Ansicht ohne sichtbaren Ausweg, und der Browserverlauf ist nicht gewachsen (Zurück-Geste hilft nicht). */
+  const bekannteAnsichten = [];
+  const sackgasse = async (wirkung, verlaufVorher, urlVorher) => {
+    if (wirkung !== "ansicht") return false;
+    // Zurück in eine schon gesehene Ansicht (z. B. die Startansicht nach „Speichern“) ist keine Sackgasse.
+    const jetzt = (await zustand()).signatur;
+    const bekannt = bekannteAnsichten.some((sig) => aehnlichkeit(sig, jetzt) >= 0.8);
+    bekannteAnsichten.push(jetzt);
+    if (bekannt) return false;
+    const a = await page.evaluate(() => window.__leifuiBed.auswege()).catch(() => null);
+    if (!a) return false;
+    return a.knoepfe === 0 && a.navigation === 0 && a.verlauf <= verlaufVorher && page.url() === urlVorher;
+  };
   const touch = Boolean(await page.evaluate(() => "ontouchstart" in window || navigator.maxTouchPoints > 0).catch(() => false));
+  bekannteAnsichten.push((await zustand()).signatur); // Startansicht
   const notiere = (a) => { protokoll.push({ ...a, zeit: Date.now() - start }); return a; };
 
   /** Bringt ein Ziel sichtbar in den Bildschirm; dabei nötiges Wischen wird als Scrollen protokolliert. */
@@ -109,11 +165,15 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
 
   async function tippeAuf(x, y, name = null) {
     const vorher = await zustand();
+    const verlauf = await page.evaluate(() => history.length).catch(() => 0);
     const ziel = await page.evaluate(([px, py]) => window.__leifuiBed.zielAn(px, py), [x, y]).catch(() => null);
+    const t0 = Date.now();
     if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
-    await ruhen();
+    const wartezeitMs = await ruhen(t0);
     const nachher = await zustand();
-    return notiere({ typ: "tap", x: Math.round(x), y: Math.round(y), ziel: { ...(ziel || {}), name: name || ziel?.name || "" }, wirkung: wirkungAus(vorher, nachher) });
+    const wirkung = wirkungAus(vorher, nachher);
+    return notiere({ typ: "tap", x: Math.round(x), y: Math.round(y), ziel: { ...(ziel || {}), name: name || ziel?.name || "" }, wirkung,
+      wartezeitMs, verschiebung: await neueVerschiebung(vorher.url), sackgasse: await sackgasse(wirkung, verlauf, vorher.url) });
   }
 
   const api = {
@@ -136,14 +196,18 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
       const vorher = await zustand();
       await page.keyboard.type(String(text));
       await ruhen();
+      await neueVerschiebung(vorher.url); // Verschiebungen beim Tippen zählen nicht (eigene Eingabe)
       return notiere({ typ: "eingabe", text: String(text), zeichen: String(text).length, wirkung: wirkungAus(vorher, await zustand()) });
     },
     /** Eine Taste der Bildschirmtastatur (z. B. Enter). */
     async taste(name) {
       const vorher = await zustand();
+      const verlauf = await page.evaluate(() => history.length).catch(() => 0);
+      const t0 = Date.now();
       await page.keyboard.press(name);
-      await ruhen();
-      return notiere({ typ: "taste", taste: name, wirkung: wirkungAus(vorher, await zustand()) });
+      const wartezeitMs = await ruhen(t0);
+      const wirkung = wirkungAus(vorher, await zustand());
+      return notiere({ typ: "taste", taste: name, wirkung, wartezeitMs, verschiebung: await neueVerschiebung(vorher.url), sackgasse: await sackgasse(wirkung, verlauf, vorher.url) });
     },
     /** Wischt um dy CSS-px (positiv = nach unten weiterlesen). */
     async wische(dy) {
@@ -151,14 +215,15 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
       await page.mouse.move(g.breitePx / 2, g.hoehePx / 2);
       await page.mouse.wheel(0, dy);
       await ruhen();
-      return notiere({ typ: "scroll", dy: Math.round(dy), wirkung: wirkungAus(vorher, await zustand()) });
+      return notiere({ typ: "scroll", dy: Math.round(dy), wirkung: wirkungAus(vorher, await zustand()), verschiebung: await neueVerschiebung(vorher.url) });
     },
     /** Zurück-Geste bzw. Systemtaste. */
     async zurueck() {
       const vorher = await zustand();
+      const t0 = Date.now();
       await page.goBack().catch(() => {});
-      await ruhen();
-      return notiere({ typ: "zurueck", wirkung: wirkungAus(vorher, await zustand()) });
+      const wartezeitMs = await ruhen(t0);
+      return notiere({ typ: "zurueck", wirkung: wirkungAus(vorher, await zustand()), wartezeitMs, verschiebung: await neueVerschiebung(vorher.url) });
     },
     /** Kennzahlen des bisherigen Protokolls. */
     kennzahlen(o = {}) { return kennzahlen(protokoll, { geraet: g, hand, ...o }); },

@@ -14,6 +14,7 @@
     "henze2011": "Henze, N., Rukzio, E., Boll, S. (2011): 100,000,000 Taps: Analysis and Improvement of Touch Performance in the Large. MobileHCI. 120 Mio. Taps im Feld: Fehlerquoten deutlich über Laborwerten, am Rand höher.",
     "holleis2007": "Holleis, P., Otto, F., Hussmann, H., Schmidt, A. (2007): Keystroke-Level Model for Advanced Mobile Phone Interaction. CHI. Mentaler Operator M = 1,35 s am Handy bestätigt.",
     "card1983": "Card, S. K., Moran, T. P., Newell, A. (1983): The Psychology of Human-Computer Interaction. Keystroke-Level Model, Operator M = 1,35 s.",
+    "webvitals": "Google web.dev (2020–2024): Core Web Vitals. Cumulative Layout Shift (unerwartete Verschiebungen ohne Eingabe in den letzten 500 ms) gut bis 0,1, schlecht über 0,25. Leitlinie aus Felddaten, keine begutachtete Studie.",
     "bi2013": "Bi, X., Li, Y., Zhai, S. (2013): FFitts Law: Modeling Finger Touch with Fitts' Law. CHI. Zeigefinger, 12 Personen: σa ≈ 1,5 mm (2D), T = 109,8 ms + 115,4 ms · ID.",
     "hick1952": "Hick (1952) / Hyman (1953): Entscheidungszeit wächst mit log2(n+1) der Alternativen.",
     "wcag22": "W3C WCAG 2.2: 1.4.3 Kontrast 4,5:1 (große Schrift 3:1), 2.5.8 Zielgröße mindestens 24×24 CSS-px, 2.5.5 empfohlen 44×44.",

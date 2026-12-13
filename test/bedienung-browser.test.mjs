@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { bedienRekorder, kontextFuer, wirkungAus, aehnlichkeit, neuAnteil } from "../src/bedienung-browser.mjs";
+import { befundeAus } from "../src/bedienung-regeln.mjs";
 
 // Gegenprobe im echten Browser: dieselbe Aufgabe („Aufgabe anlegen“) in einer guten und einer schlechteren
 // Fassung. Misst das Werkzeug etwas, muss die schlechtere Fassung schlechtere Zahlen liefern.
@@ -14,7 +15,7 @@ input{width:100%;height:44px;box-sizing:border-box}#speichern{height:${gut ? 48 
 <header>${gut ? "<b>Aufgaben</b>" : '<button id="plus" aria-label="Neu">+</button><b>Aufgaben</b>'}</header>
 <p id="tote">Mehr erfahren</p><ul id="liste"></ul>
 ${gut ? '<button id="plus" aria-label="Neue Aufgabe">+</button>' : ""}
-<form id="f"><input id="titel" aria-label="Titel"><button id="speichern" type="submit">Speichern</button></form>
+<form id="f"><input id="titel" aria-label="Titel"><button id="speichern" type="submit">Speichern</button>${gut ? '<button type="button" id="abbrechen">Abbrechen</button>' : ""}</form>
 <script>plus.onclick=()=>{f.classList.add("offen");titel.focus()};f.onsubmit=(e)=>{e.preventDefault();const li=document.createElement("li");li.textContent=titel.value;liste.append(li);f.classList.remove("offen");titel.value=""}</script>`;
 
 import { browserPfad } from "../src/orte.mjs";
@@ -71,6 +72,10 @@ test("Gegenprobe im Browser: schlechtere Fassung misst schlechter", { skip: !chr
     assert.ok(schlecht.k.klmSekunden > gut.k.klmSekunden);
     assert.equal(gut.p[0].ziel.name, "Neue Aufgabe", "Name des getroffenen Elements");
     assert.ok(gut.p.every((a) => a.typ !== "tap" || a.wirkung !== "keine"), "jeder Tap wirkt");
+    assert.equal(gut.k.sackgassen, 0, "Formular mit Abbrechen ist keine Sackgasse");
+    assert.equal(schlecht.k.sackgassen, 1, "Formular ohne Ausweg und ohne Verlaufseintrag ist eine Sackgasse");
+    assert.ok(gut.k.wartezeitMaxS < 1, `sofortige Reaktion, gemessen ${gut.k.wartezeitMaxS} s`);
+    assert.ok(gut.k.layoutVerschiebung < 0.05, `kein Springen, gemessen ${gut.k.layoutVerschiebung}`);
 
     // Fehltap wird erkannt: Tap auf toten Text
     const ctx = await browser.newContext(kontextFuer("handy"));
@@ -85,6 +90,43 @@ test("Gegenprobe im Browser: schlechtere Fassung misst schlechter", { skip: !chr
     const ctx2 = await browser.newContext({ viewport: { width: 800, height: 600 } });
     await assert.rejects(bedienRekorder(await ctx2.newPage()), /passt nicht zu Gerät/);
     await ctx2.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+// Gegenprobe für Warten und Springen: eine Seite wartet 1,5 s auf den Server, eine schiebt spät ein Banner über die Liste.
+const traege = `<!doctype html><html lang="de"><meta name="viewport" content="width=device-width"><style>body{margin:0;font:16px sans-serif}button{width:200px;height:56px;margin:300px 0 0 120px}</style>
+<button id="laden">Laden</button><ul id="l"></ul>
+<script>laden.onclick=async()=>{const t=await (await fetch("https://leifui.test/eintraege")).json();for(const x of t){const li=document.createElement("li");li.textContent=x;l.append(li)}}</script>`;
+const springend = `<!doctype html><html lang="de"><meta name="viewport" content="width=device-width"><style>body{margin:0;font:16px sans-serif}li{height:60px}button{width:200px;height:56px;margin:0 0 0 120px}</style>
+<div id="oben"></div><ul>${"<li>Eintrag</li>".repeat(8)}</ul><button id="weiter">Weiter</button>
+<script>setTimeout(()=>{oben.style.height="160px";oben.textContent="Angebot"},100)</script>`;
+
+test("Gegenprobe im Browser: Warten und Springen werden gemessen", { skip: !chromium && "kein Chromium für Playwright installiert", timeout: 60000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext(kontextFuer("handy"));
+    const page = await ctx.newPage();
+    await page.route("https://leifui.test/eintraege", async (route) => {
+      await new Promise((ok) => setTimeout(ok, 1500));
+      await route.fulfill({ contentType: "application/json", body: JSON.stringify(["A", "B", "C"]), headers: { "access-control-allow-origin": "*" } });
+    });
+    await page.setContent(traege);
+    const r = await bedienRekorder(page, { warteMs: 50 });
+    await r.tippe(page.locator("#laden"));
+    const k = r.kennzahlen();
+    assert.ok(k.wartezeitMaxS >= 1.4 && k.wartezeitMaxS < 3, `Warten ${k.wartezeitMaxS} s`);
+    assert.ok(befundeAus(k).some((b) => b.art === "warten"));
+
+    await page.setContent(springend);
+    const r2 = await bedienRekorder(page, { warteMs: 50 });
+    await page.waitForTimeout(400);
+    await r2.tippe(page.locator("#weiter"));
+    const k2 = r2.kennzahlen();
+    assert.ok(k2.layoutVerschiebung > 0.1, `Springen ${k2.layoutVerschiebung}`);
+    assert.ok(befundeAus(k2).some((b) => b.art === "springt"));
+    await ctx.close();
   } finally {
     await browser.close();
   }

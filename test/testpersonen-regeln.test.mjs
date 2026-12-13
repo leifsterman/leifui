@@ -147,7 +147,11 @@ test("Eindruck: Abstand zur Lieblingsfarbigkeit des Alters entscheidet", () => {
 
 test("Seitentyp Artikel: Lesezeit ist kein Geduldsproblem; Vergleich zeigt behobene Befunde", () => {
   const m = { ...saubereMessung(), woerterOben: 900, ladezeitMs: 800 };
-  assert.ok(bewerten(m, jonas, handy).befunde.some((b) => b.art === "geduld"));
+  const ged = bewerten(m, jonas, handy).befunde.find((b) => b.art === "geduld");
+  assert.ok(ged);
+  assert.equal(ged.schwere, "hoch");
+  const mittel = bewerten({ ...saubereMessung(), woerterOben: 150, ladezeitMs: 900 }, jonas, handy).befunde.find((b) => b.art === "geduld");
+  assert.equal(mittel?.schwere, "mittel");
   assert.ok(!bewerten({ ...m, typ: "artikel" }, jonas, handy).befunde.some((b) => b.art === "geduld"));
   const lauf = (ergebnis) => ({ url: "u", persona: "jonas-18", geraet: "handy", ergebnis });
   const [v] = vergleichen([lauf(bewerten(saubereMessung(), jonas, handy))], { laeufe: [lauf(bewerten(m, jonas, handy))] });

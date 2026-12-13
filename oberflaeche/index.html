@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="leifui-token" content="__TOKEN__">
-<title>LeifUI Studio — KI-Dashboard</title>
+<title>LeifUI Studio — KI-Übersicht</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --papier:#f4efe1;
-  --flaeche:#fffdf7;
+  --papier:#f7f5f0;
+  --flaeche:#ffffff;
   --weiss:#ffffff;
   --tinte:#111111;
-  --gedimmt:#4a463d;
+  --gedimmt:#262420;
   --gelb:#ffd93d;
-  --gruen:#7ee081;
+  --gruen:#c8f0c8;
   --rosa:#ffb8d9;
   --rand:2px solid var(--tinte);
   --rahmen:3px solid var(--tinte);
-  --schatten:3px 3px 0 var(--tinte);
-  --schatten-gross:6px 6px 0 var(--tinte);
+  --schatten:2px 2px 0 var(--tinte);
+  --schatten-gross:4px 4px 0 var(--tinte);
   --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
@@ -39,7 +39,7 @@ body{
 header{
   background:var(--flaeche);
   border-bottom:var(--rand);
-  padding:8px 20px;
+  padding:8px 24px;
   min-height:60px;
   display:flex;
   flex-wrap:wrap;
@@ -60,7 +60,7 @@ header{
   align-items:center;
   height:36px;
   border:var(--rand);
-  padding:0 10px;
+  padding:0 12px;
   font:700 14px/1 var(--mono);
   background:var(--papier);
   white-space:nowrap;
@@ -115,14 +115,15 @@ button{
   justify-content:center;
   transition:transform .08s,box-shadow .08s;
 }
-button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--tinte)}
+button:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--tinte)}
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--tinte)}
 button:focus-visible,input:focus-visible,select:focus-visible{
   outline:3px solid var(--tinte);
   outline-offset:2px;
 }
 button.primaer{background:var(--gelb)}
-button.ok-knopf{background:var(--gruen)}
+button.ok-knopf{background:var(--weiss)}
+button.gewaehlt-knopf{background:var(--gruen)}
 
 .ansicht{display:none;flex:1 1 auto;min-height:0}
 .ansicht.an{display:flex;flex-direction:column}
@@ -131,22 +132,22 @@ button.ok-knopf{background:var(--gruen)}
   flex:1 1 auto;
   min-height:0;
   display:grid;
-  grid-template-columns:minmax(0,1.15fr) minmax(360px,0.95fr);
+  grid-template-columns:minmax(0,1.02fr) minmax(380px,0.98fr);
 }
 .links-pane{
   background:var(--flaeche);
   border-right:var(--rand);
-  padding:20px;
+  padding:24px;
   overflow-y:auto;
   display:flex;
   flex-direction:column;
-  gap:20px;
+  gap:24px;
 }
 .rechts-pane{
   background-color:var(--papier);
-  background-image:radial-gradient(rgba(17,17,17,0.16) 1px,transparent 1px);
+  background-image:radial-gradient(rgba(17,17,17,0.05) 1px,transparent 1px);
   background-size:16px 16px;
-  padding:20px;
+  padding:24px;
   overflow-y:auto;
   display:flex;
   flex-direction:column;
@@ -174,7 +175,7 @@ button.ok-knopf{background:var(--gruen)}
   background:var(--papier);
   border:var(--rahmen);
   box-shadow:var(--schatten);
-  padding:16px;
+  padding:20px;
   display:flex;
   flex-direction:column;
   gap:12px;
@@ -195,32 +196,34 @@ button.ok-knopf{background:var(--gruen)}
 .mission-meta strong{color:var(--tinte)}
 
 .tester-reihe{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  display:flex;
+  flex-wrap:wrap;
   gap:8px;
 }
 .tester-karte{
   background:var(--weiss);
   border:var(--rand);
-  padding:10px 12px;
+  padding:8px 12px;
+  flex:1 1 170px;
   display:flex;
   flex-direction:column;
   gap:4px;
   font-size:14px;
 }
-.tester-kopf{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.tester-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+.tester-info{display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap}
 
 .stellen-liste{display:flex;flex-direction:column;gap:8px}
 .stelle-item{
   background:var(--weiss);
   border:var(--rand);
-  padding:12px;
+  padding:12px 16px;
   display:flex;
   gap:12px;
   align-items:flex-start;
   cursor:pointer;
 }
-.stelle-item:hover,.stelle-item.aktiv{background:var(--gelb)}
+.stelle-item:hover,.stelle-item.aktiv{background:var(--papier)}
 .hotspot-nr{
   flex:0 0 auto;
   width:28px;
@@ -348,10 +351,10 @@ button.ok-knopf{background:var(--gruen)}
   gap:8px;
   align-items:center;
 }
-.feedback-leiste input{flex:1 1 200px}
+.feedback-leiste input{flex:1 1 150px}
 
 .sub-pane{padding:24px;overflow-y:auto;flex:1 1 auto;display:flex;flex-direction:column;gap:20px;max-width:1200px;width:100%;margin:0 auto}
-.karte-flat{background:var(--flaeche);border:var(--rand);box-shadow:var(--schatten);padding:16px;display:flex;flex-direction:column;gap:12px}
+.karte-flat{background:var(--flaeche);border:var(--rand);box-shadow:var(--schatten);padding:20px;display:flex;flex-direction:column;gap:12px}
 .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .feld-col{display:flex;flex-direction:column;gap:4px}
 label{font-weight:700;font-size:14px}
@@ -361,10 +364,10 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
 @media(max-width:1040px){
   html,body{height:auto;overflow:auto}
   .dash-grid{grid-template-columns:minmax(0,1fr)}
-  .links-pane{border-right:0;border-bottom:var(--rand);overflow:visible}
-  .rechts-pane{overflow:visible}
+  .links-pane{border-right:0;border-bottom:var(--rand);overflow:visible;padding:16px;gap:16px}
+  .rechts-pane{overflow:visible;padding:16px}
   .segment{margin-left:0;max-width:100%}
-  .segment button{padding:0 10px}
+  .segment button{padding:0 12px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
@@ -379,41 +382,42 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
     <span>LeifUI</span>
   </div>
   <span class="pill" id="proj">…</span>
-  <span class="pill live" id="status" role="status">MCP Live</span>
+  <span class="pill live" id="status" role="status">Live</span>
   <div class="segment" role="tablist" aria-label="Bereiche">
-    <button role="tab" aria-selected="true" data-view="dashboard">Dashboard</button>
+    <button role="tab" aria-selected="true" data-view="dashboard">Übersicht</button>
     <button role="tab" aria-selected="false" data-view="manuell">Manuell</button>
   </div>
 </header>
 
-<section class="ansicht an" id="view-dashboard" aria-label="Autonomes KI-Dashboard">
+<section class="ansicht an" id="view-dashboard" aria-label="Autonome KI-Übersicht">
   <div class="dash-grid">
     <div class="links-pane">
       <div class="mission-box" id="missionBox">
         <div class="sektion-kopf">
-          <h2>Aktive KI-Mission</h2>
-          <button id="demoBtn" class="primaer">Demo laden (10 Varianten)</button>
+          <h2>Aktive Aufgabe</h2>
+          <button id="demoBtn" class="primaer">Beispiel laden</button>
         </div>
-        <p class="mission-titel" id="missionZweck">Bereit für Claude Code, Codex oder Gemini CLI</p>
+        <p class="mission-titel" id="missionZweck">Bereit für Claude, Codex oder Gemini</p>
         <div class="mission-meta" id="missionMeta">
-          <span>Die Host-KI übergibt Zweck &amp; Zielgruppe via <strong>leifui_mission</strong>. Hier erscheinen alle Tester, Schwachstellen und Varianten automatisch.</span>
+          <span>Die KI nennt Zweck und Zielgruppe (leifui_mission). Tester, Fundstellen und Entwürfe erscheinen hier direkt.</span>
         </div>
         <div class="tester-reihe" id="testerReihe"></div>
       </div>
 
       <div>
-        <div class="sektion-kopf"><h2>Schwachstellen &amp; Zeitfresser</h2></div>
+        <div class="sektion-kopf"><h2>Fundstellen &amp; Zeit</h2></div>
         <div class="stellen-liste" id="stellenListe" style="margin-top:12px">
-          <div class="hinweis">Noch keine Messergebnisse. Starte eine KI-Mission oder klicke oben auf „Demo laden“.</div>
+          <div class="hinweis">Noch keine Messung. Starte eine Prüfung über die KI oder lade das Beispiel.</div>
         </div>
       </div>
 
       <div>
         <div class="sektion-kopf">
-          <h2 id="variantenTitel">Bereichs-Varianten (zur Auswahl)</h2>
+          <h2 id="variantenTitel">Entwürfe zur Auswahl</h2>
+          <button id="alleVarBtn" type="button" style="height:36px;padding:0 12px;font-size:14px;display:none">Alle 10 zeigen</button>
         </div>
         <div class="varianten-grid" id="variantenGrid" style="margin-top:12px">
-          <div class="hinweis">Sobald die KI Varianten zu einem Bereich erzeugt (leifui_varianten_vorschlagen), bewertet LeifUI sie hier.</div>
+          <div class="hinweis">Neue Bereichs-Entwürfe deiner KI landen hier bewertet zur Auswahl.</div>
         </div>
       </div>
     </div>
@@ -434,8 +438,8 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
 
         <div class="geraet-inhalt" id="rechts-app">
           <div id="bildplatz" style="text-align:center">
-            <p style="font-weight:700;margin:0 0 8px 0">Live-Vorschau deiner App</p>
-            <p class="hinweis">App-Adresse oben eingeben oder Mission über KI starten. Problemstellen erscheinen als nummerierte Pins direkt im Bild.</p>
+            <p style="font-weight:700;margin:0 0 8px 0">Live-Bild deiner App</p>
+            <p class="hinweis">Adresse eingeben oder KI starten. Fundstellen stehen als Zahlen direkt im Bild.</p>
           </div>
         </div>
         <div class="geraet-inhalt" id="rechts-log" style="display:none;align-items:stretch">
@@ -448,7 +452,7 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
 
       <div class="feedback-leiste">
         <span id="stelleChip" class="pill">Klick = Stelle</span>
-        <input id="wunsch" placeholder="Wunsch eingeben …" aria-label="Änderungswunsch" style="flex:1 1 150px">
+        <input id="wunsch" placeholder="Wunsch eingeben …" aria-label="Änderungswunsch">
         <button id="senden" class="ok-knopf">An KI senden</button>
       </div>
     </div>
@@ -469,7 +473,7 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
         <button id="pruef" class="primaer">Testpersonen starten</button>
         <button id="erk">Erkunden</button>
         <button id="doc">Doctor</button>
-        <button id="synthese">Sensibilitätstest (8 Eingriffe)</button>
+        <button id="synthese">Sensibilitätstest</button>
         <button id="trainieren">Lernschicht trainieren</button>
       </div>
     </div>
@@ -507,6 +511,7 @@ let aktivHotspot = null;
 let stelle = null;
 let bildInfo = null;
 let letzterDashJson = "";
+let zeigeAlleVarianten = false;
 
 const setStatus = (txt, cls = "live") => {
   const s = $("status");
@@ -529,7 +534,7 @@ document.querySelectorAll("[data-rechts]").forEach((b) => b.addEventListener("cl
 
 function bildRender(blobUrl, blob, hotspots = []) {
   const img = new Image();
-  img.alt = "Live-Vorschau deiner programmierten App";
+  img.alt = "Live-Bild der geprüften App";
   img.src = blobUrl;
   const kasten = document.createElement("div");
   kasten.className = "bildkasten";
@@ -557,7 +562,7 @@ function bildRender(blobUrl, blob, hotspots = []) {
     mk.style.top = (e.clientY - rec.top) + "px";
     kasten.append(mk);
     stelle = { selektor: `Punkt (${x} %, ${y} %)`, text: "", flaeche: { b: 0, h: 0 }, stil: {} };
-    $("stelleChip").textContent = `Stelle ${x} %, ${y} %`;
+    $("stelleChip").textContent = `${x} %, ${y} %`;
   };
   $("bildplatz").replaceChildren(kasten);
   bildInfo = { img, kasten, blob };
@@ -573,14 +578,14 @@ function hotspotWaehlen(h) {
 
 async function webBildLaden(zielUrl) {
   if (!zielUrl) return;
-  setStatus("hole Bild …", "warn");
+  setStatus("Lade Bild …", "warn");
   try {
     const q = new URLSearchParams({ url: zielUrl, geraet: $("webgeraet")?.value || "handy" });
     const r = await fetch("/api/web-bild?" + q.toString() + "&t=" + T, { headers: { "x-leifui-token": T } });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || r.statusText);
     const blob = await r.blob();
     bildRender(URL.createObjectURL(blob), blob, window._letzteHotspots || []);
-    setStatus("MCP Live", "live");
+    setStatus("Live", "live");
   } catch (e) { setStatus(e.message, "fehler"); }
 }
 
@@ -593,7 +598,7 @@ function dashboardRendern(d) {
       ...([
         ["Zielgruppe", m.zielgruppe || "–"],
         ["Aufgaben", (m.aufgaben || []).join(", ") || "allgemein"],
-        ["Status", m.demo ? "Demo-Lauf" : m.status],
+        ["Stand", m.demo ? "Beispiel" : m.status],
       ].map(([k, v]) => {
         const sp = document.createElement("span");
         const b = document.createElement("strong");
@@ -607,12 +612,14 @@ function dashboardRendern(d) {
       box.className = "tester-karte";
       const k = document.createElement("div");
       k.className = "tester-kopf";
-      k.textContent = `${t.persona} (${t.geraet})`;
-      const st = document.createElement("span");
-      st.textContent = t.status;
-      k.append(st);
+      const name = document.createElement("span");
+      name.textContent = `${t.persona} (${t.geraet})`;
+      const zeit = document.createElement("span");
+      zeit.textContent = t.orientierungSek != null ? `${t.orientierungSek} s` : t.status;
+      k.append(name, zeit);
       const info = document.createElement("div");
-      info.textContent = `${t.ampel || "⚪"} · ${t.orientierungSek != null ? t.orientierungSek + " s" : "läuft…"}`;
+      info.className = "tester-info";
+      info.textContent = t.ampel || "⚪";
       box.append(k, info);
       return box;
     }));
@@ -651,10 +658,15 @@ function dashboardRendern(d) {
   }
 
   const vListe = d.vorschlaege || [];
+  const toggleBtn = $("alleVarBtn");
   if (vListe.length) {
     const vorschlag = vListe[0];
-    $("variantenTitel").textContent = `${vorschlag.bereich} — ${vorschlag.varianten.length} Varianten (von LeifUI bewertet)`;
-    $("variantenGrid").replaceChildren(...vorschlag.varianten.map((v) => {
+    const gesamt = vorschlag.varianten.length;
+    const sichtbar = zeigeAlleVarianten ? vorschlag.varianten : vorschlag.varianten.slice(0, 3);
+    toggleBtn.style.display = gesamt > 3 ? "inline-flex" : "none";
+    toggleBtn.textContent = zeigeAlleVarianten ? "Nur Top 3" : `Alle ${gesamt} zeigen`;
+    $("variantenTitel").textContent = `${vorschlag.bereich} (${sichtbar.length}/${gesamt})`;
+    $("variantenGrid").replaceChildren(...sichtbar.map((v) => {
       const k = document.createElement("div");
       k.className = "var-karte" + (vorschlag.gewaehlt === v.id ? " gewaehlt" : "");
       const kopf = document.createElement("div");
@@ -674,19 +686,28 @@ function dashboardRendern(d) {
       beschr.className = "var-beschr";
       beschr.textContent = v.beschreibung || "";
       const btn = document.createElement("button");
-      btn.className = vorschlag.gewaehlt === v.id ? "ok-knopf" : "";
-      btn.textContent = vorschlag.gewaehlt === v.id ? "Gewählt (an KI übergeben)" : "Diese wählen";
+      btn.className = vorschlag.gewaehlt === v.id ? "gewaehlt-knopf" : "";
+      btn.textContent = vorschlag.gewaehlt === v.id ? "Gewählt" : "Wählen";
       btn.onclick = async () => {
-        setStatus("speichere Wahl …", "warn");
+        setStatus("Speichere …", "warn");
         const res = await api("/api/auswahl", { method: "POST", body: JSON.stringify({ vorschlagId: vorschlag.id, varianteId: v.id }) });
-        setStatus("Auswahl an KI übergeben (" + res.paareGespeichert + " Paare)", "live");
+        setStatus("Gewählt (" + res.paareGespeichert + " Paare)", "live");
+        letzterDashJson = "";
         dashboardLaden();
       };
       k.append(kopf, prev, bdg, beschr, btn);
       return k;
     }));
+  } else {
+    toggleBtn.style.display = "none";
   }
 }
+
+$("alleVarBtn").onclick = () => {
+  zeigeAlleVarianten = !zeigeAlleVarianten;
+  letzterDashJson = "";
+  dashboardLaden();
+};
 
 async function dashboardLaden() {
   try {
@@ -730,7 +751,7 @@ async function geraeteLaden() {
 }
 
 const jobStart = async (name, params) => {
-  setStatus("läuft …", "warn");
+  setStatus("Läuft …", "warn");
   const r = await api("/api/job", { method: "POST", body: JSON.stringify({ name, params }) });
   for (;;) {
     const j = await api("/api/job?id=" + r.id);
@@ -744,12 +765,12 @@ const jobStart = async (name, params) => {
 };
 
 $("demoBtn").onclick = async () => {
-  setStatus("lade Demo …", "warn");
+  setStatus("Lade …", "warn");
   await api("/api/demo-mission", { method: "POST", body: "{}" });
   letzterDashJson = "";
   await dashboardLaden();
   await webBildLaden("https://example.org");
-  setStatus("Demo aktiv", "live");
+  setStatus("Beispiel aktiv", "live");
 };
 
 $("appBildBtn").onclick = () => webBildLaden($("quickUrl").value.trim() || "https://example.org");
@@ -759,7 +780,7 @@ $("senden").onclick = async () => {
     const bild = bildInfo ? await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bildInfo.blob); }) : null;
     await api("/api/feedback", { method: "POST", body: JSON.stringify({ stelle, text: $("wunsch").value, bild, quelle: $("quickUrl").value || "Live-App" }) });
     $("wunsch").value = "";
-    setStatus("Auftrag an KI gesendet", "live");
+    setStatus("Gesendet", "live");
   } catch (e) { setStatus(e.message, "fehler"); }
 };
 

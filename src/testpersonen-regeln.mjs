@@ -448,7 +448,12 @@ export function bewerten(messung, persona, geraet, { vorbilder = VORBILDER_GELER
   const haupt = sichtbar.toSorted((x, y) => y.w * y.h - x.w * x.h)[0];
   const zeigen = haupt ? zeigezeit(Math.hypot(haupt.x + haupt.w / 2 - messung.vw / 2, haupt.y + haupt.h / 2 - messung.vh / 2), Math.min(haupt.w, haupt.h), { eingabe: geraet.eingabe, sigmaMm: wert(persona, "fingerUngenauigkeitMm"), faktor: wert(persona, "fittsFaktor") ?? 1 }) : 0;
   const orientierung = laden + lesen + entscheidung + zeigen;
-  if (!artikel && orientierung > wert(persona, "geduldSekunden")) neu("hoch", "geduld", `Bis zur ersten Handlung vergehen geschätzt ${f(orientierung)} s (Grenze ${wert(persona, "geduldSekunden")} s).`, { quelle: "nielsen1993" });
+  const geduldGrenze = wert(persona, "geduldSekunden");
+  if (!artikel && orientierung > geduldGrenze) {
+    // Schnelle Apps mit vielen Arbeits-Elementen sind nur bei > 1,5× Überschreitung oder trägem Laden "hoch".
+    const schwere = laden <= 2.5 && orientierung <= geduldGrenze * 1.5 ? "mittel" : "hoch";
+    neu(schwere, "geduld", `Bis zur ersten Handlung vergehen geschätzt ${f(orientierung)} s (Grenze ${geduldGrenze} s).`, { quelle: "nielsen1993" });
+  }
 
   // Was auch die meisten guten Apps „falsch“ machen, ist eher Geschmack: eine Stufe leiser (leifui-vorbilder-regeln.mjs).
   befunde.splice(0, befunde.length, ...vorbildAbgleich(befunde, vorbilder));

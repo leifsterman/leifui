@@ -95,10 +95,13 @@ test("Aufgaben: Format, Wichtigkeit, Befunde mit Stelle", () => {
   assert.throws(() => aufgabeNormalisieren({ id: "x", ziel: "y" }), /erfolg/);
   assert.throws(() => aufgabeNormalisieren({ id: "X Y", ziel: "y", erfolg: "z" }), /id nur/);
   assert.throws(() => aufgabeNormalisieren({ id: "x", ziel: "y", erfolg: "z", haeufigkeit: "stündlich" }), /unbekannt/);
-  const ist = kennzahlen([tap(30, 40, { name: "Plus" }), tap(195, 420, { wirkung: "keine", name: "Titel" }), { typ: "zurueck" }]);
+  const ist = kennzahlen([tap(30, 40, { name: "Plus" }), tap(195, 420, { wirkung: "keine", name: "Titel" }), { typ: "tap", x: 40, y: 420, ziel: { w: 26, h: 26, name: "Haken" }, wirkung: "aenderung" }, { typ: "zurueck" }]);
+  assert.equal(ist.tapListe[2].kanteMm, 4.3);
   const b = befundeAus(ist, { ideal: { taps: 1, daumenwegMm: 10, klmSekunden: 2 } });
   const arten = b.map((x) => x.art);
-  for (const art of ["umgreifen", "fehltap", "rueckschritt", "umweg"]) assert.ok(arten.includes(art), art);
+  for (const art of ["umgreifen", "fehltap", "rueckschritt", "umweg", "ziel-klein"]) assert.ok(arten.includes(art), art);
+  assert.equal(b.filter((x) => x.art === "ziel-klein").length, 1, "48-px-Ziele sind groß genug");
+  assert.match(b.find((x) => x.art === "ziel-klein").vorschlag, /43 CSS-px/);
   assert.ok(b.every((x) => x.stelle && x.vorschlag && ["●", "◐", "○"].includes(x.ebene)));
 });
 

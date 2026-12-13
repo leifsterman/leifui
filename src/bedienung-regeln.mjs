@@ -28,6 +28,7 @@ export const ANNAHMEN = {
   bequemVonMm: { wert: 20, quelle: "annahme", begruendung: "Näher am Gelenk muss der Daumen stark beugen (äußerste Ecke unten an der Halteseite)." },
   bequemBisMm: { wert: 75, quelle: "annahme", begruendung: "Bequemer Bogen des Daumens; ergibt die bekannte Zone in der Mitte und unten (hoober2013)." },
   reichweiteMm: { wert: 105, quelle: "annahme", begruendung: "Darüber reicht der Daumen nicht, die Hand muss umgreifen oder die zweite Hand hilft." },
+  zielMinMm: { wert: 7, quelle: "hoober2013", begruendung: "Untergrenze für Daumenziele (etwa 44 CSS-px am Handy, wie WCAG 2.5.5)." },
   zonenGewicht: { wert: { bequem: 1, dehnen: 1.5, umgreifen: 3 }, quelle: "annahme", begruendung: "Aufwand je mm Daumenweg nach Ziel-Zone; nur für die Rangfolge, nicht als Zeit." },
   // KLM (Card, Moran, Newell 1983), für Touch angepasst.
   denkenS: { wert: 1.35, quelle: "card1983", begruendung: "Operator M: sich orientieren und entscheiden." },
@@ -120,7 +121,8 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
       aufwand += d * A("zonenGewicht")[zone];
       const kantePx = Math.max(1, Math.min(a.ziel?.w || 44, a.ziel?.h || 44));
       klm += zeigezeit(d / g.mmProPx, kantePx, { eingabe: "daumen", sigmaMm });
-      taps.push({ nr: taps.length + 1, x: Math.round(a.x), y: Math.round(a.y), zone, zumGelenkMm: zum, wegMm: r1(d), name: a.ziel?.name || "", wirkung: a.wirkung || null });
+      const kanteMm = a.ziel?.w && a.ziel?.h ? r1(Math.min(a.ziel.w, a.ziel.h) * g.mmProPx) : null;
+      taps.push({ nr: taps.length + 1, x: Math.round(a.x), y: Math.round(a.y), zone, zumGelenkMm: zum, wegMm: r1(d), kanteMm, name: a.ziel?.name || "", wirkung: a.wirkung || null });
       if (a.wirkung === "keine") fehltaps++;
       vorher = { x: a.x, y: a.y };
     } else if (a.typ === "eingabe") {
@@ -141,7 +143,7 @@ export function kennzahlen(protokoll, { geraet = "handy", hand = "rechts", sigma
     if (a.wirkung === "ansicht" || a.wirkung === "keine" || a.typ === "zurueck") neuOrientieren = true;
   }
   return {
-    geraet: g.id, hand,
+    geraet: g.id, hand, mmProPx: g.mmProPx,
     taps: taps.length,
     daumenwegMm: r1(wegMm),
     daumenaufwand: r1(aufwand),
@@ -217,6 +219,7 @@ export function befundeAus(ist, { ideal = null } = {}) {
   const b = [];
   for (const t of ist.tapListe || []) {
     if (t.zone === "umgreifen") b.push({ art: "umgreifen", ebene: "◐", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} liegt außerhalb der Daumenreichweite (${t.zumGelenkMm} mm vom Daumengelenk): einhändig muss man umgreifen.`, vorschlag: "Aktion nach unten in den Daumenbogen legen oder per Geste erreichbar machen." });
+    if (t.kanteMm != null && t.kanteMm < A("zielMinMm")) b.push({ art: "ziel-klein", ebene: "●", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` („${t.name}“)` : ""} trifft ein Ziel mit ${String(t.kanteMm).replace(".", ",")} mm Kantenlänge (Untergrenze ${A("zielMinMm")} mm).`, vorschlag: `Trefffläche auf mindestens ${Math.ceil(A("zielMinMm") / (ist.mmProPx || geraetMm("handy").mmProPx))} CSS-px vergrößern (Abstand oder unsichtbare Fläche reichen).` });
     if (t.wirkung === "keine") b.push({ art: "fehltap", ebene: "●", stelle: t.name || `Tap ${t.nr}`, text: `Tap ${t.nr}${t.name ? ` auf „${t.name}“` : ""} hatte keine sichtbare Wirkung.`, vorschlag: "Sofortige Rückmeldung zeigen oder das Element nicht wie ein Bedienelement aussehen lassen." });
   }
   if (ist.scrollBildschirme >= 1) b.push({ art: "scrollen", ebene: "●", stelle: "Ansicht", text: `Für die Aufgabe muss man ${String(ist.scrollBildschirme).replace(".", ",")} Bildschirmhöhen wischen.`, vorschlag: "Das Ziel weiter nach oben holen oder eine Abkürzung anbieten." });

@@ -44,10 +44,18 @@ export function aehnlichkeit(a = [], b = []) {
   return vereinigt ? schnitt / vereinigt : 1;
 }
 
-/** Wirkung einer Aktion aus Zustand vorher/nachher: ansicht (neue Seite/Ansicht), aenderung, keine. */
-export function wirkungAus(vorher, nachher, { schwelle = 0.5 } = {}) {
+/** Anteil der Bedienelemente nach der Aktion, die vorher nicht da waren (z. B. ein Blatt öffnet sich über der Seite). */
+export function neuAnteil(vorher = [], nachher = []) {
+  if (!nachher.length) return 0;
+  const A = new Set(vorher);
+  return nachher.filter((x) => !A.has(x)).length / nachher.length;
+}
+
+/** Wirkung einer Aktion aus Zustand vorher/nachher: ansicht (neue Seite, Ansicht, Blatt oder Schritt), aenderung, keine. */
+export function wirkungAus(vorher, nachher, { schwelle = 0.5, neuSchwelle = 0.3 } = {}) {
   if (vorher.url !== nachher.url) return "ansicht";
   if (aehnlichkeit(vorher.signatur, nachher.signatur) < schwelle) return "ansicht";
+  if (neuAnteil(vorher.signatur, nachher.signatur) >= neuSchwelle) return "ansicht";
   if (nachher.mut > vorher.mut || (nachher.fokus ?? "") !== (vorher.fokus ?? "")) return "aenderung";
   return "keine";
 }
@@ -85,6 +93,8 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
 
   /** Bringt ein Ziel sichtbar in den Bildschirm; dabei nötiges Wischen wird als Scrollen protokolliert. */
   async function sichtbarMachen(locator) {
+    // Wie ein Mensch: warten, bis das Ziel erscheint (Animationen, spät gerenderte Leisten).
+    await locator.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
     let box = await locator.boundingBox();
     if (!box) throw new Error("Ziel ist nicht sichtbar (keine Fläche).");
     const hoehe = g.hoehePx;

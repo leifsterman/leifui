@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { bedienRekorder, kontextFuer, wirkungAus, aehnlichkeit } from "../src/bedienung-browser.mjs";
+import { bedienRekorder, kontextFuer, wirkungAus, aehnlichkeit, neuAnteil } from "../src/bedienung-browser.mjs";
 
 // Gegenprobe im echten Browser: dieselbe Aufgabe („Aufgabe anlegen“) in einer guten und einer schlechteren
 // Fassung. Misst das Werkzeug etwas, muss die schlechtere Fassung schlechtere Zahlen liefern.
@@ -37,6 +37,11 @@ test("Wirkung: Ansicht, Änderung, keine", () => {
   assert.equal(wirkungAus({ url: "a", signatur: ["x"], mut: 1 }, { url: "a", signatur: ["x"], mut: 1 }), "keine");
   assert.equal(wirkungAus({ url: "a", signatur: ["x"], mut: 1, fokus: "" }, { url: "a", signatur: ["x"], mut: 1, fokus: "INPUT#t" }), "aenderung");
   assert.equal(aehnlichkeit([], []), 1);
+  // Blatt öffnet sich über der Seite: alte Knöpfe bleiben, viele neue kommen dazu
+  const alt = ["a", "b", "c", "d", "e", "f", "g"];
+  assert.equal(wirkungAus({ url: "a", signatur: alt, mut: 1 }, { url: "a", signatur: [...alt, "x", "y", "z", "w"], mut: 2 }), "ansicht");
+  assert.equal(wirkungAus({ url: "a", signatur: alt, mut: 1 }, { url: "a", signatur: [...alt, "x"], mut: 2 }), "aenderung");
+  assert.equal(neuAnteil([], []), 0);
 });
 
 test("Gegenprobe im Browser: schlechtere Fassung misst schlechter", { skip: !chromium && "kein Chromium für Playwright installiert", timeout: 60000 }, async () => {

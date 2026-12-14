@@ -55,13 +55,26 @@ const SEITEN_HELFER = () => {
     },
     signatur: () => [...document.querySelectorAll('a[href],button,input,select,textarea,[role="button"],[role="tab"],[role="menuitem"],[role="checkbox"],[contenteditable="true"]')]
       .filter(sichtbar).slice(0, 80).map((e) => `${e.tagName}:${name(e)}`),
+    // Ziel unter dem Finger. w/h ist die wirksame Trefferfläche, nicht der sichtbare Kasten: abgetastet entlang
+    // der Waagerechten und Senkrechten durch die Tap-Stelle, solange dasselbe Ziel getroffen wird. So zählen
+    // unsichtbare Vergrößerungen (::before/::after, umschließendes <label>) mit, und ein Nachbar, der die Fläche
+    // überdeckt, verkleinert sie. Kasten (boxW/boxH) bleibt zum Vergleich.
     zielAn: (x, y) => {
-      let e = document.elementFromPoint(x, y);
-      const bedien = e?.closest?.('a[href],button,input,select,textarea,label,[role="button"],[role="tab"],[role="menuitem"],[role="checkbox"],[tabindex]');
-      e = bedien || e;
+      const BEDIEN = 'a[href],button,input,select,textarea,label,[role="button"],[role="tab"],[role="menuitem"],[role="checkbox"],[tabindex]';
+      const kern = (el) => { const b = el?.closest?.(BEDIEN); return b?.tagName === "LABEL" && b.control ? b.control : b; };
+      const roh = document.elementFromPoint(x, y);
+      const bedien = kern(roh);
+      const e = bedien || roh;
       if (!e) return null;
       const r = e.getBoundingClientRect();
-      return { name: name(e), rolle: e.getAttribute("role") || e.tagName.toLowerCase(), w: Math.round(r.width), h: Math.round(r.height), bedienbar: Boolean(bedien) };
+      let w = Math.round(r.width), h = Math.round(r.height);
+      if (bedien) {
+        const trifft = (px, py) => px >= 0 && py >= 0 && px < innerWidth && py < innerHeight && kern(document.elementFromPoint(px, py)) === bedien;
+        const reichweite = (dx, dy) => { let n = 0; while (n < 120 && trifft(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
+        w = reichweite(-1, 0) + reichweite(1, 0) + 1;
+        h = reichweite(0, -1) + reichweite(0, 1) + 1;
+      }
+      return { name: name(e), rolle: e.getAttribute("role") || e.tagName.toLowerCase(), w, h, boxW: Math.round(r.width), boxH: Math.round(r.height), bedienbar: Boolean(bedien) };
     },
   };
 };

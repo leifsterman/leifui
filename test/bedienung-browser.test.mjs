@@ -143,3 +143,35 @@ test("Gegenprobe im Browser: Warten und Springen werden gemessen", { skip: !chro
     await browser.close();
   }
 });
+
+// Wirksame Trefferfläche statt sichtbarem Kasten: ein 26-px-Haken im <label> mit unsichtbarer Vergrößerung
+// (::after 54 × 44) und ein 56-px-Knopf, dessen linke Hälfte ein Nachbar überdeckt.
+const flaechen = `<!doctype html><html lang="de"><meta name="viewport" content="width=device-width"><style>
+body{margin:0;font:16px sans-serif}label{position:absolute;left:150px;top:400px;display:inline-flex}
+label::after{content:"";position:absolute;top:calc(50% - 22px);bottom:calc(50% - 22px);left:-23px;right:-5px}
+input{width:26px;height:26px;margin:0}
+#knopf{position:absolute;left:150px;top:600px;width:56px;height:56px;padding:0}
+#nachbar{position:absolute;left:98px;top:590px;width:80px;height:80px;background:#ddd}</style>
+<label><input type="checkbox" id="haken" aria-label="Erledigt"></label>
+<button id="knopf" aria-label="Knopf">+</button><div id="nachbar"></div>`;
+
+test("Gegenprobe im Browser: wirksame Trefferfläche statt Kasten", { skip: !chromium && "kein Chromium für Playwright installiert", timeout: 60000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext(kontextFuer("handy"));
+    const page = await ctx.newPage();
+    await page.setContent(flaechen);
+    const r = await bedienRekorder(page, { warteMs: 50 });
+    await r.tippe(page.locator("#haken"));
+    await r.tippe(page.locator("#knopf"));
+    const [haken, knopf] = r.protokoll().filter((a) => a.typ === "tap").map((a) => a.ziel);
+    assert.equal(haken.boxW, 26);
+    assert.ok(haken.w >= 52 && haken.w <= 56, `Haken breit ${haken.w}`);
+    assert.ok(haken.h >= 43 && haken.h <= 45, `Haken hoch ${haken.h}`);
+    assert.equal(knopf.boxW, 56);
+    assert.ok(knopf.w >= 27 && knopf.w <= 29, `Nachbar verdeckt die linke Hälfte: ${knopf.w}`);
+    await ctx.close();
+  } finally {
+    await browser.close();
+  }
+});

@@ -1,6 +1,6 @@
 # LeifUI – Konzept Bedienbarkeit: messen, Schwarm testen, verbessern
 
-Fassung 2 vom 13.12.2026 (Phase 0, 1 und 1b umgesetzt, v3.1.0). Ersetzt die Schwerpunkte des früheren
+Fassung 2 vom 13.12.2026 (Phase 0, 1 und 1b umgesetzt, v3.1.1: wirksame Trefffläche). Ersetzt die Schwerpunkte des früheren
 TRAINING-KONZEPT.md (Geschmacksurteile trainieren, eingefroren, im Verlauf bis `d116b9e`). [KONZEPT.md](KONZEPT.md) bleibt für Regelschicht, Personas und Erkunder gültig.
 
 ## 1. Ziel

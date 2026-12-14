@@ -59,6 +59,16 @@ export const WERKZEUGE = [
     inputSchema: { type: "object", additionalProperties: false, properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string", description: "Hybride App im Emulator/Handy (WebView)" }, seriell: { type: "string", description: "Gerät, z. B. emulator-5554" }, max: { type: "number" }, tiefe: { type: "number" } } },
   },
   {
+    name: "leifui_soll",
+    description: "Misst die gebaute Oberfläche (URL oder Sitzungsprofil) gegen die Sollwerte eines Konzepts: kleinstes Bedienziel, kleinste Schrift, kleinster Textkontrast (WCAG), Ladezeit. Regeln werden aus dem Konzepttext gezogen und in .leifui/konzept/<name>/soll.json abgelegt (dort anpassbar). Schließt den Kreis Konzept → Bau → Prüfung.",
+    inputSchema: { type: "object", additionalProperties: false, required: ["datei"], properties: { datei: { type: "string", description: "Konzeptdatei (.md/.txt) im Projekt" }, url: { type: "string", description: "http(s)://- oder file://-Adresse" }, sitzung: { type: "boolean", description: "Sitzungsprofil aus leifui.json nutzen" }, breite: { type: "number" } } },
+  },
+  {
+    name: "leifui_konzept",
+    description: "Kreislauf zum Verbessern eines Programmkonzepts (Markdown/Text im Projekt) auf vier Ebenen: Design, Benutzer, Charakter, Konsequenz. aktion „runde“: bewertet die aktuelle Fassung (Struktur-Regeln + KI-Urteil mit Rubrik), vergleicht mit der letzten angenommenen Runde und liefert den Überarbeitungsauftrag. Ablauf für die Host-KI: runde → Konzepttext gemäß Auftrag überarbeiten → runde … bis „Fertig“. Eine Runde wird verworfen, wenn eine Ebene um mehr als 0,4 fällt. aktion „autonom“: LeifUI überarbeitet selbst (mehrere Claude-Aufrufe).",
+    inputSchema: { type: "object", additionalProperties: false, required: ["datei"], properties: { datei: { type: "string", description: "Konzeptdatei (.md/.txt) im Projekt" }, aktion: { type: "string", enum: ["runde", "autonom"] }, ziel: { type: "number", description: "Zielnote je Ebene (Standard 4)" }, runden: { type: "number", description: "Nur autonom: höchstens so viele Runden (Standard 3)" }, ohne_ki: { type: "boolean", description: "Nur Struktur-Regeln, kein KI-Urteil" }, urteile: { type: "number", description: "Anzahl unabhängiger KI-Urteile je Bewertung (1–5, mittelt das Rauschen; autonom Standard 2)" }, ebenen: { type: "array", items: { type: "string", enum: ["design", "benutzer", "charakter", "konsequenz"] }, description: "Nur diese Ebenen zählen für Gesamtnote und Entscheidung" }, soll: { type: "boolean", description: "Nur Sollwerte (Zahlen mit Einheit) aus dem Konzept ziehen" } } },
+  },
+  {
     name: "leifui_stelle",
     description: "Wandelt einen Punkt im Bild (x, y in Prozent) in das Element um: Selektor, Text, Maße, Stil, Eltern. Damit kann der Mensch im Live-Bild auf eine Stelle zeigen und Claude weiß, was dort geändert werden soll.",
     inputSchema: { type: "object", additionalProperties: false, required: ["x", "y"], properties: { sitzung: { type: "boolean", description: "Sitzung aus leifui.json (lokale App mit Attrappen, ohne Anmeldung)" }, url: { type: "string" }, android_paket: { type: "string" }, seriell: { type: "string" }, x: { type: "number" }, y: { type: "number" }, geraet: { type: "string", enum: ["handy", "desktop"] } } },
@@ -134,6 +144,26 @@ export const WERKZEUGE = [
 ];
 
 export async function werkzeugAufrufen(name, a = {}) {
+  if (name === "leifui_soll") {
+    if (!a.url && !a.sitzung) return fehler("url oder sitzung angeben.");
+    if (a.url && !/^(https?|file):\/\/[^\s"]+$/i.test(String(a.url))) return fehler("Adresse muss mit http(s):// oder file:// beginnen.");
+    try { const { dateiPruefen } = await import("./konzept.mjs"); dateiPruefen(String(a.datei || "")); } catch (e) { return fehler(e.message); }
+    const arg = [String(a.datei)]; if (a.url) arg.push("--url", String(a.url)); if (a.sitzung) arg.push("--sitzung"); if (Number.isFinite(a.breite)) arg.push("--breite", String(Math.max(280, Math.min(2560, Math.floor(a.breite)))));
+    const r = await skript("soll.mjs", arg, { zeitMs: 3 * 60 * 1000 });
+    return text((r.aus + (r.err ? "\n" + r.err : "")).slice(-3000));
+  }
+  if (name === "leifui_konzept") {
+    const arg = [String(a.datei || "")];
+    if (a.aktion === "autonom") arg.push("--autonom", "--runden", String(Math.max(1, Math.min(6, Math.floor(a.runden || 3)))));
+    if (Number.isFinite(a.ziel)) arg.push("--ziel", String(Math.max(1, Math.min(5, a.ziel))));
+    if (a.ohne_ki) arg.push("--ohne-ki");
+    if (Number.isFinite(a.urteile)) arg.push("--urteile", String(Math.max(1, Math.min(5, Math.floor(a.urteile)))));
+    if (Array.isArray(a.ebenen) && a.ebenen.length) arg.push("--ebenen", a.ebenen.filter((x) => ["design", "benutzer", "charakter", "konsequenz"].includes(x)).join(","));
+    if (a.soll) arg.push("--soll");
+    try { const { dateiPruefen } = await import("./konzept.mjs"); dateiPruefen(arg[0]); } catch (e) { return fehler(e.message); }
+    const r = await skript("konzept.mjs", arg, { zeitMs: 30 * 60 * 1000 });
+    return r.code ? fehler(`Konzept-Kreislauf abgebrochen (Code ${r.code}).\n${(r.err || r.aus).slice(-1500)}`) : text(r.aus.slice(-4000));
+  }
   if (name === "leifui_synthese") {
     return text(await syntheseSelbsttest());
   }

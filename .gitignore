@@ -7,3 +7,4 @@ berichte/
 *.log
 .DS_Store
 Thumbs.db
+.leifui/

@@ -51,7 +51,7 @@ test("add a task", async ({ browser }) => {
 
 ## Compare with other apps
 
-`leifui vergleich --eigene kennzahlen.json --name "My app"` measures the same core tasks (add a task, tick it off) in freely usable web apps that need no account (Super Productivity, TodoMVC) and puts them next to your own results: best value per metric in bold, and where your app trails the best one beyond a tolerance. No overall grade.
+`leifui vergleich --app my-app.mjs` measures the same core tasks (add a task, tick it off) in freely usable web apps that need no account (Super Productivity, TodoMVC) and in your own app, under identical conditions: same browser, devices, hands and network rule, 5 repetitions in fresh contexts by default, app order rotated per repetition. The report shows median and range per cell and lists where your app trails the best one only when the gap exceeds a tolerance and holds up (exact Mann-Whitney U, p < 0.05, with Cliff's delta). No overall grade.
 
 ## Core commands
 

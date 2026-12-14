@@ -202,6 +202,7 @@ Umgesetzt in `src/bedienung-regeln.mjs` (Werte in `ANNAHMEN`, je mit Quellenschl
 | Mindestgröße 7 mm (Stufe C) | 9,2 mm für alle Alter; je Tap die erwartete Fehlerquote (lineare Interpolation der Labortabelle), Summe als `erwarteteFehltaps` | Parhi 2006 (Henze 2011: im Feld höher) |
 | Zielgröße = sichtbarer Kasten | wirksame Trefffläche: von der Tap-Stelle aus waagerecht und senkrecht abgetastet (`elementFromPoint`), solange dasselbe Ziel getroffen wird; unsichtbare Vergrößerungen (`::after`, umschließendes `<label>`) zählen mit, ein überdeckender Nachbar zieht ab | Parhi 2006 misst die Fläche, die einen Tap annimmt, nicht die Grafik |
 | Feld mit Fokus = kein Tap nötig | auf Touch-Geräten zählt Fokus nur nach einer eigenen Handlung; Autofokus beim Laden spart keinen Tap | Plattformverhalten: Safari und Chrome öffnen die Bildschirmtastatur nur bei Fokus aus einer Nutzergeste (kein Studienwert) |
+| Vergleich aus einem Lauf, ohne Streuung | Median und Spannweite über Wiederholungen; Unterschied mit exaktem zweiseitigem Mann-Whitney-U-Test (bei Bindungen Permutation der Mittelränge), Effektstärke Cliffs δ, eingeordnet nach Romano et al. 2006 (< 0,147 / 0,33 / 0,474); gemessene Kennzahlen immer getestet | Mann & Whitney 1947, Cliff 1993, Romano et al. 2006 (Standardverfahren, keine Studienwerte) |
 | Zeigezeit a = 0,1 s, b = 0,15 s ohne Quelle | a = 109,8 ms, b = 115,4 ms/bit, σa = 1,5 mm; gemessen mit dem Zeigefinger | Bi 2013 |
 | Taste 0,35 s ohne Quelle | 0,40 s je Zeichen | Palin 2019 |
 | Denkpause M = 1,35 s | bleibt | Card 1983, Holleis 2007 |

@@ -34,13 +34,15 @@ r.kennzahlen(); // Taps, daumenwegMm, umgreifen, fehltaps, scrollBildschirme, ei
 ## Mit anderen Apps vergleichen
 
 ```bash
-leifui vergleich --eigene berichte/bedienbarkeit/kennzahlen.json --name "Meine App"
-leifui vergleich --hosts          # Hosts, die das Netz erlauben muss
+leifui vergleich --app meine-app.mjs                     # eigene App im selben Lauf, 5 Wiederholungen
+leifui vergleich --app meine-app.mjs --geraete handy,pixel-8 --haende rechts,links --wiederholungen 7
+leifui vergleich --hosts                                 # Hosts, die das Netz erlauben muss
 ```
 
-- Misst dieselben Kernaufgaben (`aufgabe-anlegen`, `aufgabe-abhaken`) in frei zugänglichen Web-Apps ohne Anmeldung (`src/vergleich-apps.mjs`: Super Productivity, TodoMVC) auf dem Handy-Profil, Oberfläche auf Deutsch, je Lauf ein frischer Browser-Kontext.
-- Die eigene App kommt aus ihrem Bedienbarkeits-Bericht (`kennzahlen.json`, nur Idealwege), damit sie mit ihrem eigenen Testaufbau gemessen bleibt.
-- Bericht `bericht.md` und `vergleich.json` unter `<berichte>/vergleich`: je Aufgabe eine Tabelle, bester Wert fett, darunter, wo die eigene App über einer Toleranz hinter dem Besten liegt und welche App es besser macht. Keine Gesamtnote.
+- Misst dieselben Kernaufgaben (`aufgabe-anlegen`, `aufgabe-abhaken`) in frei zugänglichen Web-Apps ohne Anmeldung (`src/vergleich-apps.mjs`: Super Productivity, TodoMVC) und in der eigenen App.
+- Gleiche Bedingungen für alle: derselbe Browser, dieselben Geräteprofile und Hände, dieselbe Zahl Wiederholungen (Standard 5), jede in einem frischen Kontext; die Reihenfolge der Apps rotiert je Wiederholung; Netzregel `app` lässt nur die Hosts der jeweiligen App zu (HTTP und WebSocket), Werbung und Statistik Dritter werden abgewiesen. Die Bedingungen stehen im Bericht.
+- Eigene App als Modul (`--app`): Standard-Export `{ id, name, hosts, aufgaben, oeffnen(page) | url + bereit(page), starten?() }`; `starten` darf einen lokalen Server hochfahren und gibt eine Stopp-Funktion zurück. Ein alter `kennzahlen.json`-Bericht (`--eigene`) ist nur Orientierung und wird so markiert.
+- Bericht `bericht.md` und `vergleich.json` unter `<berichte>/vergleich`: je Gerät, Hand und Aufgabe eine Tabelle mit Median und Spannweite, bester Median fett. Rückstände der eigenen App nur, wenn sie über der Toleranz liegen und belastbar sind: Modell-Kennzahlen ohne Streuung über mehrere Läufe, gemessene Kennzahlen (Warten, Springen) mit exaktem Mann-Whitney-U-Test p < 0,05, dazu Cliffs δ als Effektstärke. Nicht belastbare Abstände stehen getrennt („mehr Wiederholungen nötig“). Keine Gesamtnote.
 - Eine App wird nur aufgenommen, wenn sie ohne Konto nutzbar ist und die Aufgabe dort Kernfunktion ist. Kann eine App einen Teil des Ziels nicht (z. B. kein Datum), steht das als Hinweis unter der Tabelle.
 
 ## 0. Einrichten und in der KI nutzen

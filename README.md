@@ -49,6 +49,10 @@ test("add a task", async ({ browser }) => {
 - `berichtMd(results)` and `daumenkarteSvg(metrics)` render a report and a thumb map (zones, numbered taps, path).
 - Devices with physical size: `handy`, `handy-klein`, `handy-gross`, `pixel-8` (`GERAETE_MM`).
 
+## Compare with other apps
+
+`leifui vergleich --eigene kennzahlen.json --name "My app"` measures the same core tasks (add a task, tick it off) in freely usable web apps that need no account (Super Productivity, TodoMVC) and puts them next to your own results: best value per metric in bold, and where your app trails the best one beyond a tolerance. No overall grade.
+
 ## Core commands
 
 | Command | Purpose |

@@ -225,10 +225,15 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
       if (!(Number.isFinite(ziel?.x) && Number.isFinite(ziel?.y))) throw new Error("tippe: Locator oder { x, y } angeben.");
       return tippeAuf(ziel.x, ziel.y, name);
     },
-    /** Schreibt Text in ein Feld. Getippt wird nur, wenn das Feld noch nicht den Fokus hat (wie ein Mensch). */
+    /**
+     * Schreibt Text in ein Feld. Getippt wird nur, wenn das Feld noch nicht den Fokus hat (wie ein Mensch).
+     * Auf Touch-Geräten zählt Fokus ohne eigene Handlung (autofocus beim Laden) nicht: Safari und Chrome
+     * öffnen die Bildschirmtastatur nur bei Fokus aus einer Nutzergeste, der Mensch tippt also doch ins Feld.
+     */
     async eingeben(feld, text) {
       const hatFokus = await feld.evaluate((e) => e === document.activeElement).catch(() => false);
-      if (!hatFokus) await api.tippe(feld);
+      const ohneGeste = touch && !protokoll.some((a) => a.typ === "tap" || a.typ === "taste");
+      if (!hatFokus || ohneGeste) await api.tippe(feld);
       const vorher = await zustand();
       await page.keyboard.type(String(text));
       await ruhen();

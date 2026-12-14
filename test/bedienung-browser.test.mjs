@@ -175,3 +175,22 @@ test("Gegenprobe im Browser: wirksame Trefferfläche statt Kasten", { skip: !chr
     await browser.close();
   }
 });
+
+test("Gegenprobe im Browser: Autofokus beim Laden spart auf dem Handy keinen Tap", { skip: !chromium && "kein Chromium für Playwright installiert", timeout: 60000 }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext(kontextFuer("handy"));
+    const page = await ctx.newPage();
+    await page.setContent('<!doctype html><meta name="viewport" content="width=device-width"><input id="t" aria-label="Neu" autofocus style="width:100%;height:56px"><script>t.focus()</script>');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "t", "Feld hat den Fokus ohne Nutzergeste");
+    const r = await bedienRekorder(page, { warteMs: 50 });
+    await r.eingeben(page.locator("#t"), "Milch");
+    await r.taste("Enter");
+    // Ohne Nutzergeste öffnen Handy-Browser die Tastatur nicht: der Mensch tippt ins Feld.
+    assert.equal(r.kennzahlen().taps, 1);
+    // Danach (Fokus aus eigener Handlung) wird nicht erneut getippt.
+    await r.eingeben(page.locator("#t"), " und Brot");
+    assert.equal(r.kennzahlen().taps, 1);
+    await ctx.close();
+  } finally { await browser.close(); }
+});

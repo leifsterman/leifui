@@ -45,6 +45,20 @@ leifui vergleich --hosts                                 # Hosts, die das Netz e
 - Bericht `bericht.md` und `vergleich.json` unter `<berichte>/vergleich`: je Gerät, Hand und Aufgabe eine Tabelle mit Median und Spannweite, bester Median fett. Rückstände der eigenen App nur, wenn sie über der Toleranz liegen und belastbar sind: Modell-Kennzahlen ohne Streuung über mehrere Läufe, gemessene Kennzahlen (Warten, Springen) mit exaktem Mann-Whitney-U-Test p < 0,05, dazu Cliffs δ als Effektstärke. Nicht belastbare Abstände stehen getrennt („mehr Wiederholungen nötig“). Keine Gesamtnote.
 - Eine App wird nur aufgenommen, wenn sie ohne Konto nutzbar ist und die Aufgabe dort Kernfunktion ist. Kann eine App einen Teil des Ziels nicht (z. B. kein Datum), steht das als Hinweis unter der Tabelle.
 
+## Testpersonen finden den Weg selbst
+
+```bash
+leifui entdecken --app meine-app.mjs --personen jonas-18,sara-30 --aufgaben aufgabe-anlegen
+leifui entdecken --apps todomvc-react --wiederholungen 3 --modell sonnet
+```
+
+- Eine KI-Testperson (Persona aus `daten/personas.json`, Claude Code über `claude -p`, lokale Anmeldung, ohne Werkzeuge) bekommt nur das Nutzerziel, nicht den Weg. Sie sieht den Bildschirm als Bild mit nummerierten Bedienelementen und deren Liste (Rolle, Name, Lage, Größe in mm) und wählt je Schritt eine Handlung: tippen, eingeben, Taste, wischen, zurück, fertig oder aufgeben.
+- Ausgeführt wird jede Handlung mit dem Bedien-Rekorder; der Tap streut mit der Fingerungenauigkeit der Persona um den Zielpunkt (reproduzierbar über `--seed`), daher entstehen echte Fehltaps. Ob das Ziel erreicht ist, entscheidet der App-Zustand (`erfolg`), nicht die KI.
+- Bericht `<berichte>/entdecken/bericht.md`: je App und Aufgabe Erfolgsquote, Schritte, Taps, Fehltaps, Taps ohne Wirkung, Wirkungsgrad gegen den Idealweg; bei Umwegen und Abbrüchen der ganze Verlauf mit den Gedanken der Testperson. Die Bilder jedes Schritts liegen unter `schritte/`.
+- Die Testperson erfährt das Datum, das die App selbst kennt (Testaufbauten stellen die Uhr oft fest).
+- Kosten je Schritt meldet Claude Code; die Summe steht im Bericht (Größenordnung bisher rund 0,05 USD je Schritt mit sonnet).
+- Grenze: KI-Verhalten ist ein Hinweis auf Hürden (○), kein Ersatz für Menschen. Wie gut es echtes Verhalten trifft, klärt die Kalibrierung (Phase 5).
+
 ## 0. Einrichten und in der KI nutzen
 
 Voraussetzung: Node 22 oder neuer. Im Ordner dieses Pakets:

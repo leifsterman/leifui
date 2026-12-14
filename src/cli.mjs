@@ -17,6 +17,7 @@ export const BEFEHLE = {
   diff: ["layout-diff.mjs", "Semantischer Layout-Diff zwischen zwei Snapshots (verschwunden, abgeschnitten, überlappt, verschoben)"],
   update: ["update.mjs", "Auf neue GitHub-Release-Version prüfen und sicheren Update-Befehl zeigen"],
   vergleich: ["vergleich.mjs", "Kernaufgaben in frei zugänglichen Web-Apps messen und neben die eigene App stellen (--eigene kennzahlen.json)"],
+  entdecken: ["entdecken.mjs", "KI-Testpersonen finden den Weg zu einer Aufgabe selbst (--app …, --personen …, --modell sonnet)"],
   erkunden: ["erkunder.mjs", "App durchklicken: Bildschirme, Wege, Inkonsistenzen (--url … | --android <paket>)"],
   stelle: ["stelle.mjs", "Punkt im Bild (--x --y in %) → Element, Selektor, Stil (--url … | --android <paket>)"],
   doctor: ["doctor.mjs", "Installation prüfen und Lösungen nennen (--json, --report, --ohne-optional)"],

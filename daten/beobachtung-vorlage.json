@@ -1,0 +1,19 @@
+{
+  "hinweis": "Kopie im eigenen Projekt anlegen (Standard .leifui/beobachtungen/2026-12-20-person-1.json), eine Datei je Person. Keine Namen oder Kontaktdaten, nur Altersgruppe. Ablauf: TESTPROTOKOLL.md, Abschnitt Bedienbarkeit. app und aufgabe wie in leifui vergleich (z. B. leifplanner, super-productivity, todomvc-react; aufgabe-anlegen, aufgabe-abhaken).",
+  "beobachtungen": [
+    {
+      "app": "leifplanner",
+      "aufgabe": "aufgabe-anlegen",
+      "altersgruppe": "25-34",
+      "geraet": "eigenes Handy, 6,1 Zoll",
+      "hand": "rechts",
+      "erfolg": true,
+      "sekunden": 11.5,
+      "taps": 2,
+      "fehltaps": 0,
+      "umgreifen": 0,
+      "zoegern": ["schaut 3 s auf die Leiste, bevor sie tippt"],
+      "notiz": "Schrieb „Milch kaufen“ ohne „heute“."
+    }
+  ]
+}

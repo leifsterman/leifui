@@ -59,6 +59,29 @@ leifui entdecken --apps todomvc-react --wiederholungen 3 --modell sonnet
 - Kosten je Schritt meldet Claude Code; die Summe steht im Bericht (Größenordnung bisher rund 0,05 USD je Schritt mit sonnet).
 - Grenze: KI-Verhalten ist ein Hinweis auf Hürden (○), kein Ersatz für Menschen. Wie gut es echtes Verhalten trifft, klärt die Kalibrierung (Phase 5).
 
+## Einmal mit echten Menschen abgleichen
+
+```bash
+leifui abgleich --beobachtungen .leifui/beobachtungen
+```
+
+- Beobachtungen echter Menschen (Vorlage `daten/beobachtung-vorlage.json`, Ablauf `TESTPROTOKOLL.md`, Abschnitt „Bedienbarkeit abgleichen“) gegen die letzten Berichte von `vergleich` und `entdecken`.
+- Bericht `<berichte>/abgleich/abgleich.md`: Zeitfaktor echte Zeit ÷ KLM mit 95-%-Bootstrap-Intervall, Rangfolge der Aufgaben (Spearmans ρ), Erfolg echter Menschen gegen KI-Testpersonen, Taps, Umgreifen und Fehltaps gegen das Modell, Zögerstellen.
+- Unter fünf Personen je Zelle nur Richtung; Beobachtungen bleiben im eigenen Projekt, nie im öffentlichen Repository.
+
+## Verbesserungen prüfen, Rückschritte sperren
+
+```bash
+leifui verbesserung --app meine-app.mjs --vorher-messen   # vor der Änderung
+# … Oberfläche ändern (Mensch oder KI) …
+leifui verbesserung --app meine-app.mjs                   # Exit 1 bei belastbarer Verschlechterung
+```
+
+- Misst die eigene App vorher und nachher mit Wiederholungen (Standard 5) und bewertet je Aufgabe und Kennzahl: besser, gleich, schlechter oder unklar, mit derselben Statistik wie der Vergleich (Toleranz, Modell-Kennzahlen ohne Streuung, gemessene mit Mann-Whitney-U).
+- Eine belastbare Verschlechterung sperrt (Exit 1), „unklar“ nennt Abstände, die mehr Wiederholungen brauchen. Bericht `<berichte>/verbesserung/bericht.md`.
+- Die Vorher-Messung bleibt lokal: Wartezeiten hängen vom Rechner ab. Für Modell-Kennzahlen, die überall gleich sind, gibt es zusätzlich die feste Sperre im Projekt (`sperrePruefen`).
+- Entwürfe ohne Code-Änderung prüfen: Das App-Modul darf CSS über die Seite legen (z. B. per Umgebungsvariable); dann vorher ohne, nachher mit Entwurf messen.
+
 ## 0. Einrichten und in der KI nutzen
 
 Voraussetzung: Node 22 oder neuer. Im Ordner dieses Pakets:

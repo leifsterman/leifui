@@ -1,6 +1,6 @@
 # LeifUI – Konzept Bedienbarkeit: messen, Schwarm testen, verbessern
 
-Fassung 2 vom 13.12.2026 (Phase 0, 1, 1b, 1c, 1d und 2 umgesetzt, v3.4.0: autonome Testpersonen). Ersetzt die Schwerpunkte des früheren
+Fassung 2 vom 13.12.2026 (Phase 0–2 umgesetzt, Werkzeuge für 4 und 5 fertig, v3.5.0: Abgleich mit Menschen und Verbesserungsprüfung). Ersetzt die Schwerpunkte des früheren
 TRAINING-KONZEPT.md (Geschmacksurteile trainieren, eingefroren, im Verlauf bis `d116b9e`). [KONZEPT.md](KONZEPT.md) bleibt für Regelschicht, Personas und Erkunder gültig.
 
 ## 1. Ziel
@@ -170,8 +170,8 @@ Eingefroren heißt: Code bleibt im Verlauf, wird aus Standardbefehlen, Doku und 
 | 1d Vergleich abgesichert ✅ | Eigene App im selben Lauf (App-Modul), Wiederholungen in frischen Kontexten, rotierte Reihenfolge, Geräte- und Händematrix, Netzregel für HTTP und WebSocket; Median und Spannweite, exakter Mann-Whitney-U-Test, Cliffs δ; Rückstand nur, wenn belastbar | Regeltests gegen Referenzwerte aus R und SciPy, Lauf mit 5 Wiederholungen und Matrix über 2 Geräte × 2 Hände |
 | 2 Sitzungsdienst ✅ | `leifui entdecken`: KI-Testperson (Persona, Claude Code ohne Werkzeuge) bekommt nur das Ziel, sieht Bild mit nummerierten Elementen (Set-of-Mark) und Elementliste, wählt je Schritt eine Handlung; Ausführung über den Rekorder, Taps streuen mit der Fingerungenauigkeit (echte Fehltaps); Erfolg aus dem App-Zustand, Wirkungsgrad gegen den Idealweg; läuft auch in fremden Apps | Browser-Gegenprobe mit festem Entscheider (Fehltap, Erfolg, Aufgeben, ungültige Antworten); echter Lauf an Leifplanner, Super Productivity, TodoMVC |
 | 3 Schwarm klein | Matrix, Subagenten, Auswerter, Bericht (Smoke: 6 Tester) | Bericht mit Befunden „n von N“, Wiederholbarkeit sichtbar |
-| 4 Schleife | 3 echte Verbesserungen aus Befunden, vorher/nachher | Kennzahlen besser, Sperre aktiv |
-| 5 Kalibrierung | 5 echte Menschen nach `TESTPROTOKOLL.md`, Abgleich mit Schwarm | Ausgewiesene Abweichung; Zahlen nur bei klarer Richtung ändern |
+| 4 Schleife (Werkzeug ✅) | `leifui verbesserung`: vorher messen, ändern (Mensch oder KI), nachher messen; je Kennzahl besser/gleich/schlechter/unklar mit derselben Statistik wie im Vergleich; belastbare Verschlechterung → Exit 1 | Regeltests; Gegenprobe an Leifplanner: ohne Änderung Freigabe, mit absichtlich verschlechtertem Entwurf (Leiste oben) gesperrt |
+| 5 Kalibrierung (Werkzeug ✅, Beobachtung offen) | `leifui abgleich`: Beobachtungen nach `TESTPROTOKOLL.md` gegen Messkern und KI-Testpersonen; Zeitfaktor mit Bootstrap-Intervall, Spearmans ρ der Rangfolge, Erfolg echt gegen KI | Regeltests mit Referenzwerten; echte Beobachtung von 5 Menschen je Zelle steht aus |
 | 6 Katalog und Sperre | Alle 10 Aufgaben, Aufnahme in die Testzentrale | Läuft ohne Handarbeit |
 
 ## Stand nach Phase 0 und 1

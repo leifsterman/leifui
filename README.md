@@ -57,6 +57,11 @@ test("add a task", async ({ browser }) => {
 
 `leifui entdecken --app my-app.mjs --personen jonas-18,sara-30` lets an AI persona (Claude Code, no tools) reach a goal without knowing the path: it sees a screenshot with numbered controls and their list and chooses one action per step. Each action runs through the recorder with thumb-like scatter, so real miss taps happen; success comes from the app state. The report shows success rate, steps, miss taps, efficiency against the ideal path and the persona's think-aloud for every detour.
 
+## Calibrate once, then gate changes
+
+- `leifui abgleich` compares one-time observations of real people (template `daten/beobachtung-vorlage.json`, protocol in `TESTPROTOKOLL.md`) with the model and the AI personas: time factor real ÷ KLM with a bootstrap 95 % interval, Spearman rank agreement across tasks, success real vs AI.
+- `leifui verbesserung --app my-app.mjs --vorher-messen`, change the UI, then `leifui verbesserung --app my-app.mjs`: every metric is rated better, same, worse or unclear with the same statistics; a reliable regression exits with code 1.
+
 ## Core commands
 
 | Command | Purpose |

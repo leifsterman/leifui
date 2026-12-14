@@ -31,6 +31,18 @@ r.kennzahlen(); // Taps, daumenwegMm, umgreifen, fehltaps, scrollBildschirme, ei
 - Im Browser gemessen werden auch Wartezeit je Tap, Layout-Sprünge (wie Cumulative Layout Shift) und Sackgassen (neue Ansicht ohne sichtbaren Ausweg und ohne Verlaufseintrag). Vor der ersten Aktion lernt der Rekorder 0,5 s lang, was sich von selbst bewegt (Dauer-Animationen, Uhren); das zählt weder als Reaktion noch als Warten.
 - Alle Modellwerte (Daumenzonen, Fehlerquote, KLM) stehen mit Quelle in `ANNAHMEN` und im Bericht; die Belege und Evidenzstufen in `EVIDENZ.md`.
 
+## Mit anderen Apps vergleichen
+
+```bash
+leifui vergleich --eigene berichte/bedienbarkeit/kennzahlen.json --name "Meine App"
+leifui vergleich --hosts          # Hosts, die das Netz erlauben muss
+```
+
+- Misst dieselben Kernaufgaben (`aufgabe-anlegen`, `aufgabe-abhaken`) in frei zugänglichen Web-Apps ohne Anmeldung (`src/vergleich-apps.mjs`: Super Productivity, TodoMVC) auf dem Handy-Profil, Oberfläche auf Deutsch, je Lauf ein frischer Browser-Kontext.
+- Die eigene App kommt aus ihrem Bedienbarkeits-Bericht (`kennzahlen.json`, nur Idealwege), damit sie mit ihrem eigenen Testaufbau gemessen bleibt.
+- Bericht `bericht.md` und `vergleich.json` unter `<berichte>/vergleich`: je Aufgabe eine Tabelle, bester Wert fett, darunter, wo die eigene App über einer Toleranz hinter dem Besten liegt und welche App es besser macht. Keine Gesamtnote.
+- Eine App wird nur aufgenommen, wenn sie ohne Konto nutzbar ist und die Aufgabe dort Kernfunktion ist. Kann eine App einen Teil des Ziels nicht (z. B. kein Datum), steht das als Hinweis unter der Tabelle.
+
 ## 0. Einrichten und in der KI nutzen
 
 Voraussetzung: Node 22 oder neuer. Im Ordner dieses Pakets:

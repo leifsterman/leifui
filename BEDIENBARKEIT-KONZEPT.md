@@ -1,6 +1,6 @@
 # LeifUI – Konzept Bedienbarkeit: messen, Schwarm testen, verbessern
 
-Fassung 2 vom 13.12.2026 (Phase 0, 1 und 1b umgesetzt, v3.1.1: wirksame Trefffläche). Ersetzt die Schwerpunkte des früheren
+Fassung 2 vom 13.12.2026 (Phase 0, 1, 1b und 1c umgesetzt, v3.2.0: Vergleich mit frei zugänglichen Apps). Ersetzt die Schwerpunkte des früheren
 TRAINING-KONZEPT.md (Geschmacksurteile trainieren, eingefroren, im Verlauf bis `d116b9e`). [KONZEPT.md](KONZEPT.md) bleibt für Regelschicht, Personas und Erkunder gültig.
 
 ## 1. Ziel
@@ -166,6 +166,7 @@ Eingefroren heißt: Code bleibt im Verlauf, wird aus Standardbefehlen, Doku und 
 | 0 Aufräumen ✅ | Eine Quelle entschieden und eingerichtet; eingefrorene Teile aus Befehlen und Doku genommen | Tests grün in beiden Repos |
 | 1 Messkern ✅ | Gerätprofile mit echten mm, Tap-Protokoll, Kennzahlen (Taps, Daumenweg, Umgreifen, KLM), Aufgabenformat mit Idealweg | Node-Tests der Regeln, Sensitivitätsprüfung mit schlechterer Fassung |
 | 1b Evidenz ✅ | Acht Studien im Volltext gelesen, Evidenzstufen A–D ([EVIDENZ.md](EVIDENZ.md)); Messkern umgestellt: Zonen nach Le 2018 und Bergstrom-Lehtovirta 2014, Fehlerquote nach Parhi 2006, Zeigen nach Bi 2013, Taste nach Palin 2019, Tap-Punkt am bequemsten Teil großer Ziele | Node-Tests, Gegenprobe im Browser, Quellenprüfung für jeden Modellwert |
+| 1c Vergleich ✅ | `leifui vergleich`: dieselben Kernaufgaben (anlegen, abhaken) in frei zugänglichen Web-Apps ohne Anmeldung (Super Productivity, TodoMVC) mit dem Rekorder gemessen und neben die eigene App gestellt; je Kennzahl der beste Wert und, wo die eigene App über einer Toleranz dahinter liegt, das Vorbild | Lauf gegen die echten Apps, Erfolgskriterium je Aufgabe, Node-Tests der Regeln |
 | 2 Sitzungsdienst | Koordinatenbedienung im Browser mit Protokoll, Fehltaps möglich | Skriptlauf an Leifplanner, 3 Aufgaben, Protokoll plausibel |
 | 3 Schwarm klein | Matrix, Subagenten, Auswerter, Bericht (Smoke: 6 Tester) | Bericht mit Befunden „n von N“, Wiederholbarkeit sichtbar |
 | 4 Schleife | 3 echte Verbesserungen aus Befunden, vorher/nachher | Kennzahlen besser, Sperre aktiv |

@@ -34,14 +34,53 @@ r.kennzahlen(); // Taps, daumenwegMm, umgreifen, fehltaps, scrollBildschirme, ei
 ## Mit anderen Apps vergleichen
 
 ```bash
-leifui vergleich --eigene berichte/bedienbarkeit/kennzahlen.json --name "Meine App"
-leifui vergleich --hosts          # Hosts, die das Netz erlauben muss
+leifui vergleich --app meine-app.mjs                     # eigene App im selben Lauf, 5 Wiederholungen
+leifui vergleich --app meine-app.mjs --geraete handy,pixel-8 --haende rechts,links --wiederholungen 7
+leifui vergleich --hosts                                 # Hosts, die das Netz erlauben muss
 ```
 
-- Misst dieselben Kernaufgaben (`aufgabe-anlegen`, `aufgabe-abhaken`) in frei zugänglichen Web-Apps ohne Anmeldung (`src/vergleich-apps.mjs`: Super Productivity, TodoMVC) auf dem Handy-Profil, Oberfläche auf Deutsch, je Lauf ein frischer Browser-Kontext.
-- Die eigene App kommt aus ihrem Bedienbarkeits-Bericht (`kennzahlen.json`, nur Idealwege), damit sie mit ihrem eigenen Testaufbau gemessen bleibt.
-- Bericht `bericht.md` und `vergleich.json` unter `<berichte>/vergleich`: je Aufgabe eine Tabelle, bester Wert fett, darunter, wo die eigene App über einer Toleranz hinter dem Besten liegt und welche App es besser macht. Keine Gesamtnote.
+- Misst dieselben Kernaufgaben (`aufgabe-anlegen`, `aufgabe-abhaken`) in frei zugänglichen Web-Apps ohne Anmeldung (`src/vergleich-apps.mjs`: Super Productivity, TodoMVC) und in der eigenen App.
+- Gleiche Bedingungen für alle: derselbe Browser, dieselben Geräteprofile und Hände, dieselbe Zahl Wiederholungen (Standard 5), jede in einem frischen Kontext; die Reihenfolge der Apps rotiert je Wiederholung; Netzregel `app` lässt nur die Hosts der jeweiligen App zu (HTTP und WebSocket), Werbung und Statistik Dritter werden abgewiesen. Die Bedingungen stehen im Bericht.
+- Eigene App als Modul (`--app`): Standard-Export `{ id, name, hosts, aufgaben, oeffnen(page) | url + bereit(page), starten?() }`; `starten` darf einen lokalen Server hochfahren und gibt eine Stopp-Funktion zurück. Ein alter `kennzahlen.json`-Bericht (`--eigene`) ist nur Orientierung und wird so markiert.
+- Bericht `bericht.md` und `vergleich.json` unter `<berichte>/vergleich`: je Gerät, Hand und Aufgabe eine Tabelle mit Median und Spannweite, bester Median fett. Rückstände der eigenen App nur, wenn sie über der Toleranz liegen und belastbar sind: Modell-Kennzahlen ohne Streuung über mehrere Läufe, gemessene Kennzahlen (Warten, Springen) mit exaktem Mann-Whitney-U-Test p < 0,05, dazu Cliffs δ als Effektstärke. Nicht belastbare Abstände stehen getrennt („mehr Wiederholungen nötig“). Keine Gesamtnote.
 - Eine App wird nur aufgenommen, wenn sie ohne Konto nutzbar ist und die Aufgabe dort Kernfunktion ist. Kann eine App einen Teil des Ziels nicht (z. B. kein Datum), steht das als Hinweis unter der Tabelle.
+
+## Testpersonen finden den Weg selbst
+
+```bash
+leifui entdecken --app meine-app.mjs --personen jonas-18,sara-30 --aufgaben aufgabe-anlegen
+leifui entdecken --apps todomvc-react --wiederholungen 3 --modell sonnet
+```
+
+- Eine KI-Testperson (Persona aus `daten/personas.json`, Claude Code über `claude -p`, lokale Anmeldung, ohne Werkzeuge) bekommt nur das Nutzerziel, nicht den Weg. Sie sieht den Bildschirm als Bild mit nummerierten Bedienelementen und deren Liste (Rolle, Name, Lage, Größe in mm) und wählt je Schritt eine Handlung: tippen, eingeben, Taste, wischen, zurück, fertig oder aufgeben.
+- Ausgeführt wird jede Handlung mit dem Bedien-Rekorder; der Tap streut mit der Fingerungenauigkeit der Persona um den Zielpunkt (reproduzierbar über `--seed`), daher entstehen echte Fehltaps. Ob das Ziel erreicht ist, entscheidet der App-Zustand (`erfolg`), nicht die KI.
+- Bericht `<berichte>/entdecken/bericht.md`: je App und Aufgabe Erfolgsquote, Schritte, Taps, Fehltaps, Taps ohne Wirkung, Wirkungsgrad gegen den Idealweg; bei Umwegen und Abbrüchen der ganze Verlauf mit den Gedanken der Testperson. Die Bilder jedes Schritts liegen unter `schritte/`.
+- Die Testperson erfährt das Datum, das die App selbst kennt (Testaufbauten stellen die Uhr oft fest).
+- Kosten je Schritt meldet Claude Code; die Summe steht im Bericht (Größenordnung bisher rund 0,05 USD je Schritt mit sonnet).
+- Grenze: KI-Verhalten ist ein Hinweis auf Hürden (○), kein Ersatz für Menschen. Wie gut es echtes Verhalten trifft, klärt die Kalibrierung (Phase 5).
+
+## Einmal mit echten Menschen abgleichen
+
+```bash
+leifui abgleich --beobachtungen .leifui/beobachtungen
+```
+
+- Beobachtungen echter Menschen (Vorlage `daten/beobachtung-vorlage.json`, Ablauf `TESTPROTOKOLL.md`, Abschnitt „Bedienbarkeit abgleichen“) gegen die letzten Berichte von `vergleich` und `entdecken`.
+- Bericht `<berichte>/abgleich/abgleich.md`: Zeitfaktor echte Zeit ÷ KLM mit 95-%-Bootstrap-Intervall, Rangfolge der Aufgaben (Spearmans ρ), Erfolg echter Menschen gegen KI-Testpersonen, Taps, Umgreifen und Fehltaps gegen das Modell, Zögerstellen.
+- Unter fünf Personen je Zelle nur Richtung; Beobachtungen bleiben im eigenen Projekt, nie im öffentlichen Repository.
+
+## Verbesserungen prüfen, Rückschritte sperren
+
+```bash
+leifui verbesserung --app meine-app.mjs --vorher-messen   # vor der Änderung
+# … Oberfläche ändern (Mensch oder KI) …
+leifui verbesserung --app meine-app.mjs                   # Exit 1 bei belastbarer Verschlechterung
+```
+
+- Misst die eigene App vorher und nachher mit Wiederholungen (Standard 5) und bewertet je Aufgabe und Kennzahl: besser, gleich, schlechter oder unklar, mit derselben Statistik wie der Vergleich (Toleranz, Modell-Kennzahlen ohne Streuung, gemessene mit Mann-Whitney-U).
+- Eine belastbare Verschlechterung sperrt (Exit 1), „unklar“ nennt Abstände, die mehr Wiederholungen brauchen. Bericht `<berichte>/verbesserung/bericht.md`.
+- Die Vorher-Messung bleibt lokal: Wartezeiten hängen vom Rechner ab. Für Modell-Kennzahlen, die überall gleich sind, gibt es zusätzlich die feste Sperre im Projekt (`sperrePruefen`).
+- Entwürfe ohne Code-Änderung prüfen: Das App-Modul darf CSS über die Seite legen (z. B. per Umgebungsvariable); dann vorher ohne, nachher mit Entwurf messen.
 
 ## 0. Einrichten und in der KI nutzen
 

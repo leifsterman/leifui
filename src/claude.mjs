@@ -24,3 +24,36 @@ export const kiNachricht = (text, bilder = []) => JSON.stringify({
   type: "user",
   message: { role: "user", content: [{ type: "text", text: String(text) }, ...bilder.map((b) => ({ type: "image", source: { type: "base64", media_type: b.media_type, data: b.data } }))] },
 }) + "\n";
+
+/**
+ * Eine Frage an Claude Code (`claude -p`) ohne Werkzeuge, mit strukturierter Antwort nach JSON-Schema.
+ * Nutzt die lokale Claude-Code-Anmeldung, keinen API-Schlüssel. Gibt das Ergebnis-Objekt zurück
+ * (`structured_output`, sonst aus `result` gelesen) und die Kosten, soweit Claude Code sie meldet.
+ */
+export async function claudeFragen({ system, text, bilder = [], schema, modell = "sonnet", aufwand = "low", cwd = process.cwd() }) {
+  const { spawn } = await import("node:child_process");
+  const args = ["-p", "--output-format", "stream-json", "--verbose", "--input-format", "stream-json", "--model", modell, "--effort", aufwand,
+    "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
+    "--system-prompt", system, ...(schema ? ["--json-schema", JSON.stringify(schema)] : [])];
+  const versuch = (mitShell) => new Promise((ok, fehlschlag) => {
+    const teile = mitShell ? args.map((a) => (a === "" || /[\s()&|<>^"{}]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)) : args;
+    const p = spawn("claude", teile, { cwd, shell: mitShell, windowsHide: true, env: claudeUmgebung(process.env) });
+    let aus = "", fehler = "";
+    p.on("spawn", () => p.stdin.end(kiNachricht(text, bilder)));
+    p.stdout.on("data", (d) => { aus += d; });
+    p.stderr.on("data", (d) => { fehler += d; });
+    p.on("error", fehlschlag);
+    p.on("close", (code) => {
+      const ende = aus.split("\n").map((z) => { try { return JSON.parse(z); } catch { return null; } }).filter((e) => e?.type === "result").at(-1);
+      if (!ende) return fehlschlag(new Error(`claude endete mit ${code}: ${fehler.slice(0, 300)}`));
+      let antwort = ende.structured_output ?? null;
+      if (!antwort && typeof ende.result === "string") {
+        const m = ende.result.match(/\{[\s\S]*\}/);
+        try { antwort = m ? JSON.parse(m[0]) : null; } catch { antwort = null; }
+      }
+      ok({ antwort, kostenUsd: ende.total_cost_usd ?? null, roh: ende });
+    });
+  });
+  // Unter Windows ist „claude“ oft ein .cmd-Skript, das nur über die Shell startet.
+  return versuch(false).catch((e) => (e.code === "ENOENT" || e.code === "EINVAL" ? versuch(true) : Promise.reject(e)));
+}

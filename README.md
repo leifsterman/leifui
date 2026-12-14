@@ -51,7 +51,16 @@ test("add a task", async ({ browser }) => {
 
 ## Compare with other apps
 
-`leifui vergleich --eigene kennzahlen.json --name "My app"` measures the same core tasks (add a task, tick it off) in freely usable web apps that need no account (Super Productivity, TodoMVC) and puts them next to your own results: best value per metric in bold, and where your app trails the best one beyond a tolerance. No overall grade.
+`leifui vergleich --app my-app.mjs` measures the same core tasks (add a task, tick it off) in freely usable web apps that need no account (Super Productivity, TodoMVC) and in your own app, under identical conditions: same browser, devices, hands and network rule, 5 repetitions in fresh contexts by default, app order rotated per repetition. The report shows median and range per cell and lists where your app trails the best one only when the gap exceeds a tolerance and holds up (exact Mann-Whitney U, p < 0.05, with Cliff's delta). No overall grade.
+
+## Autonomous test personas
+
+`leifui entdecken --app my-app.mjs --personen jonas-18,sara-30` lets an AI persona (Claude Code, no tools) reach a goal without knowing the path: it sees a screenshot with numbered controls and their list and chooses one action per step. Each action runs through the recorder with thumb-like scatter, so real miss taps happen; success comes from the app state. The report shows success rate, steps, miss taps, efficiency against the ideal path and the persona's think-aloud for every detour.
+
+## Calibrate once, then gate changes
+
+- `leifui abgleich` compares one-time observations of real people (template `daten/beobachtung-vorlage.json`, protocol in `TESTPROTOKOLL.md`) with the model and the AI personas: time factor real ÷ KLM with a bootstrap 95 % interval, Spearman rank agreement across tasks, success real vs AI.
+- `leifui verbesserung --app my-app.mjs --vorher-messen`, change the UI, then `leifui verbesserung --app my-app.mjs`: every metric is rated better, same, worse or unclear with the same statistics; a reliable regression exits with code 1.
 
 ## Core commands
 

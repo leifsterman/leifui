@@ -46,3 +46,24 @@ Der Bericht `<berichte>/testpersonen/kalibrierung.md` nennt, wo Modell und
 Wirklichkeit auseinanderliegen, listet die Zögerstellen und schlägt konkrete Werte vor.
 Zahlen werden erst ab fünf Personen je Gruppe geändert (KONZEPT.md); übernommene Werte
 bekommen in `personas.json` die Quelle `eigene-tests-<datum>` statt `annahme`.
+
+## Bedienbarkeit abgleichen (einmalig, etwa 10 Minuten je Person)
+
+Ziel: einmal prüfen, ob die automatischen Zahlen (`leifui vergleich`, `leifui entdecken`) zu echtem
+Verhalten passen. Danach braucht nicht jeder Lauf Menschen.
+
+1. Vorher automatisch messen: `leifui vergleich --app <modul>` und `leifui entdecken --app <modul>`.
+2. Am Handy der Person (Android: Entwickleroptionen → „Fingertipps anzeigen“; dazu die
+   Bildschirmaufnahme des Handys, ohne Ton) dieselben Aufgaben stellen, nur das Ziel nennen,
+   z. B. „Lege die Aufgabe ‚Milch kaufen‘ für heute an.“ Danach still zusehen.
+3. Aus der Aufnahme zählen: Sekunden vom ersten Blick bis zum Ziel, Taps, Taps daneben (`fehltaps`),
+   ob die Person umgreifen musste, wo sie zögerte. Erfolg nur, wenn das Ziel wirklich erreicht ist.
+4. Je Person eine Datei nach Vorlage `daten/beobachtung-vorlage.json` im eigenen Projekt
+   (`.leifui/beobachtungen/`), ohne Namen. Aufnahmen danach löschen.
+5. `leifui abgleich` → `<berichte>/abgleich/abgleich.md`: Zeitfaktor echte Zeit ÷ KLM mit
+   95-%-Intervall, Rangfolge der Aufgaben (Spearman), Erfolg echt gegen KI-Testpersonen,
+   Taps, Umgreifen und Fehltaps gegen das Modell.
+
+Mindestens fünf Personen je App und Aufgabe, bevor ein Wert im Messkern angepasst wird; darunter
+zeigt der Bericht nur die Richtung. Am besten dieselben Aufgaben auch in den Vergleichs-Apps
+beobachten: Dann zeigt der Abgleich, ob die Rangfolge zwischen den Apps stimmt.

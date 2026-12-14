@@ -76,6 +76,24 @@ Auftrag für Claude in `.leifui/auftraege/`. Außerdem wählst du dort Zielprofi
 `leifui_bericht`, `leifui_stelle`, `leifui_varianten`, `leifui_vertiefen`, `leifui_urteil`, `leifui_ziele`, `leifui_synthese`, `leifui_guete`, `leifui_windows`, `leifui_auftraege`, `leifui_aria`, `leifui_diff`, `leifui_doctor`). Der Juror unterstützt `--anbieter claude|codex|gemini` (Standard `claude -p`, lokale Anmeldung, kein API-Schlüssel). Offene Klick-Aufträge aus `leifui ui` ruft die Host-KI direkt über `leifui_auftraege` ab und hakt sie dort ab.
 Grenze: Das Live-Bild eines Geräts zeigt auch Statusleiste und Navigation; die Stelle wird aus dem Anteil im Bild berechnet und kann bei Hybrid-Apps leicht abweichen.
 
+## Konzept verbessern (Kreislauf)
+
+```
+leifui konzept doku/konzept.md             # Runde bewerten (Design, Benutzer, Charakter, Konsequenz), Auftrag für deine KI
+leifui konzept doku/konzept.md             # nach der Überarbeitung erneut: Vergleich mit der letzten Runde, weiter oder fertig
+leifui konzept doku/konzept.md --autonom   # LeifUI überarbeitet selbst (--runden 3 --ziel 4 --ohne-ki --schreiben)
+```
+
+Je Ebene zwei Quellen: Struktur-Regeln (Text, wiederholbar) und ein KI-Urteil mit Rubrik (Zitat, Problem, Vorschlag). Eine Runde wird
+verworfen, wenn eine Ebene um mehr als 0,4 fällt (kein Ausgleich zwischen Ebenen). Entscheidungen, die dem Autor gehören, bleiben als
+„OFFEN: …“ im Text, statt geraten zu werden. Im MCP: `leifui_konzept`. Zustand: `.leifui/konzept/<name>/`. Die Datei bleibt unverändert, außer mit `--schreiben`.
+Schutz und Rauschen: **Inhaltsschutz** verwirft eine Runde, wenn über 30 % der Überschriften oder Zahlenwerte (mit Einheit) verloren gehen; fehlende Eigennamen
+werden gemeldet. `--urteile 2` holt mehrere unabhängige KI-Urteile und mittelt sie (autonom Standard 2; `Streuung` je Ebene im Ergebnis). `--ebenen design,charakter`
+lässt nur diese Ebenen zählen. `--soll` zieht die prüfbaren Sollwerte (Zielgröße, Kontrast, Dauer …) als `soll.json`; die beste Fassung schreibt sie automatisch mit.
+Kreis schließen: `leifui soll doku/konzept.md --url http://localhost:5173` (oder `--sitzung`) misst die gebaute Oberfläche gegen diese Sollwerte
+(kleinstes Bedienziel, kleinste Schrift, kleinster Textkontrast nach WCAG, Ladezeit) und nennt je Verstoß ein Beispielelement. MCP: `leifui_soll`.
+Grenze: Dieselbe KI bewertet und schreibt; die Noten sind Orientierung, kein Beweis. Ob höhere Noten zu besseren Produkten führen, ist nicht gemessen.
+
 ## Läuft etwas nicht? `leifui doctor`
 
 ```

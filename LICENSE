@@ -1,6 +1,10 @@
 MIT License
 
-Copyright (c) 2026 LeifUI Contributors
+Copyright (c) 2026 Leifplanner-Autoren
+
+Gilt für die Testpersonen-Prüfung: werkzeuge/testpersonen/, werkzeuge/testpersonen-regeln.mjs,
+werkzeuge/testpersonen-browser-pruefung.mjs, werkzeuge/testpersonen-ki.mjs,
+werkzeuge/testpersonen-kalibrieren.mjs und test/testpersonen-regeln.test.mjs.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

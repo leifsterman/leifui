@@ -1,21 +1,11 @@
 {
   "name": "leifui-tools",
-  "version": "2.2.0",
-  "description": "Test web, hybrid, and Android apps like real human personas: simulated age models, WCAG 2.2 + APCA contrast, design tokens, explorer, pairwise LLM judge with Bradley-Terry ranking, and MCP server for Claude Code, Codex, and Gemini CLI.",
-  "private": false,
+  "version": "1.4.0",
+  "description": "Apps prüfen wie echte Testpersonen: Live-Tester mit simulierten Menschen, Barrierefreiheit, Gestaltung (auch Neo-Brutalismus), Lernen an guten Apps. Nutzbar in Claude Code, Codex und Gemini CLI.",
+  "private": true,
   "type": "module",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/leifsterman/leifui.git"
-  },
-  "homepage": "https://github.com/leifsterman/leifui#readme",
-  "bugs": {
-    "url": "https://github.com/leifsterman/leifui/issues"
-  },
-  "bin": {
-    "leifui": "src/cli.mjs"
-  },
+  "bin": { "leifui": "src/cli.mjs" },
   "main": "src/testpersonen-api.mjs",
   "exports": {
     ".": "./src/testpersonen-api.mjs",
@@ -37,63 +27,13 @@
     "./replay": "./src/replay-regeln.mjs",
     "./aria": "./src/aria-regeln.mjs",
     "./diff": "./src/layout-diff-regeln.mjs",
-    "./mission": "./src/mission-regeln.mjs",
     "./mcp": "./src/leifui-mcp.mjs"
   },
-  "scripts": {
-    "test": "node --test test/*.test.mjs",
-    "synthese": "node src/cli.mjs synthese",
-    "datenschutz": "node src/cli.mjs datenschutz",
-    "doctor": "node src/cli.mjs doctor --ohne-optional --json",
-    "prepublishOnly": "npm run datenschutz && npm test && npm run synthese"
-  },
-  "files": [
-    "src",
-    "daten",
-    "oberflaeche",
-    "training",
-    "README.md",
-    "LIESMICH.md",
-    "KONZEPT.md",
-    "TRAINING-KONZEPT.md",
-    "QUELLEN.md",
-    "TESTPROTOKOLL.md",
-    "LICENSE",
-    "GEMINI.md",
-    "gemini-extension.json"
-  ],
-  "engines": {
-    "node": ">=22"
-  },
+  "files": ["src", "daten", "oberflaeche", "LIESMICH.md", "KONZEPT.md", "QUELLEN.md", "TESTPROTOKOLL.md", "LICENSE", "GEMINI.md", "gemini-extension.json"],
+  "engines": { "node": ">=22" },
   "dependencies": {
     "@playwright/test": "^1.50.0",
     "axe-core": "^4.10.0"
   },
-  "keywords": [
-    "ui",
-    "ux",
-    "usability",
-    "accessibility",
-    "a11y",
-    "apca",
-    "playwright",
-    "personas",
-    "design-review",
-    "bradley-terry",
-    "neo-brutalism",
-    "mcp",
-    "claude-code",
-    "codex",
-    "gemini-cli",
-    "ui-testing",
-    "ux-testing",
-    "usability-testing",
-    "ux-research",
-    "visual-regression",
-    "android-testing",
-    "accessibility-testing",
-    "mcp-server",
-    "ai-agents",
-    "playwright-testing"
-  ]
+  "keywords": ["ui", "ux", "usability", "accessibility", "a11y", "playwright", "personas", "design-review", "neo-brutalism", "mcp", "claude-code", "codex", "gemini-cli"]
 }

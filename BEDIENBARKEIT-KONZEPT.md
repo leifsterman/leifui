@@ -1,6 +1,6 @@
 # LeifUI – Konzept Bedienbarkeit: messen, Schwarm testen, verbessern
 
-Fassung 3 vom 15.12.2026 (Phase 0–4 umgesetzt, v3.6.0: paralleler Tester-Schwarm; Phase 5 Werkzeug fertig, Beobachtungen offen). Ersetzt die Schwerpunkte des früheren
+Fassung 4 vom 15.12.2026 (Phase 0–4 und 6 umgesetzt, v3.6.0: paralleler Tester-Schwarm und voller 10-Aufgaben-Katalog mit Testzentrale; Phase 5 Werkzeug fertig, Beobachtungen mit Menschen offen). Ersetzt die Schwerpunkte des früheren
 TRAINING-KONZEPT.md (Geschmacksurteile trainieren, eingefroren, im Verlauf bis `d116b9e`). [KONZEPT.md](KONZEPT.md) bleibt für Regelschicht, Personas und Erkunder gültig.
 
 ## 1. Ziel
@@ -172,7 +172,7 @@ Eingefroren heißt: Code bleibt im Verlauf, wird aus Standardbefehlen, Doku und 
 | 3 Schwarm klein ✅ | `leifui schwarm` / `leifui_schwarm`: Matrix (`smoke` 6, `standard` 24, `tief` 60+), parallele Worker mit eigenem Browser-Kontext, Budget-Vorschau (`--trocken` / `--bestaetigen`), `schwarm-regeln.mjs` („n von N“, Priorität, Erster-Versuch-Erfolg, Entdeckbarkeit, Nicht-Belegt-Trennung), aggregierte Daumenkarten und Kostenmessung | Regeltests; Browser-Gegenprobe mit 6 parallelen Testern über 3 Worker und 2 Aufgaben |
 | 4 Schleife (Werkzeug ✅) | `leifui verbesserung`: vorher messen, ändern (Mensch oder KI), nachher messen; je Kennzahl besser/gleich/schlechter/unklar mit derselben Statistik wie im Vergleich; belastbare Verschlechterung → Exit 1 | Regeltests; Gegenprobe an Leifplanner: ohne Änderung Freigabe, mit absichtlich verschlechtertem Entwurf (Leiste oben) gesperrt |
 | 5 Kalibrierung (Werkzeug ✅, Beobachtung offen) | `leifui abgleich`: Beobachtungen nach `TESTPROTOKOLL.md` gegen Messkern und KI-Testpersonen; Zeitfaktor mit Bootstrap-Intervall, Spearmans ρ der Rangfolge, Erfolg echt gegen KI | Regeltests mit Referenzwerten; echte Beobachtung von 5 Menschen je Zelle steht aus |
-| 6 Katalog und Sperre | Alle 10 Aufgaben, Aufnahme in die Testzentrale | Läuft ohne Handarbeit |
+| 6 Katalog und Sperre ✅ | Alle 10 Aufgaben (15 Wege) in `tests/ui/bedienbarkeit.spec.mjs` + Baseline-Sperre + `werkzeuge/leifui-vergleich-app.mjs` + Kern-/Pflichtprüfung `ui:bedienbarkeit` in der Testzentrale | Playwright-Lauf am Handy gegen Baseline grün, Testzentrale- & Sync-Tests grün |
 
 ## Stand nach Phase 0 und 1
 

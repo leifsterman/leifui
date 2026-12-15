@@ -20,6 +20,7 @@ export const BEFEHLE = {
   update: ["update.mjs", "Auf neue GitHub-Release-Version prüfen und sicheren Update-Befehl zeigen"],
   vergleich: ["vergleich.mjs", "Kernaufgaben in frei zugänglichen Web-Apps messen, eigene App im selben Lauf (--app …, --wiederholungen 5)"],
   entdecken: ["entdecken.mjs", "KI-Testpersonen finden den Weg zu einer Aufgabe selbst (--app …, --personen …, --modell sonnet)"],
+  schwarm: ["schwarm.mjs", "Paralleler Tester-Schwarm über Matrix und Stufen (--stufe smoke|standard|tief, --trocken)"],
   abgleich: ["abgleich.mjs", "Einmalig beobachtete Menschen gegen Messkern und KI-Testpersonen abgleichen (--beobachtungen ordner)"],
   verbesserung: ["verbesserung.mjs", "Vorher/nachher messen, Rückschritte sperren (--app …, --vorher-messen; Exit 1 bei Verschlechterung)"],
   erkunden: ["erkunder.mjs", "App durchklicken: Bildschirme, Wege, Inkonsistenzen (--url … | --android <paket>)"],

@@ -77,6 +77,19 @@ leifui entdecken --apps todomvc-react --wiederholungen 3 --modell sonnet
 - Kosten je Schritt meldet Claude Code; die Summe steht im Bericht (Größenordnung bisher rund 0,05 USD je Schritt mit sonnet).
 - Grenze: KI-Verhalten ist ein Hinweis auf Hürden (○), kein Ersatz für Menschen. Wie gut es echtes Verhalten trifft, klärt die Kalibrierung (Phase 5).
 
+## Paralleler Tester-Schwarm
+
+```bash
+leifui schwarm --app meine-app.mjs --stufe smoke --trocken      # Matrix und geschätzte Kosten prüfen
+leifui schwarm --app meine-app.mjs --stufe smoke --parallel 3   # 6 Läufe parallel
+leifui schwarm --app meine-app.mjs --stufe standard --bestaetigen
+```
+
+- Führt dieselben autonomen Testpersonen (`entdecken`) parallel in frischen Browser-Kontexten über Stufen aus: `smoke` (6 Tester), `standard` (24 Tester, nur mit `--bestaetigen`), `tief` (60+ Tester, nur mit `--bestaetigen`).
+- Vor dem Lauf zeigt `--trocken` (und im MCP `leifui_schwarm`) die Matrixgröße und das geschätzte KI-Budget.
+- Der Auswerter (`src/schwarm-regeln.mjs`) fasst Befunde über unabhängige Tester zusammen („n von N“): ab 2 Testern als `◐ Schwarm` mit Priorität aus Häufigkeit × Schwere × Aufgaben-Wichtigkeit, Einzelbeobachtungen getrennt als `○ Hinweis`; nicht in den gesehenen Elementen vorkommende Zitate werden unter „Nicht belegt“ getrennt.
+- Bericht `<berichte>/schwarm/bericht.md`, Rohdaten `schwarm.json` und aggregierte Daumenkarten unter `karten/*.svg`.
+
 ## Einmal mit echten Menschen abgleichen
 
 ```bash

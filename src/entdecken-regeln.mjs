@@ -62,10 +62,13 @@ export function verlaufZeilen(verlauf = []) {
  * Auftrag für einen Schritt. Die KI kennt das Ziel, nicht den Weg und nicht die App.
  * @returns {{system:string, prompt:string}}
  */
-export function schrittAuftrag({ persona, ziel, elemente, verlauf = [], schritt = 1, maxSchritte = 12, geraet, heute = null }) {
+export function schrittAuftrag({ persona, ziel, elemente, verlauf = [], schritt = 1, maxSchritte = 12, geraet, heute = null, vorwissen = "neu" }) {
+  const kenntnis = vorwissen === "geuebt"
+    ? "Du bedienst ein Handy mit einer Hand. Du kennst gängige App-Muster gut, diese App aber nicht, und hast keine Anleitung."
+    : "Du bedienst ein Handy mit einer Hand. Du kennst diese App nicht und hast keine Anleitung.";
   const system = [
     persona?.denkweise || "Du bist eine Person, die diese App zum ersten Mal benutzt.",
-    "Du bedienst ein Handy mit einer Hand. Du kennst diese App nicht und hast keine Anleitung.",
+    kenntnis,
     "Du siehst den Bildschirm als Bild; Bedienelemente tragen Nummern. Dazu bekommst du die Liste dieser Elemente.",
     "Wähle genau eine Handlung, die dich deinem Ziel näher bringt, so wie du es wirklich tun würdest.",
     "Handlungen: tippe (Element), eingeben (Element und Text; das Feld wird dabei angetippt), taste (Enter, Escape, Tab, Backspace), wische (runter oder hoch), zurueck (Zurück-Geste), fertig (Ziel erreicht), aufgeben (du würdest hier abbrechen).",

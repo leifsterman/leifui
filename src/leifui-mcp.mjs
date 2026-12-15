@@ -49,6 +49,23 @@ function skript(datei, argumente, { zeitMs = 20 * 60 * 1000 } = {}) {
 
 export const WERKZEUGE = [
   {
+    name: "leifui_schwarm",
+    description: "Parallele Matrix aus autonomen KI-Testpersonen (Stufen smoke=6, standard=24, tief=60+). Liefert mit trocken=true (oder bei standard/tief ohne bestaetigen) zuerst Matrix und geschätzte Kosten.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        app: { type: "string", description: "Pfad zu einem eigenen App-Modul (.mjs)" },
+        apps: { type: "string", description: "Vergleichs-Apps (kommagetrennt, z. B. todomvc-react)" },
+        aufgaben: { type: "string", description: "Aufgaben-IDs (kommagetrennt)" },
+        stufe: { type: "string", enum: ["smoke", "standard", "tief"] },
+        parallel: { type: "number", description: "Gleichzeitige Browser-Worker (Standard 3)" },
+        modell: { type: "string", description: "Claude-Modell (Standard sonnet)" },
+        trocken: { type: "boolean", description: "Nur Matrix und Kosten schätzen, nichts ausführen" },
+        bestaetigen: { type: "boolean", description: "Für standard/tief erforderlich" },
+      },
+    },
+  },
+  {
     name: "leifui_doctor",
     description: "Prüft die LeifUI-Installation (Node, Pakete, Browser, Claude, Android, Emulator) und nennt je Fehler die Lösung. Bei Kern-Fehlern: Lösungen abarbeiten (Installationen nur mit Zustimmung des Menschen), dann erneut prüfen.",
     inputSchema: { type: "object", additionalProperties: false, properties: {} },
@@ -230,6 +247,24 @@ export async function werkzeugAufrufen(name, a = {}) {
     const kopf = `Dauer ${Math.round((Date.now() - start) / 1000)} s${r.code ? ` · Rückgabe ${r.code}` : ""}`;
     return text(`${kopf}\n${kurzfassung(bericht, { je: a.befunde_je_lauf || 5, berichtPfad: BERICHT() })}${r.code && r.err ? `\n\nHinweise:\n${r.err.slice(-800)}` : ""}`);
   }
+  if (name === "leifui_schwarm") {
+    const arg = [];
+    if (a.app) {
+      if (String(a.app).startsWith("-")) return fehler("Ungültiger App-Pfad.");
+      arg.push("--app", String(a.app));
+    }
+    if (a.apps) arg.push("--apps", String(a.apps));
+    if (a.aufgaben) arg.push("--aufgaben", String(a.aufgaben));
+    const stufe = ["smoke", "standard", "tief"].includes(a.stufe) ? a.stufe : "smoke";
+    arg.push("--stufe", stufe);
+    if (Number.isFinite(a.parallel)) arg.push("--parallel", String(Math.max(1, Math.min(8, Math.floor(a.parallel)))));
+    if (a.modell) arg.push("--modell", String(a.modell));
+    const nurVorschau = a.trocken === true || (a.trocken !== false && stufe !== "smoke" && !a.bestaetigen);
+    if (nurVorschau) arg.push("--trocken");
+    if (a.bestaetigen) arg.push("--bestaetigen");
+    const r = await skript("schwarm.mjs", arg, { zeitMs: 30 * 60 * 1000 });
+    return r.code ? fehler(`Schwarm abgebrochen (Code ${r.code}).\n${(r.err || r.aus).slice(-1500)}`) : text(r.aus.slice(-4000));
+  }
   if (name === "leifui_doctor") {
     const r = await skript("doctor.mjs", ["--json"], { zeitMs: 120000 });
     return r.aus ? text(r.aus) : fehler(r.err.slice(-1500) || "doctor ohne Ausgabe");
@@ -268,7 +303,7 @@ export async function werkzeugAufrufen(name, a = {}) {
 
 const ANLEITUNG = `LeifUI misst, wie gut sich eine App bedienen lässt.
 Ablauf: 1) leifui_profil lesen, fehlende Angaben beim Menschen erfragen (leifui_profil_setzen).
-2) leifui_pruefen für Regeln und Testpersonen, leifui_erkunden für Bildschirme und Wege.
+2) leifui_pruefen für Regeln und Testpersonen, leifui_erkunden für Bildschirme und Wege, leifui_schwarm für parallele Testpersonen-Matrizen.
 3) Befunde mit leifui_befund vertiefen; Ebenen beachten: ● gemessen, ◐ Modell, ○ Hinweis.
 Ergänzend: leifui_stelle, leifui_aria, leifui_diff, leifui_windows, leifui_synthese, leifui_doctor, leifui_empfehlung.`;
 

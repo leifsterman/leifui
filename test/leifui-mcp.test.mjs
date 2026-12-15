@@ -89,3 +89,12 @@ test("MCP: JSON-RPC initialize und tools/list", async () => {
   const tools = await nachrichtBeantworten({ jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.ok(tools.result.tools.length >= 12);
 });
+
+test("MCP: leifui_schwarm registriert und liefert bei trocken=true Budgetvorschau", async () => {
+  const byName = new Map(WERKZEUGE.map((w) => [w.name, w]));
+  assert.ok(byName.has("leifui_schwarm"));
+  const r = await werkzeugAufrufen("leifui_schwarm", { apps: "todomvc-react", stufe: "smoke", trocken: true });
+  assert.ok(!r.isError, r.content?.[0]?.text);
+  assert.match(r.content[0].text, /Schwarm-Stufe: smoke/);
+  assert.match(r.content[0].text, /Geschätzte KI-Kosten/);
+});

@@ -85,7 +85,7 @@ export const claudeEntscheider = ({ modell = "sonnet" } = {}) => async ({ system
  * @param {(auftrag:{system,prompt,bild}) => Promise<{antwort:object,kostenUsd?:number}>} o.entscheider
  */
 export async function entdeckeLauf({ browser, app, aufgabe, persona, entscheider, geraet = "handy", hand = "rechts", maxSchritte = 12, streuung = true, seed = 1,
-  netz = "app", malSeite = null, bilderOrdner = null, name = "lauf", log = () => {} }) {
+  vorwissen = "neu", netz = "app", malSeite = null, bilderOrdner = null, name = "lauf", log = () => {} }) {
   const def = app.aufgaben[aufgabe];
   const ziel = VERGLEICH_AUFGABEN[aufgabe]?.ziel || def.ziel || aufgabe;
   const g = geraetMm(geraet);
@@ -93,6 +93,7 @@ export async function entdeckeLauf({ browser, app, aufgabe, persona, entscheider
   const sigmaMm = streuung ? persona?.werte?.fingerUngenauigkeitMm?.wert ?? ANNAHMEN.fingerSigmaMm.wert : 0;
   const kontext = await browser.newContext({ ...kontextFuer(geraet), locale: SPRACHE, timezoneId: ZEITZONE, ...(app.kontextOptionen || {}) });
   const verlauf = [];
+  const gesehen = new Set();
   let erreicht = false, abbruch = null, kosten = 0, ungueltigInFolge = 0;
   try {
     if (netz === "app") {
@@ -109,11 +110,15 @@ export async function entdeckeLauf({ browser, app, aufgabe, persona, entscheider
     const r = await bedienRekorder(page, { geraet, hand, warteMs: WARTE_MS });
     for (let schritt = 1; schritt <= maxSchritte; schritt++) {
       const elemente = await elementeSammeln(page);
+      for (const e of elemente) {
+        const bez = String(e.name || "").trim();
+        if (bez && gesehen.size < 120) gesehen.add(bez);
+      }
       let bild = await page.screenshot({ type: "png" });
       if (malSeite) bild = await bildZeichnen(malSeite, bild, { cssBreite: g.breitePx, marken: elemente.map((e) => ({ nr: e.nr, x: e.x, y: e.y, w: e.w, h: e.h, schwere: "niedrig" })) });
       if (bilderOrdner) writeFileSync(path.join(bilderOrdner, `${name}-${String(schritt).padStart(2, "0")}.png`), bild);
       const heute = await page.evaluate(() => new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" })).catch(() => null);
-      const { system, prompt } = schrittAuftrag({ persona, ziel, elemente, verlauf, schritt, maxSchritte, geraet: g, heute });
+      const { system, prompt } = schrittAuftrag({ persona, ziel, elemente, verlauf, schritt, maxSchritte, geraet: g, heute, vorwissen });
       let antwort;
       try {
         const e = await entscheider({ system, prompt, bild, elemente });
@@ -156,7 +161,7 @@ export async function entdeckeLauf({ browser, app, aufgabe, persona, entscheider
       if (await def.erfolg(page)) { erreicht = true; break; }
       if (schritt === maxSchritte) abbruch = "zu viele Schritte";
     }
-    return { erreicht, abbruch, verlauf, kennzahlen: r.kennzahlen(), protokoll: r.protokoll(), kostenUsd: Math.round(kosten * 10000) / 10000 };
+    return { erreicht, abbruch, verlauf, geseheneElemente: [...gesehen], kennzahlen: r.kennzahlen(), protokoll: r.protokoll(), kostenUsd: Math.round(kosten * 10000) / 10000 };
   } finally {
     await kontext.close().catch(() => {});
   }

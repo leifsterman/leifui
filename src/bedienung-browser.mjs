@@ -183,19 +183,29 @@ export async function bedienRekorder(page, { geraet = "handy", hand = "rechts", 
   bekannteAnsichten.push((await zustand()).signatur); // Startansicht
   const notiere = (a) => { protokoll.push({ ...a, zeit: Date.now() - start }); return a; };
 
-  /** Bringt ein Ziel sichtbar in den Bildschirm; dabei nötiges Wischen wird als Scrollen protokolliert. */
+  /** Bringt ein Ziel sichtbar in den Bildschirm (auch hinter sticky Leisten); nötiges Wischen wird als Scrollen protokolliert. */
   async function sichtbarMachen(locator) {
     // Wie ein Mensch: warten, bis das Ziel erscheint (Animationen, spät gerenderte Leisten).
     await locator.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
     let box = await locator.boundingBox();
     if (!box) throw new Error("Ziel ist nicht sichtbar (keine Fläche).");
     const hoehe = g.hoehePx;
-    if (box.y >= 0 && box.y + box.height <= hoehe) return box;
+    const imBild = box.y >= 0 && box.y + box.height <= hoehe;
+    const p = tapPunkt(box, g, hand);
+    const frei = imBild && await locator.evaluate((el, pt) => {
+      const top = document.elementFromPoint(pt.x, pt.y);
+      if (!top) return false;
+      if (top === el || el.contains(top) || top.contains(el)) return true;
+      return Boolean(el.labels && [...el.labels].some((l) => l === top || l.contains(top)));
+    }, p).catch(() => true);
+    if (frei) return box;
     const vorherY = box.y;
-    await locator.scrollIntoViewIfNeeded();
+    await locator.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest" })).catch(() => locator.scrollIntoViewIfNeeded());
     await page.waitForTimeout(150);
     box = await locator.boundingBox();
-    notiere({ typ: "scroll", dy: Math.round(vorherY - box.y), wirkung: "aenderung", grund: "Ziel außerhalb des Bildschirms" });
+    if (Math.abs(vorherY - box.y) >= 2) {
+      notiere({ typ: "scroll", dy: Math.round(vorherY - box.y), wirkung: "aenderung", grund: "Ziel in den sichtbaren Bereich geholt" });
+    }
     return box;
   }
 

@@ -84,7 +84,10 @@ const umgebung = { leifui: JSON.parse(await readFile(path.join(PAKET, "package.j
 const opt = { heim: os.homedir(), benutzer: os.userInfo().username };
 const b = bericht(ergebnisse, umgebung, opt);
 if (flag("json")) console.log(JSON.stringify(b, null, 2));
-else console.log(anzeigen(ergebnisse.map((e) => ({ ...e, detail: e.detail }))));
+else {
+  console.log(anzeigen(ergebnisse.map((e) => ({ ...e, detail: e.detail }))));
+  if (exitCode(ergebnisse) === 0) console.log("\nBereit! Nächster Schritt: leifui ui --offen  oder  leifui pruefen --url <adresse>");
+}
 if (flag("report")) {
   const ziel = path.resolve(projektWurzel(), wert("report") || path.join(".leifui", "doctor-bericht.json"));
   await mkdir(path.dirname(ziel), { recursive: true }); await writeFile(ziel, JSON.stringify(b, null, 2));

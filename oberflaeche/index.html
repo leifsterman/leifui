@@ -28,6 +28,10 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%}
+::selection{background:var(--gelb);color:var(--tinte)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--papier)}
+::-webkit-scrollbar-thumb{background:var(--tinte);border:2px solid var(--papier)}
 body{
   margin:0;
   background:var(--papier);
@@ -36,6 +40,12 @@ body{
   display:flex;
   flex-direction:column;
   overflow:hidden;
+}
+main#hauptinhalt{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
 }
 header{
   background:var(--flaeche);
@@ -114,9 +124,10 @@ button{
   justify-content:center;
   transition:transform .08s,box-shadow .08s;
 }
-button:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--tinte)}
-button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--tinte)}
-button:focus-visible,input:focus-visible,select:focus-visible{
+button:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--tinte)}
+button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--tinte)}
+button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.stelle-item:focus-visible,.studio-var-karte:focus-visible{
   outline:3px solid var(--tinte);
   outline-offset:2px;
 }
@@ -389,16 +400,26 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
 }
 .studio-leiste{
   display:flex;
-  flex-wrap:wrap;
-  gap:6px;
-  align-items:center;
-  padding:8px 14px;
-  background:var(--flaeche);
+  flex-direction:column;
   border-bottom:var(--rand);
   flex:0 0 auto;
 }
-.studio-gruppe{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.studio-leiste-haupt,.studio-leiste-tools{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 8px;
+  align-items:center;
+  padding:7px 14px;
+}
+.studio-leiste-haupt{background:var(--flaeche)}
+.studio-leiste-tools{background:var(--papier);border-top:var(--linie)}
+.studio-leiste input,.studio-leiste select,.studio-leiste button,.studio-ki input,.studio-ki select,.studio-ki button{height:36px}
+.studio-kurz{margin-left:auto;font:700 12px/1 var(--mono);color:var(--gedimmt);white-space:nowrap}
+.studio-gruppe{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
 .studio-trenn{width:2px;height:26px;background:var(--linie);margin:0 2px}
+.port-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.entwurf-form{display:none;gap:6px;align-items:center;background:var(--papier);border:var(--rand);padding:8px}
+.entwurf-form.an{display:flex}
 .studio-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
 .studio-mitte{display:flex;flex-direction:column;min-width:0;min-height:0}
 .studio-buehne{
@@ -499,11 +520,13 @@ pre{background:var(--tinte);color:var(--weiss);border:var(--rand);padding:16px;o
 .android-canvas{border:var(--rahmen);box-shadow:var(--schatten-gross);background:#111;position:relative;line-height:0;user-select:none}
 .android-canvas img{max-height:66vh;max-width:100%;display:block;cursor:pointer;touch-action:none}
 .pill.klein{height:30px;padding:0 8px;font-size:12px}
-button.klein{height:34px;padding:0 10px;font-size:13px}
+button.klein{height:36px;padding:0 10px;font-size:13px}
 button.aktiv-schalter{background:var(--tinte);color:var(--gelb)}
 @media(max-width:1040px){
   .studio-body{grid-template-columns:minmax(0,1fr)}
   .studio-dock{border-left:0;border-top:var(--rand)}
+  .studio-kurz{display:none}
+  .studio-leiste-haupt input{max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
@@ -518,7 +541,7 @@ button.aktiv-schalter{background:var(--tinte);color:var(--gelb)}
     <span>LeifUI</span>
   </div>
   <span class="pill" id="proj">…</span>
-  <span class="pill live" id="status" role="status">Live</span>
+  <span class="pill live" id="status" role="status" aria-live="polite">Live</span>
   <div class="segment" role="tablist" aria-label="Bereiche">
     <button role="tab" aria-selected="true" data-view="studio">Studio &amp; Emulator</button>
     <button role="tab" aria-selected="false" data-view="dashboard">KI-Übersicht</button>
@@ -526,57 +549,76 @@ button.aktiv-schalter{background:var(--tinte);color:var(--gelb)}
   </div>
 </header>
 
+<main id="hauptinhalt">
 <section class="ansicht an" id="view-studio" aria-label="Design-Studio und Emulator">
   <div class="studio-leiste">
-    <div class="studio-gruppe mini-tabs" role="tablist" aria-label="Quelle">
-      <button type="button" class="klein" role="tab" aria-selected="true" data-quelle="web">Web</button>
-      <button type="button" class="klein" role="tab" aria-selected="false" data-quelle="android">Android</button>
+    <div class="studio-leiste-haupt">
+      <div class="studio-gruppe mini-tabs" role="tablist" aria-label="Quelle">
+        <button type="button" class="klein" role="tab" aria-selected="true" data-quelle="web">Web</button>
+        <button type="button" class="klein" role="tab" aria-selected="false" data-quelle="android">Android</button>
+      </div>
+      <div class="studio-trenn"></div>
+      <div class="studio-gruppe" id="studioWebBar">
+        <input id="studioUrl" placeholder="http://localhost:5173" aria-label="Lokale App-Adresse" style="width:210px">
+        <select id="studioSeite" aria-label="App-Seite" style="width:120px"><option value="">Seite…</option></select>
+        <button type="button" class="klein" id="studioUrlLaden">Laden</button>
+        <button type="button" class="klein primaer" id="studioAppStart" style="display:none">App starten</button>
+      </div>
+      <div class="studio-gruppe" id="studioAndroidBar" style="display:none">
+        <select id="stAndroidGeraet" style="width:180px" aria-label="Android Gerät"></select>
+        <button type="button" class="klein primaer" id="stAndroidBild">Bild</button>
+        <button type="button" class="klein" id="stAndroidLive" aria-pressed="false">Live 1Hz</button>
+      </div>
+      <div class="studio-trenn"></div>
+      <div class="studio-gruppe mini-tabs" id="presetLeiste" aria-label="Gerätegrößen">
+        <button type="button" class="klein" data-preset="handy-s">320</button>
+        <button type="button" class="klein" aria-selected="true" data-preset="handy">390</button>
+        <button type="button" class="klein" data-preset="tablet">768</button>
+        <button type="button" class="klein" data-preset="desktop">1280</button>
+        <button type="button" class="klein" data-preset="dual">Dual</button>
+      </div>
+      <button type="button" class="klein" id="studioDrehen" title="Hoch/Quer drehen" aria-label="Hoch- oder Querformat umschalten">↻</button>
+      <select id="studioZoom" style="width:82px" aria-label="Zoom">
+        <option value="auto" selected>Auto</option>
+        <option value="1">100 %</option>
+        <option value="0.75">75 %</option>
+        <option value="0.55">55 %</option>
+      </select>
     </div>
-    <div class="studio-trenn"></div>
-    <div class="studio-gruppe" id="studioWebBar">
-      <input id="studioUrl" placeholder="http://127.0.0.1:4199/app" aria-label="Lokale App-Adresse" style="height:34px;width:210px">
-      <select id="studioSeite" aria-label="App-Seite" style="height:34px;width:120px"><option value="">Seite…</option></select>
-      <button type="button" class="klein primaer" id="studioAppStart">App starten</button>
-      <button type="button" class="klein" id="studioUrlLaden">Laden</button>
+
+    <div class="studio-leiste-tools">
+      <div class="mini-tabs" role="group" aria-label="Interaktionsmodus">
+        <button type="button" class="klein aktiv-schalter" id="stModusKlick" aria-pressed="true" title="App normal bedienen (H)">Durchklicken (H)</button>
+        <button type="button" class="klein" id="studioInspektor" aria-pressed="false" title="Stelle klicken oder Bereich aufziehen (V)">Wählen (V)</button>
+      </div>
+      <button type="button" class="klein" id="stUndo" title="Rückgängig (Strg+Z)" aria-label="Entwurfs-Änderung rückgängig" disabled>↶</button>
+      <button type="button" class="klein" id="stRedo" title="Wiederholen (Strg+Y)" aria-label="Entwurfs-Änderung wiederholen" disabled>↷</button>
+      <button type="button" class="klein aktiv-schalter" id="studioAb" aria-pressed="true">Entwurf: An</button>
+      <button type="button" class="klein" id="studioBewegung" aria-pressed="false">Bewegung aus</button>
+      <button type="button" class="klein" id="studioCheck" aria-pressed="false">Live-Check</button>
+      <span class="studio-kurz" aria-hidden="true">H Bedienen · V Wählen · Strg+Z Zurück</span>
     </div>
-    <div class="studio-gruppe" id="studioAndroidBar" style="display:none">
-      <select id="stAndroidGeraet" style="height:34px;width:180px" aria-label="Android Gerät"></select>
-      <button type="button" class="klein primaer" id="stAndroidBild">Bild</button>
-      <button type="button" class="klein" id="stAndroidLive">Live 1Hz</button>
-    </div>
-    <div class="studio-trenn"></div>
-    <div class="studio-gruppe mini-tabs" id="presetLeiste" aria-label="Gerätegrößen">
-      <button type="button" class="klein" data-preset="handy-s">320</button>
-      <button type="button" class="klein" aria-selected="true" data-preset="handy">390</button>
-      <button type="button" class="klein" data-preset="tablet">768</button>
-      <button type="button" class="klein" data-preset="desktop">1280</button>
-      <button type="button" class="klein" data-preset="dual">Dual</button>
-    </div>
-    <button type="button" class="klein" id="studioDrehen" title="Hoch/Quer drehen">↻</button>
-    <select id="studioZoom" style="height:34px;width:78px" aria-label="Zoom">
-      <option value="auto" selected>Auto</option>
-      <option value="1">100 %</option>
-      <option value="0.75">75 %</option>
-      <option value="0.55">55 %</option>
-    </select>
-    <div class="studio-trenn"></div>
-    <button type="button" class="klein" id="stUndo" title="Rückgängig (Strg+Z)" disabled>↶</button>
-    <button type="button" class="klein" id="stRedo" title="Wiederholen (Strg+Y)" disabled>↷</button>
-    <div class="mini-tabs" role="group" aria-label="Interaktionsmodus">
-      <button type="button" class="klein aktiv-schalter" id="stModusKlick" title="App normal bedienen (H)">Durchklicken</button>
-      <button type="button" class="klein" id="studioInspektor" title="Stelle klicken oder Bereich aufziehen (V)">Wählen</button>
-    </div>
-    <button type="button" class="klein aktiv-schalter" id="studioAb">Entwurf: An</button>
-    <button type="button" class="klein" id="studioBewegung">Bewegung aus</button>
-    <button type="button" class="klein" id="studioCheck">Live-Check</button>
   </div>
 
   <div class="studio-body">
     <div class="studio-mitte">
       <div class="studio-buehne" id="studioStage">
-        <div id="studioPlatz" class="karte-flat" style="max-width:520px;margin:auto">
+        <div id="studioPlatz" class="karte-flat" style="max-width:560px;margin:auto">
           <strong>Interaktiver Emulator &amp; Design-Studio</strong>
-          <p class="hinweis">Klicke oben auf <strong>„App starten“</strong> (startet die lokale App aus <code>leifui.json</code>) oder gib eine lokale Adresse ein. Unter <strong>Wählen</strong> kannst du Elemente anklicken oder einen Bereich aufziehen.</p>
+          <p class="hinweis">Öffne deine lokale Web-App im Dual-Emulator (390 Touch + 1280 Desktop) oder teste alle Werkzeuge sofort mit der eingebauten Demo-App.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="primaer" id="studioDemoOpen">Demo-App im Emulator öffnen</button>
+            <button type="button" id="studioPlatzAppStart" style="display:none">App aus leifui.json starten</button>
+          </div>
+          <div class="feld-col" style="gap:6px">
+            <span class="hinweis">Schnellstart für laufende Dev-Server:</span>
+            <div class="port-chips">
+              <button type="button" class="chip-btn st-port-chip" data-url="http://localhost:5173">localhost:5173</button>
+              <button type="button" class="chip-btn st-port-chip" data-url="http://localhost:3000">localhost:3000</button>
+              <button type="button" class="chip-btn st-port-chip" data-url="http://127.0.0.1:4199">127.0.0.1:4199</button>
+              <button type="button" class="chip-btn st-port-chip" data-url="http://localhost:8080">localhost:8080</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -607,7 +649,12 @@ button.aktiv-schalter{background:var(--tinte);color:var(--gelb)}
             <select id="stEntwurfSelect" style="height:36px"></select>
             <button type="button" class="klein primaer" id="stEntwurfNeu">+ Neu</button>
             <button type="button" class="klein" id="stEntwurfDup" title="Duplizieren">Kopie</button>
-            <button type="button" class="klein" id="stEntwurfDel" title="Löschen">✕</button>
+            <button type="button" class="klein" id="stEntwurfDel" title="Löschen" aria-label="Aktiven Entwurf löschen">✕</button>
+          </div>
+          <div id="stEntwurfForm" class="entwurf-form">
+            <input id="stEntwurfNameEingabe" placeholder="Name für Entwurf …" aria-label="Name für neuen Entwurf" style="height:34px;flex:1 1 auto">
+            <button type="button" class="klein primaer" id="stEntwurfFormOk">Anlegen</button>
+            <button type="button" class="klein" id="stEntwurfFormAbbr" aria-label="Abbrechen">×</button>
           </div>
         </div>
         <div class="feld-col">
@@ -678,11 +725,17 @@ button.aktiv-schalter{background:var(--tinte);color:var(--gelb)}
   <footer class="studio-ki" aria-label="KI-Wunschleiste">
     <span class="pill klein" id="stKiZielChip" style="display:none"></span>
     <div class="studio-ki-bilder" id="stKiBilder"></div>
-    <input id="stKiWunsch" placeholder="Was soll anders werden? Element/Bereich wählen, Bild mit Strg+V anhängen…" aria-label="Wunsch an die Studio-KI" style="height:36px;flex:1 1 240px">
+    <input id="stKiWunsch" placeholder="Was soll anders werden? Element/Bereich wählen, Bild mit Strg+V anhängen…" aria-label="Wunsch an die Studio-KI" style="flex:1 1 220px">
+    <select id="stKiAnbieter" aria-label="KI-Anbieter" style="width:98px">
+      <option value="auto">Auto</option>
+      <option value="claude">Claude</option>
+      <option value="codex">Codex</option>
+      <option value="gemini">Gemini</option>
+    </select>
     <input type="file" id="stKiDatei" accept="image/png,image/jpeg,image/webp" multiple hidden>
     <button type="button" class="klein" id="stKiBildBtn" title="Referenzbild anhängen (max. 4)">Bild</button>
     <button type="button" class="klein primaer" id="stKiAendern">KI Ändern</button>
-    <button type="button" class="klein" id="stKiVarianten">10 Varianten</button>
+    <button type="button" class="klein" id="stKiVarianten" title="Strg+Enter">10 Varianten</button>
     <button type="button" class="klein" id="stKiStopp" style="display:none">Stopp</button>
     <button type="button" class="klein" id="stKiAuftrag" title="In .leifui/auftraege/ für Host-KI speichern">Als Auftrag</button>
   </footer>
@@ -769,11 +822,15 @@ button.aktiv-schalter{background:var(--tinte);color:var(--gelb)}
         <div class="feld-col"><label for="aufgabe">Aufgaben</label><input id="aufgabe" placeholder="suche;kontakt"></div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button id="pruef" class="primaer">Testpersonen starten</button>
-        <button id="erk">Erkunden</button>
-        <button id="doc">Doctor</button>
-        <button id="synthese">Sensibilitätstest</button>
-        <button id="trainieren">Lernschicht trainieren</button>
+        <button id="pruef" class="primaer" data-job-btn>Testpersonen starten</button>
+        <button id="erk" data-job-btn>Erkunden</button>
+        <button id="doc" data-job-btn>Doctor</button>
+        <button id="synthese" data-job-btn>Sensibilitätstest</button>
+        <button id="datenschutzBtn" data-job-btn>Datenschutz-Check</button>
+      </div>
+      <div class="feld-col">
+        <label for="manuellLog">Ausgabe</label>
+        <pre id="manuellLog" style="max-height:240px">Bereit — starte eine Prüfung oben.</pre>
       </div>
     </div>
 
@@ -792,6 +849,7 @@ button.aktiv-schalter{background:var(--tinte);color:var(--gelb)}
     </div>
   </div>
 </section>
+</main>
 
 <div class="var-lightbox" id="varLightbox" role="dialog" aria-modal="true" aria-label="Varianten-Großansicht">
   <div class="var-lightbox-box">
@@ -799,7 +857,7 @@ button.aktiv-schalter{background:var(--tinte);color:var(--gelb)}
       <strong id="varLbTitel"></strong>
       <button type="button" id="varLbClose">Schließen</button>
     </div>
-    <img id="varLbImg" alt="">
+    <div id="varLbImgWrap"></div>
   </div>
 </div>
 
@@ -809,11 +867,16 @@ const T = document.querySelector('meta[name=leifui-token]').content;
 const $ = (id) => document.getElementById(id);
 const lightboxOeffnen = (titel, src) => {
   $("varLbTitel").textContent = titel;
-  $("varLbImg").src = src;
-  $("varLbImg").alt = titel;
+  const img = document.createElement("img");
+  img.alt = titel;
+  img.src = src;
+  $("varLbImgWrap").replaceChildren(img);
   $("varLightbox").classList.add("an");
 };
-const lightboxSchliessen = () => $("varLightbox").classList.remove("an");
+const lightboxSchliessen = () => {
+  $("varLightbox").classList.remove("an");
+  $("varLbImgWrap").replaceChildren();
+};
 $("varLbClose").onclick = lightboxSchliessen;
 $("varLightbox").onclick = (e) => { if (e.target === $("varLightbox")) lightboxSchliessen(); };
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") lightboxSchliessen(); });
@@ -951,7 +1014,9 @@ function dashboardRendern(d) {
         item.className = "stelle-item" + (aktivHotspot === h.nr ? " aktiv" : "");
         item.dataset.nr = String(h.nr);
         item.tabIndex = 0;
+        item.setAttribute("role", "button");
         item.onclick = () => hotspotWaehlen(h);
+        item.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hotspotWaehlen(h); } };
         const nr = document.createElement("span");
         nr.className = "hotspot-nr";
         nr.textContent = String(h.nr);
@@ -1053,6 +1118,10 @@ async function dashboardLaden() {
 async function berichteLaden() {
   const l = await api("/api/berichte");
   const box = $("berichte");
+  if (!l.length) {
+    box.replaceChildren(Object.assign(document.createElement("span"), { className: "hinweis", textContent: "Noch keine Berichte in .leifui/berichte/ vorhanden." }));
+    return;
+  }
   box.replaceChildren(...l.map((b) => {
     const k = document.createElement("button");
     k.style.justifyContent = "space-between";
@@ -1121,6 +1190,8 @@ const studio = {
   androidTimer: null,
   saveTimer: null,
   androidUrlObj: null,
+  demoAktiv: false,
+  entwurfModus: "neu",
 };
 
 function studioFrames() {
@@ -1229,8 +1300,9 @@ function kiBildDateiLesen(file) {
 }
 
 function studioFrameUrl(pfad, touch) {
-  const sep = pfad.includes("?") ? "&" : "?";
-  return touch ? `${pfad}${sep}studio-touch=1` : pfad;
+  const basis = studio.demoAktiv ? `/api/studio/demo-app?t=${encodeURIComponent(T)}` : pfad;
+  const sep = basis.includes("?") ? "&" : "?";
+  return touch ? `${basis}${sep}studio-touch=1` : basis;
 }
 
 function studioBuehneRendern() {
@@ -1283,6 +1355,7 @@ function studioBuehneRendern() {
     rld.type = "button";
     rld.textContent = "↻";
     rld.title = "Neu laden";
+    rld.setAttribute("aria-label", `${p.name} neu laden`);
     rld.onclick = () => { fr.src = studioFrameUrl(studio.pfad, touch); };
     rechts.append(rld);
     kopf.append(info, rechts);
@@ -1356,16 +1429,20 @@ function androidBuehneBauen() {
     bar.append(b);
   }
   const txt = document.createElement("input");
-  txt.placeholder = "Text an Android senden…";
+    txt.placeholder = "Text an Android senden…";
   txt.style.cssText = "height:34px;width:190px";
   const sendBtn = document.createElement("button");
   sendBtn.type = "button"; sendBtn.className = "klein primaer"; sendBtn.textContent = "Tippen";
-  sendBtn.onclick = async () => {
+  const textSenden = async () => {
     if (!serie() || !txt.value) return;
-    await api("/api/android-aktion", { method: "POST", body: JSON.stringify({ serie: serie(), art: "text", text: txt.value }) });
-    txt.value = "";
-    setTimeout(androidFrameHolen, 220);
+    try {
+      await api("/api/android-aktion", { method: "POST", body: JSON.stringify({ serie: serie(), art: "text", text: txt.value }) });
+      txt.value = "";
+      setTimeout(androidFrameHolen, 220);
+    } catch (e) { setStatus(e.message, "fehler"); }
   };
+  sendBtn.onclick = textSenden;
+  txt.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); textSenden(); } };
   bar.append(txt, sendBtn);
   wrap.append(canvas, bar);
   return wrap;
@@ -1505,7 +1582,9 @@ function elementPanelRendern(el) {
 function modusSetzen(inspektor) {
   studio.inspektor = Boolean(inspektor);
   $("studioInspektor").classList.toggle("aktiv-schalter", studio.inspektor);
+  $("studioInspektor").setAttribute("aria-pressed", String(studio.inspektor));
   $("stModusKlick").classList.toggle("aktiv-schalter", !studio.inspektor);
+  $("stModusKlick").setAttribute("aria-pressed", String(!studio.inspektor));
   anFramesSenden({ typ: "leifui:inspektor", aktiv: studio.inspektor });
 }
 
@@ -1521,6 +1600,7 @@ async function studioZustandLaden() {
     if (z.appUrl && !$("studioUrl").value) $("studioUrl").value = z.appUrl;
     if (z.proxyZiel && !$("studioUrl").value) $("studioUrl").value = z.proxyZiel;
     $("studioAppStart").style.display = z.hatSitzung ? "inline-flex" : "none";
+    if ($("studioPlatzAppStart")) $("studioPlatzAppStart").style.display = z.hatSitzung ? "inline-flex" : "none";
     $("stZurueck").disabled = !z.hatSicherung;
 
     const zielSel = $("stZielDatei");
@@ -1625,16 +1705,19 @@ $("studioAb").onclick = () => {
   studio.entwurfAktiv = !studio.entwurfAktiv;
   $("studioAb").textContent = studio.entwurfAktiv ? "Entwurf: An" : "Entwurf: Aus";
   $("studioAb").classList.toggle("aktiv-schalter", studio.entwurfAktiv);
+  $("studioAb").setAttribute("aria-pressed", String(studio.entwurfAktiv));
   anFramesSenden({ typ: "leifui:css", css: studio.css, aktiv: studio.entwurfAktiv });
 };
 $("studioBewegung").onclick = () => {
   studio.bewegungAus = !studio.bewegungAus;
   $("studioBewegung").classList.toggle("aktiv-schalter", studio.bewegungAus);
+  $("studioBewegung").setAttribute("aria-pressed", String(studio.bewegungAus));
   anFramesSenden({ typ: "leifui:umgebung", bewegungAus: studio.bewegungAus });
 };
 const triggerAudit = () => {
   studio.auditAktiv = !studio.auditAktiv;
   $("studioCheck").classList.toggle("aktiv-schalter", studio.auditAktiv);
+  $("studioCheck").setAttribute("aria-pressed", String(studio.auditAktiv));
   if (studio.auditAktiv) {
     anFramesSenden({ typ: "leifui:audit" });
     document.querySelector('[data-dock="check"]').click();
@@ -1643,7 +1726,7 @@ const triggerAudit = () => {
   }
 };
 $("studioCheck").onclick = triggerAudit;
-$("stAuditBtn").onclick = () => { studio.auditAktiv = true; $("studioCheck").classList.add("aktiv-schalter"); anFramesSenden({ typ: "leifui:audit" }); };
+$("stAuditBtn").onclick = () => { studio.auditAktiv = true; $("studioCheck").classList.add("aktiv-schalter"); $("studioCheck").setAttribute("aria-pressed", "true"); anFramesSenden({ typ: "leifui:audit" }); };
 $("stTestpersonenBtn").onclick = async () => {
   const u = $("studioUrl").value.trim();
   if (!u) return setStatus("App-Adresse fehlt", "fehler");
@@ -1656,32 +1739,48 @@ $("stTestpersonenBtn").onclick = async () => {
   }
 };
 
-$("studioAppStart").onclick = async () => {
+const appStartenKlick = async () => {
   setStatus("App startet …", "warn");
   try {
     const r = await api("/api/studio/app-starten", { method: "POST", body: "{}" });
     $("studioUrl").value = r.url;
     studio.pfad = r.pfad || "/";
+    studio.demoAktiv = false;
     studio.proxyAktiv = true;
     seitenRendern();
     studioBuehneRendern();
     setStatus("App live", "live");
   } catch (e) { setStatus(e.message, "fehler"); }
 };
+$("studioAppStart").onclick = appStartenKlick;
+$("studioPlatzAppStart").onclick = appStartenKlick;
 
-$("studioUrlLaden").onclick = async () => {
-  const ziel = $("studioUrl").value.trim();
+const studioUrlVerbinden = async (zielEingabe) => {
+  const ziel = (zielEingabe ?? $("studioUrl").value).trim();
   if (!ziel) return;
+  $("studioUrl").value = ziel;
   setStatus("Verbinde …", "warn");
   try {
     const r = await api("/api/studio/ziel", { method: "POST", body: JSON.stringify({ url: ziel }) });
     studio.pfad = r.pfad || "/";
+    studio.demoAktiv = false;
     studio.proxyAktiv = true;
     seitenRendern();
     studioBuehneRendern();
     setStatus("Verbunden", "live");
   } catch (e) { setStatus(e.message, "fehler"); }
 };
+$("studioUrlLaden").onclick = () => studioUrlVerbinden();
+$("studioUrl").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); studioUrlVerbinden(); } };
+$("studioDemoOpen").onclick = () => {
+  studio.demoAktiv = true;
+  studio.proxyAktiv = true;
+  studioBuehneRendern();
+  setStatus("Demo-App aktiv", "live");
+};
+document.querySelectorAll(".st-port-chip").forEach((b) => {
+  b.onclick = () => studioUrlVerbinden(b.dataset.url);
+});
 
 $("stAndroidBild").onclick = androidFrameHolen;
 $("stAndroidLive").onclick = () => {
@@ -1689,41 +1788,61 @@ $("stAndroidLive").onclick = () => {
     clearInterval(studio.androidTimer);
     studio.androidTimer = null;
     $("stAndroidLive").classList.remove("aktiv-schalter");
+    $("stAndroidLive").setAttribute("aria-pressed", "false");
   } else {
     androidFrameHolen();
     studio.androidTimer = setInterval(androidFrameHolen, 1000);
     $("stAndroidLive").classList.add("aktiv-schalter");
+    $("stAndroidLive").setAttribute("aria-pressed", "true");
   }
 };
 
-$("stEntwurfSelect").onchange = () => studioEntwurfLaden($("stEntwurfSelect").value);
-$("stEntwurfNeu").onclick = async () => {
-  const titel = prompt("Name für neuen Entwurf:", `Entwurf ${$("stEntwurfSelect").options.length + 1}`);
-  if (!titel) return;
-  const neu = await api("/api/studio/entwurf", { method: "POST", body: JSON.stringify({ titel }) });
-  studio.aktuellEntwurf = neu.name;
-  await studioZustandLaden();
+const entwurfFormOeffnen = (modus, vorschlag) => {
+  studio.entwurfModus = modus;
+  $("stEntwurfNameEingabe").value = vorschlag;
+  $("stEntwurfFormOk").textContent = modus === "kopie" ? "Kopieren" : "Anlegen";
+  $("stEntwurfForm").classList.add("an");
+  $("stEntwurfNameEingabe").focus();
+  $("stEntwurfNameEingabe").select();
 };
-$("stEntwurfDup").onclick = async () => {
-  if (!studio.aktuellEntwurf) return;
-  const titel = prompt("Name für Kopie:", `${studio.aktuellEntwurf}-kopie`);
+const entwurfFormBestaetigen = async () => {
+  const titel = $("stEntwurfNameEingabe").value.trim();
   if (!titel) return;
-  const neu = await api("/api/studio/entwurf", { method: "POST", body: JSON.stringify({ titel, vorlage: studio.aktuellEntwurf }) });
-  studio.aktuellEntwurf = neu.name;
-  await studioZustandLaden();
+  try {
+    const body = studio.entwurfModus === "kopie" && studio.aktuellEntwurf ? { titel, vorlage: studio.aktuellEntwurf } : { titel };
+    const neu = await api("/api/studio/entwurf", { method: "POST", body: JSON.stringify(body) });
+    $("stEntwurfForm").classList.remove("an");
+    studio.aktuellEntwurf = neu.name;
+    await studioZustandLaden();
+    setStatus(`Entwurf „${neu.titel}“ bereit`, "live");
+  } catch (e) { setStatus(e.message, "fehler"); }
+};
+$("stEntwurfSelect").onchange = () => studioEntwurfLaden($("stEntwurfSelect").value);
+$("stEntwurfNeu").onclick = () => entwurfFormOeffnen("neu", `Entwurf ${$("stEntwurfSelect").options.length + 1}`);
+$("stEntwurfDup").onclick = () => { if (studio.aktuellEntwurf) entwurfFormOeffnen("kopie", `${studio.aktuellEntwurf}-kopie`); };
+$("stEntwurfFormOk").onclick = entwurfFormBestaetigen;
+$("stEntwurfFormAbbr").onclick = () => $("stEntwurfForm").classList.remove("an");
+$("stEntwurfNameEingabe").onkeydown = (e) => {
+  if (e.key === "Enter") { e.preventDefault(); entwurfFormBestaetigen(); }
+  else if (e.key === "Escape") $("stEntwurfForm").classList.remove("an");
 };
 $("stEntwurfDel").onclick = async () => {
   if (!studio.aktuellEntwurf) return;
-  await api("/api/studio/entwurf?name=" + encodeURIComponent(studio.aktuellEntwurf), { method: "DELETE" });
-  studio.aktuellEntwurf = "";
-  await studioZustandLaden();
+  try {
+    await api("/api/studio/entwurf?name=" + encodeURIComponent(studio.aktuellEntwurf), { method: "DELETE" });
+    studio.aktuellEntwurf = "";
+    await studioZustandLaden();
+    setStatus("Entwurf gelöscht", "live");
+  } catch (e) { setStatus(e.message, "fehler"); }
 };
 
 $("stCssText").oninput = () => studioCssAktualisieren($("stCssText").value);
 $("stCssSpeichern").onclick = async () => {
   if (!studio.aktuellEntwurf) return;
-  await api("/api/studio/entwurf?name=" + encodeURIComponent(studio.aktuellEntwurf), { method: "PUT", body: JSON.stringify({ css: $("stCssText").value }) });
-  setStatus("Entwurf gespeichert", "live");
+  try {
+    await api("/api/studio/entwurf?name=" + encodeURIComponent(studio.aktuellEntwurf), { method: "PUT", body: JSON.stringify({ css: $("stCssText").value }) });
+    setStatus("Entwurf gespeichert", "live");
+  } catch (e) { setStatus(e.message, "fehler"); }
 };
 $("stTokenFilter").oninput = tokenListeRendern;
 
@@ -1765,16 +1884,20 @@ function variantenSchubladeRendern(liste, ausgangsCss) {
   $("stVarRaster").replaceChildren(...liste.map((v, idx) => {
     const k = document.createElement("div");
     k.className = "studio-var-karte";
+    k.tabIndex = 0;
+    k.setAttribute("role", "button");
     k.append(
       Object.assign(document.createElement("strong"), { textContent: `#${idx + 1} ${v.titel}` }),
       Object.assign(document.createElement("span"), { className: "hinweis", textContent: v.beschreibung || `${v.regeln?.length || 0} Regeln` }),
     );
-    k.onclick = () => {
+    const waehleVar = () => {
       studio.kiGewaehlt = v;
       $("stVarUebernehmen").disabled = false;
       $("stVarRaster").querySelectorAll(".studio-var-karte").forEach((x) => x.classList.toggle("aktiv", x === k));
       studioCssAktualisieren(v.css, { speichern: false, verlauf: false });
     };
+    k.onclick = waehleVar;
+    k.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); waehleVar(); } };
     return k;
   }));
   $("stVariantenBar").classList.add("an");
@@ -1795,10 +1918,14 @@ $("stVarSchliessen").onclick = () => {
   if (studio.kiAusgangsCss != null) studioCssAktualisieren(studio.kiAusgangsCss, { speichern: false, verlauf: false });
 };
 
+try { const savedAnb = localStorage.getItem("leifui:ki-anbieter"); if (savedAnb) $("stKiAnbieter").value = savedAnb; } catch {}
+$("stKiAnbieter").onchange = () => { try { localStorage.setItem("leifui:ki-anbieter", $("stKiAnbieter").value); } catch {} };
+
 async function studioKiSenden(art) {
   const frage = $("stKiWunsch").value.trim();
   if (!frage) return setStatus("Bitte Wunsch eingeben", "fehler");
   if (!studio.aktuellEntwurf) return setStatus("Kein Entwurf", "fehler");
+  const anbieter = $("stKiAnbieter").value || "auto";
   kiLaufZustand(true);
   setStatus(art === "varianten" ? "KI baut 10 Varianten …" : "KI ändert Entwurf …", "warn");
   try {
@@ -1808,6 +1935,7 @@ async function studioKiSenden(art) {
       body: JSON.stringify({
         art,
         anzahl: 10,
+        anbieter,
         name: studio.aktuellEntwurf,
         frage,
         bilder: studio.kiBilder,
@@ -1817,14 +1945,15 @@ async function studioKiSenden(art) {
         breite,
       }),
     });
+    const tag = r.anbieter ? ` (${r.anbieter})` : "";
     if (art === "aendern") {
       studioCssAktualisieren(r.css || studio.css);
       $("stKiWunsch").value = "";
       studio.kiBilder = []; kiBilderRendern();
-      setStatus(r.satz || `KI: ${r.gesetzt || 0} Regeln`, "live");
+      setStatus((r.satz || `KI: ${r.gesetzt || 0} Regeln`) + tag, "live");
     } else if (r.varianten?.length) {
       variantenSchubladeRendern(r.varianten, studio.css);
-      setStatus(`${r.varianten.length} Varianten bereit`, "live");
+      setStatus(`${r.varianten.length} Varianten bereit${tag}`, "live");
     }
   } catch (e) { setStatus(e.message, "fehler"); }
   kiLaufZustand(false);
@@ -1832,26 +1961,32 @@ async function studioKiSenden(art) {
 
 $("stKiAendern").onclick = () => studioKiSenden("aendern");
 $("stKiVarianten").onclick = () => studioKiSenden("varianten");
+$("stKiWunsch").onkeydown = (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); studioKiSenden("varianten"); }
+  else if (e.key === "Enter") { e.preventDefault(); studioKiSenden("aendern"); }
+};
 $("stKiStopp").onclick = () => api("/api/studio/ki-stopp", { method: "POST", body: "{}" }).catch(() => {});
 $("stKiAuftrag").onclick = async () => {
   const wunsch = $("stKiWunsch").value.trim();
   if (!wunsch && !studio.kiZiel) return setStatus("Wunsch oder Ziel angeben", "fehler");
-  const stelleInfo = studio.kiZiel?.art === "element"
-    ? { selektor: studio.kiZiel.selektor, text: studio.kiZiel.text, flaeche: { b: studio.kiZiel.b, h: studio.kiZiel.h }, stil: { schrift: studio.kiZiel.stil?.fontSize, farbe: studio.kiZiel.stil?.color, grund: studio.kiZiel.stil?.backgroundColor, radius: studio.kiZiel.stil?.borderRadius } }
-    : studio.kiZiel?.art === "bereich"
-      ? { selektor: (studio.kiZiel.selektoren || []).join(", "), text: `Bereich ${studio.kiZiel.b}×${studio.kiZiel.h} px`, flaeche: { b: studio.kiZiel.b, h: studio.kiZiel.h }, stil: {} }
-      : null;
-  await api("/api/feedback", {
-    method: "POST",
-    body: JSON.stringify({
-      stelle: stelleInfo,
-      text: wunsch || "Ausgewählte Stelle überarbeiten",
-      bild: studio.kiBilder[0]?.daten || null,
-      quelle: $("studioUrl").value || "Design-Studio",
-    }),
-  });
-  $("stKiWunsch").value = "";
-  setStatus("Auftrag in .leifui/auftraege/", "live");
+  try {
+    const stelleInfo = studio.kiZiel?.art === "element"
+      ? { selektor: studio.kiZiel.selektor, text: studio.kiZiel.text, flaeche: { b: studio.kiZiel.b, h: studio.kiZiel.h }, stil: { schrift: studio.kiZiel.stil?.fontSize, farbe: studio.kiZiel.stil?.color, grund: studio.kiZiel.stil?.backgroundColor, radius: studio.kiZiel.stil?.borderRadius } }
+      : studio.kiZiel?.art === "bereich"
+        ? { selektor: (studio.kiZiel.selektoren || []).join(", "), text: `Bereich ${studio.kiZiel.b}×${studio.kiZiel.h} px`, flaeche: { b: studio.kiZiel.b, h: studio.kiZiel.h }, stil: {} }
+        : null;
+    await api("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify({
+        stelle: stelleInfo,
+        text: wunsch || "Ausgewählte Stelle überarbeiten",
+        bild: studio.kiBilder[0]?.daten || null,
+        quelle: $("studioUrl").value || "Design-Studio",
+      }),
+    });
+    $("stKiWunsch").value = "";
+    setStatus("Auftrag in .leifui/auftraege/", "live");
+  } catch (e) { setStatus(e.message, "fehler"); }
 };
 
 $("stPlanPruefen").onclick = async () => {
@@ -1944,30 +2079,45 @@ window.addEventListener("message", (e) => {
   }
 });
 
+const jobButtons = () => document.querySelectorAll("[data-job-btn]");
 const jobStart = async (name, params) => {
+  jobButtons().forEach((b) => { b.disabled = true; });
   setStatus("Läuft …", "warn");
-  const r = await api("/api/job", { method: "POST", body: JSON.stringify({ name, params }) });
-  for (;;) {
-    const j = await api("/api/job?id=" + r.id);
-    $("log").textContent = j.log || "…";
-    if (j.status !== "läuft") {
-      setStatus(j.status === "fertig" ? "Fertig" : "Fehler", j.status === "fertig" ? "live" : "fehler");
-      return j;
+  $("manuellLog").textContent = `Starte ${name} …`;
+  try {
+    const r = await api("/api/job", { method: "POST", body: JSON.stringify({ name, params }) });
+    for (;;) {
+      const j = await api("/api/job?id=" + r.id);
+      const ausgabe = j.log || "…";
+      $("log").textContent = ausgabe;
+      $("manuellLog").textContent = ausgabe;
+      if (j.status !== "läuft") {
+        setStatus(j.status === "fertig" ? "Fertig" : "Fehler", j.status === "fertig" ? "live" : "fehler");
+        return j;
+      }
+      await new Promise((ok) => setTimeout(ok, 1000));
     }
-    await new Promise((ok) => setTimeout(ok, 1000));
+  } catch (e) {
+    $("manuellLog").textContent = e.message;
+    setStatus(e.message, "fehler");
+  } finally {
+    jobButtons().forEach((b) => { b.disabled = false; });
   }
 };
 
 $("demoBtn").onclick = async () => {
   setStatus("Lade …", "warn");
-  await api("/api/demo-mission", { method: "POST", body: "{}" });
-  letzterDashJson = "";
-  await dashboardLaden();
-  await webBildLaden("https://example.org");
-  setStatus("Beispiel aktiv", "live");
+  try {
+    await api("/api/demo-mission", { method: "POST", body: "{}" });
+    letzterDashJson = "";
+    await dashboardLaden();
+    await webBildLaden("https://example.org");
+    setStatus("Beispiel aktiv", "live");
+  } catch (e) { setStatus(e.message, "fehler"); }
 };
 
 $("appBildBtn").onclick = () => webBildLaden($("quickUrl").value.trim() || "https://example.org");
+$("quickUrl").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("appBildBtn").click(); } };
 
 $("senden").onclick = async () => {
   try {
@@ -1977,21 +2127,24 @@ $("senden").onclick = async () => {
     setStatus("Gesendet", "live");
   } catch (e) { setStatus(e.message, "fehler"); }
 };
+$("wunsch").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("senden").click(); } };
 
 $("pruef").onclick = () => jobStart("pruefen", { url: $("url").value.trim() || "https://example.org", geraet: $("webgeraet").value, persona: $("persona").value, aufgabe: $("aufgabe").value.trim() || undefined });
 $("erk").onclick = () => jobStart("erkunden", { url: $("url").value.trim() || "https://example.org" });
 $("doc").onclick = () => jobStart("doctor", {});
 $("synthese").onclick = () => jobStart("synthese", {});
-$("trainieren").onclick = () => jobStart("trainieren", {});
+$("datenschutzBtn").onclick = () => jobStart("datenschutz", {});
 $("neu").onclick = geraeteLaden;
 $("emu").onclick = () => api("/api/emulator", { method: "POST", body: JSON.stringify({ avd: $("avd").value }) }).then(() => setStatus("Emulator startet", "live")).catch((e) => setStatus(e.message, "fehler"));
 $("liveAndroid").onclick = async () => {
   const s = $("geraete").value;
   if (!s) return setStatus("Kein Gerät gewählt", "fehler");
-  const r = await fetch("/api/live?serie=" + encodeURIComponent(s) + "&t=" + T, { headers: { "x-leifui-token": T } });
-  if (!r.ok) return setStatus("Kein Android-Bild", "fehler");
-  const blob = await r.blob();
-  bildRender(URL.createObjectURL(blob), blob, window._letzteHotspots || []);
+  try {
+    const r = await fetch("/api/live?serie=" + encodeURIComponent(s) + "&t=" + T, { headers: { "x-leifui-token": T } });
+    if (!r.ok) return setStatus("Kein Android-Bild", "fehler");
+    const blob = await r.blob();
+    bildRender(URL.createObjectURL(blob), blob, window._letzteHotspots || []);
+  } catch (e) { setStatus(e.message, "fehler"); }
 };
 
 studioZustandLaden();

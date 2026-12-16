@@ -46,6 +46,7 @@ export function auftragBauen(name, p = {}) {
   };
   switch (name) {
     case "doctor": return { skript: "doctor.mjs", argumente: ["--json"] };
+    case "datenschutz": return { skript: "datenschutz.mjs", argumente: [] };
     case "erkunden": return { skript: "erkunder.mjs", argumente: [...ziel(), ...auth(), "--max", String(Math.min(Number(p.max) || 12, 40)), "--tiefe", String(Math.min(Number(p.tiefe) || 2, 4))] };
     case "pruefen": {
       const a = p.aufgabe ? ["--aufgabe", text(p.aufgabe, 200).trim()] : [];

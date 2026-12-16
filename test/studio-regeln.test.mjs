@@ -93,14 +93,24 @@ test("UI-Server: Entwurf-CRUD, Übernahme/Rollback und Reverse-Proxy mit Bridge"
     const base = `http://127.0.0.1:${port}`;
     const hdr = { host: `127.0.0.1:${port}`, "x-leifui-token": TOKEN, "content-type": "application/json" };
 
-    // Cookie bei Startseite setzen + Bridge laden
+    // Cookie bei Startseite setzen + Bridge laden + Demo-App + bereinigte Oberfläche
     const rootRes = await fetch(`${base}/?t=${TOKEN}`);
     assert.equal(rootRes.status, 200);
+    const rootHtml = await rootRes.text();
+    assert.match(rootHtml, /id="stKiAnbieter"/);
+    assert.match(rootHtml, /id="manuellLog"/);
+    assert.match(rootHtml, /id="datenschutzBtn"/);
+    assert.doesNotMatch(rootHtml, /id="trainieren"/);
     const cookie = rootRes.headers.get("set-cookie");
     assert.match(cookie, /leifui_t=/);
     const brRes = await fetch(`${base}/studio-bridge.js?t=${TOKEN}`);
     assert.equal(brRes.status, 200);
     assert.match(await brRes.text(), /__leifuiStudioBridge/);
+    const demoRes = await fetch(`${base}/api/studio/demo-app?t=${TOKEN}`);
+    assert.equal(demoRes.status, 200);
+    const demoHtml = await demoRes.text();
+    assert.match(demoHtml, /LeifUI Demo-App/);
+    assert.match(demoHtml, /\/studio-bridge\.js/);
 
     // Nicht-Localhost im Proxy ablehnen
     const badZiel = await fetch(`${base}/api/studio/ziel`, { method: "POST", headers: hdr, body: JSON.stringify({ url: "https://example.org" }) });

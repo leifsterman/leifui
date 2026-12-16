@@ -10,8 +10,7 @@ Dazu gehören weiterhin die Regelschicht (WCAG 2.2, APCA-Kontrast, Zielgröße, 
 Testpersonen von 12 bis 90 Jahren und ein MCP-Server für Claude, Codex und Gemini.
 Hintergrund der Regeln und Personas: [KONZEPT.md](KONZEPT.md) · Quellen und Formeln: [QUELLEN.md](QUELLEN.md).
 
-Seit v3 eingefroren (im Git-Verlauf bis `d116b9e`): Goldset, Lernschicht, Juror, Prüfstand, UIClip-Wertung,
-GPU-Training, Varianten-Auswahl, Mission und Live-Dashboard.
+Ab v3.8 vereint LeifUI den **Bedienbarkeits-Kern** (`bedienung`, `vergleich`, `entdecken`, `schwarm`, `verbesserung`, `abgleich`), **Studio v2 Dual-Emulator** (`leifui ui` inkl. eingebauter Demo-App), **3-Achsen-Varianten & Zielprofile** (`leifui varianten`, `leifui ziele`), den **Konzept-/Soll-Kreislauf** (`leifui konzept`, `leifui soll`) sowie freie KI-Anbieter-Wahl (**Claude Code, Codex CLI, Gemini CLI** oder 100 % offline Regeln). Früheres ML-/GPU-Training (UIClip, Goldset-Regression, Colab-GPU-Skripte) bleibt eingefroren im Git-Verlauf bis `d116b9e`.
 
 ## Bedienbarkeit einer Aufgabe messen
 
@@ -115,7 +114,9 @@ leifui verbesserung --app meine-app.mjs                   # Exit 1 bei belastbar
 
 ## 0. Einrichten und in der KI nutzen
 
-Voraussetzung: Node 22 oder neuer. Im Ordner dieses Pakets:
+Voraussetzung: **Node 22 oder neuer**. Keine Pflicht zu einem bestimmten KI-Anbieter (Claude Code, Codex CLI, Gemini CLI oder rein lokale Regeln).
+
+Im Ordner dieses Pakets einmalig:
 
 ```bash
 npm install
@@ -123,43 +124,42 @@ npx playwright install chromium
 npm link            # stellt den Befehl `leifui` bereit
 ```
 
-Im eigenen Projekt optional `leifui.json` anlegen (sonst fragt die KI nach Designziel und Zielgruppe).
-Wichtige Felder: `designziel`, `stil` (z. B. `neo-brutalismus`), `zielgruppe`, `seiten` (Adressen),
-`lokal` (`{"ordner": "dist", "seiten": {"/": "index.html"}, "start": ["/"]}` für Dateien ohne Server)
-und `berichte` (Ordner der Berichte, Standard `.leifui/berichte`).
+Im eigenen Projektordner erkennt `leifui init` Token-CSS und Dev-Server-Ports automatisch:
 
-Als MCP-Server in der KI (Pfad anpassen):
+```bash
+leifui init --mcp --gitignore    # legt leifui.json + .mcp.json an und trägt .leifui/ in .gitignore ein
+leifui doctor                    # prüft Node, Browser, Pakete, Claude/Codex/Gemini und Android
+leifui ui --offen                # startet Studio v2 (390 Touch + 1280 Desktop, auch mit eingebauter Demo-App)
+```
+
+Manuelle MCP-Einrichtung (Pfad anpassen):
 
 ```bash
 claude mcp add leifui -- node /pfad/zu/leifui/src/leifui-mcp.mjs
-```
-
-```bash
 codex mcp add leifui -- node /pfad/zu/leifui/src/leifui-mcp.mjs
-```
-
-```bash
 gemini extensions link /pfad/zu/leifui
 ```
 
 Gemini liest dabei `gemini-extension.json` und `GEMINI.md`. Danach genügt in jeder KI ein Satz wie
 „Prüf meine App mit LeifUI“. Eigener Browser: `LEIFUI_BROWSER=/pfad/zu/chrome`.
 
-## Werkzeuge für Claude
+## Werkzeuge für CLI & KI
 
 ```
-leifui pruefen --url https://…    # Regelschicht und Testpersonen
-leifui erkunden --url https://…   # App durchklicken, Inkonsistenzen, replay.html, ARIA-Snapshot
-leifui synthese [--url …|--sitzung] # Sensibilitätstest: 8 eingebaute Fehler müssen gefunden werden
-leifui kalibrieren                # Simulation mit echten Beobachtungen abgleichen
+leifui ui --offen                  # Studio v2 Dual-Emulator (390 + 1280), Demo-App, Token-Editor, KI-Wunschleiste
+leifui pruefen --url https://…     # Regelschicht und Testpersonen
+leifui erkunden --url https://…    # App durchklicken, Inkonsistenzen, replay.html, ARIA-Snapshot
+leifui varianten ./entwuerfe       # 3-Achsen-Bewertung (Ruhe, Hierarchie, Charakter), --schweizer, --anbieter auto
+leifui ziele                       # Designziel-Profile (ultra-minimal, adhs-fokus, fokus-verspielt, neobrutalismus …)
+leifui synthese [--url …|--sitzung]# Sensibilitätstest: 8 eingebaute Fehler müssen gefunden werden
+leifui kalibrieren                 # Simulation mit echten Beobachtungen abgleichen
 leifui diff vorher.json nachher.json # Semantischer Layout-Diff (verschwunden, abgeschnitten, überlappt)
-leifui stelle --url … --x 50 --y 80   # Punkt im Bild → Element, Selektor, Stil
-leifui windows --liste | --titel "…"  # native Windows-Programme (UI Automation)
-leifui init [--mcp] · anmelden · datenschutz · doctor · update
+leifui stelle --url … --x 50 --y 80  # Punkt im Bild → Element, Selektor, Stil
+leifui windows --liste | --titel "…" # native Windows-Programme (UI Automation)
+leifui init [--mcp --gitignore] · anmelden · datenschutz · doctor · update · --version
 ```
 
-Dieselben Funktionen gibt es als MCP-Werkzeuge (`leifui_profil`, `leifui_profil_setzen`, `leifui_pruefen`, `leifui_befund`,
-`leifui_empfehlung`, `leifui_erkunden`, `leifui_stelle`, `leifui_aria`, `leifui_diff`, `leifui_synthese`, `leifui_windows`, `leifui_doctor`).
+Dieselben Funktionen stehen als MCP-Werkzeuge bereit (`leifui_profil`, `leifui_profil_setzen`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_schwarm`, `leifui_konzept`, `leifui_soll`, `leifui_ziele`, `leifui_varianten`, `leifui_varianten_vorschlagen`, `leifui_auswahl`, `leifui_mission`, `leifui_bericht`, `leifui_vertiefen`, `leifui_urteil`, `leifui_auftraege`, `leifui_stelle`, `leifui_aria`, `leifui_diff`, `leifui_synthese`, `leifui_windows`, `leifui_doctor`).
 
 ## Läuft etwas nicht? `leifui doctor`
 
@@ -239,12 +239,9 @@ schreibt `vorbilder-gelernt.json`. Befunde, die auch die meisten guten Apps habe
 jedem Lauf leiser und als „eher Geschmack“ belegt; der Bericht vergleicht Kennwerte mit guten Apps.
 `LEIFUI_OHNE_VORBILDER=1` schaltet das ab. Eigene Vorbilder: Einträge in `vorbilder.json` ergänzen.
 
-## Im Design-Studio (KI-Werkstatt)
+## Im Studio v2 (Dual-Emulator & KI-Werkstatt)
 
-`npm run design-studio` öffnet die Werkstatt: Stelle anklicken oder Bereich aufziehen, Wunsch
-eintippen, „10 Varianten“. Die Testpersonen prüfen jede Variante, die beste steht vorn. „Prüfen“
-zeigt die Befunde als Markierungen in der Vorschau; Klick darauf macht den Befund zum Wunsch an
-Claude. Mehr in `dokumentation/entwicklung/design-studio.md`.
+`leifui ui --offen` öffnet Studio v2 im Browser (`127.0.0.1:4177` oder `--port auto`): Entwürfe anlegen oder per eingebautem Demo-Frame testen, zwischen `320 / 390 / 768 / 1280 / Dual (390 Touch + 1280)` umschalten, Elemente wählen (`V`) oder direkt durchklicken (`H`), Live-Check ausführen und mit der KI-Wunschleiste (Auto/Claude/Codex/Gemini) Änderungen oder 10 Varianten erzeugen. Mit „Übernehmen“ landen Token-Änderungen mit automatischer Backup-Sicherung in der gewählten CSS-Datei.
 
 ## Gestaltung prüfen
 

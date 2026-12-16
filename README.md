@@ -10,8 +10,7 @@ design-token fidelity), simulated personas (12–90 years) and an MCP server for
 
 *(Deutsch: [LIESMICH.md](LIESMICH.md) · Concept: [BEDIENBARKEIT-KONZEPT.md](BEDIENBARKEIT-KONZEPT.md) · Evidence: [EVIDENZ.md](EVIDENZ.md) · Rules & personas: [KONZEPT.md](KONZEPT.md) · Sources: [QUELLEN.md](QUELLEN.md))*
 
-**Status:** v3 refocuses the project on usability measurement. The earlier taste-judging work (goldset, Bradley-Terry ranking,
-LLM juror, UIClip scoring, GPU training, variant picker, dashboard) is frozen; it is in the git history up to `d116b9e`.
+**Status:** v3.8 combines the deterministic **usability measurement core** (`bedienung`, `vergleich`, `entdecken`, `schwarm`, `verbesserung`, `abgleich`), **Studio v2 Dual-Emulator** (`leifui ui` with built-in demo app & 390/1280 live view), **3-Axis Variants & Goal Profiles** (`leifui varianten`, `leifui ziele`), and **multi-provider freedom** (Claude Code, Codex CLI, Gemini CLI, or 100 % offline rules). The earlier ML/GPU training scripts (goldset, Bradley-Terry weight training, UIClip/Colab GPU) remain frozen in git history up to `d116b9e`.
 
 ## Evidence layers
 
@@ -66,29 +65,39 @@ test("add a task", async ({ browser }) => {
 
 | Command | Purpose |
 |---|---|
+| `leifui init --mcp` | Auto-detect tokens & dev URL, create `leifui.json` and `.mcp.json` (`--gitignore`, `--zielprofil`) |
+| `leifui ui --offen` | Start **Studio v2** (`390 Touch + 1280 Desktop` Dual-Emulator, built-in demo app, live check, multi-provider AI) |
 | `leifui pruefen --url <url>` | Rule layer and personas (perception, comprehension, motor/thumb, findability, conventions, moments, WCAG 2.2) |
 | `leifui erkunden --url <url>` | Crawl screens safely, navigation graph, ARIA snapshots, empty/error states, `replay.html` |
+| `leifui varianten <dir>` | 3-axis variant comparison (**Ruhe / Hierarchie / Charakter**), Swiss tournament, `--anbieter auto` |
+| `leifui ziele` | List or blend goal profiles (`ultra-minimal`, `adhs-fokus`, `fokus-verspielt`, `neobrutalismus`, …) |
+| `leifui konzept <file>` / `leifui soll <file>` | Iterative spec audit and live measurement against numeric targets |
 | `leifui synthese` | Sensitivity gate: 8 injected UI defects must be found |
 | `leifui kalibrieren` | Compare simulation with observations of real people (`TESTPROTOKOLL.md`) |
 | `leifui android --paket <id>` / `leifui windows --titel "<name>"` | Native Android (adb) and Windows (UI Automation) audits |
 | `leifui stelle`, `leifui diff`, `leifui vorbilder`, `leifui ki` | Point → element, layout diff, reference apps, AI persona comments |
-| `leifui init`, `leifui anmelden`, `leifui datenschutz`, `leifui doctor`, `leifui update` | Setup, login state, privacy scan, self-check, update check |
+| `leifui anmelden`, `leifui datenschutz`, `leifui doctor`, `leifui update` | Login state, privacy scan, self-check, update check |
 
 ## Quick start
 
-Requires **Node.js ≥ 22**.
+Requires **Node.js ≥ 22**. Works locally with zero lock-in (Claude Code, Codex CLI, Gemini CLI, or pure offline rules).
 
 ```bash
 git clone https://github.com/leifsterman/leifui.git
 cd leifui && npm install && npx playwright install chromium && npm link
+```
+
+In your app folder:
+
+```bash
+leifui init --mcp --gitignore
 leifui doctor
+leifui ui --offen
 ```
 
 ## MCP for AI coding agents
 
-`src/leifui-mcp.mjs` is a dependency-free stdio MCP server (`leifui_profil`, `leifui_profil_setzen`, `leifui_pruefen`,
-`leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_stelle`, `leifui_aria`, `leifui_diff`, `leifui_synthese`,
-`leifui_windows`, `leifui_doctor`).
+`src/leifui-mcp.mjs` is a dependency-free stdio MCP server: `leifui_profil`, `leifui_profil_setzen`, `leifui_pruefen`, `leifui_befund`, `leifui_empfehlung`, `leifui_erkunden`, `leifui_schwarm`, `leifui_konzept`, `leifui_soll`, `leifui_ziele`, `leifui_varianten`, `leifui_varianten_vorschlagen`, `leifui_auswahl`, `leifui_mission`, `leifui_bericht`, `leifui_vertiefen`, `leifui_urteil`, `leifui_auftraege`, `leifui_stelle`, `leifui_aria`, `leifui_diff`, `leifui_synthese`, `leifui_windows`, `leifui_doctor`.
 
 ```bash
 claude mcp add leifui -- node /path/to/leifui/src/leifui-mcp.mjs

@@ -45,6 +45,7 @@ test("UI: Synthese- und Trainieren-Aufträge", () => {
   assert.deepEqual(auftragBauen("synthese", { sitzung: true }), { skript: "synthese.mjs", argumente: ["--sitzung"] });
   assert.throws(() => auftragBauen("synthese", { url: "ftp://x" }), /http/);
   assert.deepEqual(auftragBauen("trainieren", {}), { skript: "trainieren.mjs", argumente: [] });
+  assert.deepEqual(auftragBauen("datenschutz", {}), { skript: "datenschutz.mjs", argumente: [] });
   const v = auftragBauen("varianten", { ordner: "entwuerfe", zielprofil: "ultra-minimal:70,verspielt:30", anbieter: "codex" });
   assert.ok(v.argumente.includes("--zielprofil") && v.argumente.includes("--anbieter") && v.argumente.includes("codex"));
   const vf = auftragBauen("varianten", { ordner: "entwuerfe", fortsetzen: true });

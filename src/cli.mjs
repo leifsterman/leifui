@@ -2,6 +2,7 @@
 // LeifUI Tools – ein Befehl für alles:  leifui <befehl> [optionen]
 // Jeder Befehl startet das zugehörige Skript als eigenen Node-Prozess (gleiche Optionen wie dort).
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SRC } from "./orte.mjs";
 
@@ -39,14 +40,53 @@ export const BEFEHLE = {
   mcp: ["leifui-mcp.mjs", "MCP-Server für Claude Code, Codex und Gemini CLI (stdio)"],
 };
 
+export function paketVersion() {
+  try {
+    return JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version || "0.0.0";
+  } catch { return "0.0.0"; }
+}
+
+const GRUPPEN = [
+  ["Start & Oberfläche", ["init", "ui", "doctor", "profil", "anmelden"]],
+  ["Bedienbarkeit messen", ["pruefen", "vergleich", "entdecken", "schwarm", "verbesserung", "abgleich", "erkunden"]],
+  ["Design, Varianten & Konzept", ["ziele", "varianten", "vertiefen", "bericht", "urteil", "mission", "konzept", "soll"]],
+  ["Werkzeuge & Plattformen", ["stelle", "diff", "android", "windows", "vorbilder", "ki", "kalibrieren", "synthese", "datenschutz", "update", "mcp"]],
+];
+
 export function hilfe() {
-  return ["LeifUI Tools – Apps prüfen wie echte Testpersonen", "", "Aufruf: leifui <befehl> [optionen]", "",
-    ...Object.entries(BEFEHLE).map(([n, [, t]]) => `  ${n.padEnd(12)} ${t}`), "",
-    "Beispiel: leifui pruefen --url https://example.org --persona alle", "Anleitung: LIESMICH.md"].join("\n");
+  const zeilen = [
+    `LeifUI Tools v${paketVersion()} – Apps prüfen wie echte Testpersonen`,
+    "",
+    "Aufruf: leifui <befehl> [optionen]  |  leifui --version",
+  ];
+  const gezeigt = new Set();
+  for (const [titel, keys] of GRUPPEN) {
+    zeilen.push("", `${titel}:`);
+    for (const k of keys) {
+      if (!BEFEHLE[k]) continue;
+      gezeigt.add(k);
+      zeilen.push(`  ${k.padEnd(13)} ${BEFEHLE[k][1]}`);
+    }
+  }
+  const rest = Object.keys(BEFEHLE).filter((k) => !gezeigt.has(k));
+  if (rest.length) {
+    zeilen.push("", "Weitere:");
+    for (const k of rest) zeilen.push(`  ${k.padEnd(13)} ${BEFEHLE[k][1]}`);
+  }
+  zeilen.push(
+    "",
+    "Beispiele:",
+    "  leifui init --mcp",
+    "  leifui ui --offen",
+    "  leifui pruefen --url https://example.org --persona alle",
+    "Anleitung: LIESMICH.md",
+  );
+  return zeilen.join("\n");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(SRC, "cli.mjs") || process.argv[1]?.endsWith("leifui")) {
   const [befehl, ...rest] = process.argv.slice(2);
+  if (befehl === "--version" || befehl === "-v" || befehl === "version") { console.log(`leifui-tools v${paketVersion()}`); process.exit(0); }
   if (!befehl || befehl === "hilfe" || befehl === "--help" || befehl === "-h") { console.log(hilfe()); process.exit(befehl ? 0 : 1); }
   const eintrag = BEFEHLE[befehl];
   if (!eintrag) { console.error(`Unbekannter Befehl „${befehl}“.\n\n${hilfe()}`); process.exit(2); }

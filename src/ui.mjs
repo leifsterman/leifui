@@ -13,7 +13,8 @@ import { DATEN, PAKET, SRC, berichtBasis, projektWurzel, browserPfad } from "./o
 import { auftragBauen, zugriffErlaubt, feedbackAuftrag } from "./ui-regeln.mjs";
 import { GERAET_PRESETS, STUDIO_FORMEN, STUDIO_KI_AENDERN_SCHEMA, STUDIO_KI_VARIANTEN_SCHEMA, STUDIO_SCHRIFT_PAARE, androidAktionPruefen, entwurfName, htmlMitStudioBridge, kiBilderPruefen, proxyZielPruefen, regelnAnwenden, regelnLesen, studioKiAuftrag, tokensAnwenden } from "./studio-regeln.mjs";
 import { claudeUmgebung, kiNachricht } from "./claude.mjs";
-import { npmCmdEinstieg, shellArg } from "./cli-start.mjs";
+import { cliStarten, codexIsoliertVorbereiten, npmCmdEinstieg, shellArg } from "./cli-start.mjs";
+import { anbieterKette, istFatalerJurorFehler, schemaStrikt } from "./juror-regeln.mjs";
 import { adbGeraete } from "./doctor-regeln.mjs";
 import { zieleLaden } from "./ziele.mjs";
 import { urteilSpeichern } from "./urteil.mjs";
@@ -57,10 +58,19 @@ async function leifuiKonfig(wurzel = projektWurzel()) {
 async function tokenDateienFinden(wurzel = projektWurzel(), konfig = {}) {
   const kandidaten = [
     ...(typeof konfig.tokens === "string" && konfig.tokens ? [konfig.tokens] : []),
+    "src/tokens.css",
+    "src/styles/tokens.css",
+    "src/styles/variables.css",
+    "src/app.css",
+    "src/index.css",
+    "styles/tokens.css",
+    "styles/globals.css",
+    "app/globals.css",
+    "css/tokens.css",
+    "public/tokens.css",
+    "tokens.css",
     "anwendung/css/tokens.css",
     "anwendung/css/themen.css",
-    "src/tokens.css",
-    "tokens.css",
   ];
   const funde = [];
   for (const rel of [...new Set(kandidaten)]) {
@@ -124,9 +134,24 @@ async function dateiErlaubt(pfad) {
 
 async function studioSeitenFinden(wurzel, konfig = {}) {
   const seiten = [];
+  const add = (label, pfad) => {
+    if (pfad && !seiten.some((s) => s.pfad === pfad)) seiten.push({ label: label || pfad, pfad });
+  };
   const map = konfig?.lokal?.seiten;
   if (map && typeof map === "object") {
-    for (const pfad of Object.keys(map)) seiten.push({ label: pfad, pfad });
+    for (const pfad of Object.keys(map)) add(pfad, pfad);
+  }
+  if (Array.isArray(konfig?.seiten)) {
+    for (const eintrag of konfig.seiten) {
+      const roh = String(eintrag || "").trim();
+      if (!roh) continue;
+      if (roh.startsWith("/")) { add(roh, roh); continue; }
+      try {
+        const u = new URL(roh);
+        const pf = `${u.pathname}${u.search}${u.hash}` || "/";
+        add(pf, pf);
+      } catch {}
+    }
   }
   if (existsSync(path.join(wurzel, "anwendung", "js", "settings.js"))) {
     const bereiche = [
@@ -134,9 +159,125 @@ async function studioSeitenFinden(wurzel, konfig = {}) {
       ["Projekte", "/app?bereich=projekte"], ["Gewohnheiten", "/app?bereich=habits"],
       ["Notizen", "/app?bereich=notizen"], ["Timer", "/app?bereich=timer"], ["Profil", "/app?bereich=profil"],
     ];
-    for (const [label, pfad] of bereiche) if (!seiten.some((s) => s.pfad === pfad)) seiten.push({ label, pfad });
+    for (const [label, pfad] of bereiche) add(label, pfad);
   }
   return seiten;
+}
+
+const STUDIO_DEMO_HTML = `<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeifUI Demo-App</title>
+<style>
+:root{--bg:#f7f5f0;--surface:#ffffff;--text:#111111;--muted:#8a857c;--accent:#ffd93d;--radius:4px;--font:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg);color:var(--text);font:16px/1.45 var(--font)}
+main{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:2px solid var(--text);border-radius:var(--radius);padding:18px;box-shadow:4px 4px 0 var(--text)}
+h1{margin:0 0 6px;font-size:22px}
+p{margin:0}
+.hinweis-schwach{color:var(--muted);font-size:13px}
+.aktionen{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+button.haupt{height:48px;padding:0 18px;font:700 16px/1 var(--font);background:var(--accent);color:var(--text);border:2px solid var(--text);border-radius:var(--radius);box-shadow:3px 3px 0 var(--text);cursor:pointer}
+button.mini{height:32px;padding:0 10px;font:600 13px/1 var(--font);background:var(--surface);color:var(--text);border:2px solid var(--text);border-radius:var(--radius);cursor:pointer}
+.liste{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.eintrag{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #d7d2c8;border-radius:var(--radius);background:var(--bg)}
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h1>Tagesfokus (Demo)</h1>
+    <p class="hinweis-schwach">Hinweis mit bewusst niedrigem Kontrast für den Live-Check.</p>
+    <div class="aktionen">
+      <button type="button" class="haupt" id="demoAdd">+ Aufgabe anlegen</button>
+      <button type="button" class="mini" id="demoFilter">Filter</button>
+    </div>
+  </section>
+  <section class="card">
+    <strong>Offene Aufgaben</strong>
+    <div class="liste" id="demoListe">
+      <div class="eintrag"><span>Tippfläche prüfen (&ge; 44 px)</span><button type="button" class="mini">Fertig</button></div>
+      <div class="eintrag"><span>Akzentfarbe im Token-Editor testen</span><button type="button" class="mini">Fertig</button></div>
+    </div>
+  </section>
+</main>
+<script>
+document.getElementById("demoAdd").onclick = function () {
+  var list = document.getElementById("demoListe");
+  var row = document.createElement("div");
+  row.className = "eintrag";
+  var nr = list.children.length + 1;
+  row.innerHTML = '<span>Neuer Demo-Punkt #' + nr + '</span><button type="button" class="mini">Fertig</button>';
+  list.appendChild(row);
+};
+document.getElementById("demoListe").onclick = function (e) {
+  if (e.target && e.target.tagName === "BUTTON") e.target.closest(".eintrag")?.remove();
+};
+</script>
+</body>
+</html>`;
+
+function jsonAusTextLesen(roh) {
+  if (roh && typeof roh === "object" && !Array.isArray(roh)) return roh;
+  const s = String(roh || "").trim();
+  if (!s) return null;
+  try {
+    const j = JSON.parse(s);
+    if (j && typeof j === "object") {
+      if (typeof j.response === "string") return jsonAusTextLesen(j.response) || j;
+      if (typeof j.result === "string") return jsonAusTextLesen(j.result) || j;
+      return j;
+    }
+  } catch {}
+  const m = s.match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch {} }
+  return null;
+}
+
+async function studioKiMitAnbieter(provider, { args, system, prompt, schema, bilder, wurzel, onProzess }) {
+  if (provider === "claude") {
+    const { prozess, antwortPromise } = claudeProzessStarten(args, kiNachricht(prompt, bilder), wurzel, claudeUmgebung(process.env));
+    onProzess?.(prozess);
+    return antwortPromise;
+  }
+  const tmp = await mkdtemp(path.join(os.tmpdir(), `leifui-studio-${provider}-`));
+  const bildPfade = [];
+  let codexHome = null;
+  try {
+    for (let i = 0; i < bilder.length; i++) {
+      const b = bilder[i];
+      const ext = /jpe?g/i.test(b.media_type || "") ? ".jpg" : /webp/i.test(b.media_type || "") ? ".webp" : ".png";
+      const p = path.join(tmp, `ref-${i + 1}${ext}`);
+      await writeFile(p, Buffer.from(b.data, "base64"));
+      bildPfade.push(p);
+    }
+    if (provider === "codex") {
+      const schemaDatei = path.join(tmp, "schema.json");
+      const ausDatei = path.join(tmp, "antwort.json");
+      await writeFile(schemaDatei, JSON.stringify(schemaStrikt(schema)));
+      codexHome = await codexIsoliertVorbereiten({});
+      const cArgs = ["exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "--color", "never", "-c", 'model_reasoning_effort="low"', "--output-schema", schemaDatei, "-o", ausDatei];
+      for (const p of bildPfade) cArgs.push("-i", p);
+      cArgs.push("-");
+      const r = await cliStarten("codex", cArgs, { stdinText: `${system}\n\n${prompt}`, cwd: wurzel, env: codexHome.env, zeitMs: 120000 });
+      const inhalt = await readFile(ausDatei, "utf8").catch(() => r.aus);
+      const parsed = jsonAusTextLesen(inhalt);
+      if (parsed) return parsed;
+      throw new Error(`codex endete mit ${r.code}: ${(r.fehler || inhalt || "").trim().slice(-300)}`);
+    }
+    const bildHinweise = bildPfade.map((p, i) => `Referenzbild ${i + 1}: @${p}`).join("\n");
+    const gPrompt = `${system}\n\n${prompt}${bildHinweise ? `\n\n${bildHinweise}` : ""}\n\nAntworte ausschließlich als gültiges JSON gemäß diesem Schema (kein Markdown):\n${JSON.stringify(schema)}`;
+    const r = await cliStarten("gemini", ["--skip-trust", "-o", "json", "-p", gPrompt], { cwd: wurzel, zeitMs: 120000 });
+    const parsed = jsonAusTextLesen(r.aus);
+    if (parsed) return parsed;
+    throw new Error(`gemini endete mit ${r.code}: ${(r.fehler || r.aus || "").trim().slice(-300)}`);
+  } finally {
+    await rm(tmp, { recursive: true, force: true }).catch(() => {});
+    if (codexHome?.homeDir) await rm(codexHome.homeDir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 function claudeProzessStarten(args, stdinText, cwd, env, timeoutMs = 120000) {
@@ -220,6 +361,10 @@ export function server() {
       }
       if (u.pathname === "/studio-bridge.js") {
         return senden(res, 200, await readFile(path.join(PAKET, "oberflaeche", "studio-bridge.js"), "utf8"), "text/javascript; charset=utf-8");
+      }
+      if (u.pathname === "/api/studio/demo-app") {
+        const html = htmlMitStudioBridge(STUDIO_DEMO_HTML, { bridgeUrl: `/studio-bridge.js?t=${TOKEN}` });
+        return senden(res, 200, html, "text/html; charset=utf-8");
       }
       if (u.pathname === "/api/studio/init-skript") {
         const k = await leifuiKonfig(wurzel);
@@ -405,20 +550,38 @@ export function server() {
           breite: Number(roh?.breite) || 390,
           bilderAnzahl: bilder.length,
         });
+        const kette = anbieterKette(roh?.anbieter || process.env.LEIFUI_ANBIETER || "auto");
         const args = [
           "-p", "--output-format", "stream-json", "--verbose", "--input-format", "stream-json",
           "--model", "sonnet", "--effort", "low", "--tools", "", "--strict-mcp-config",
           "--disable-slash-commands", "--no-session-persistence",
           "--system-prompt", system, "--json-schema", JSON.stringify(schema),
         ];
-        const { prozess, antwortPromise } = claudeProzessStarten(args, kiNachricht(prompt, bilder), wurzel, claudeUmgebung(process.env));
-        status.kiKind = prozess;
         try {
-          const antwort = await antwortPromise;
+          let antwort = null;
+          let genutzterAnbieter = kette[0];
+          let letzterFehler = null;
+          for (let i = 0; i < kette.length; i++) {
+            const provider = kette[i];
+            try {
+              antwort = await studioKiMitAnbieter(provider, {
+                args, system, prompt, schema, bilder, wurzel,
+                onProzess: (p) => { status.kiKind = p; },
+              });
+              genutzterAnbieter = provider;
+              break;
+            } catch (e) {
+              letzterFehler = e;
+              status.kiKind = null;
+              if (i < kette.length - 1 && istFatalerJurorFehler(e.message)) continue;
+              throw e;
+            }
+          }
+          if (!antwort) throw letzterFehler || new Error("Keine KI-Antwort erhalten.");
           if (art === "aendern") {
             const neu = regelnAnwenden(altCss, antwort.regeln || []);
             if (neu.gesetzt > 0) await writeFile(entwurfPfad, neu.css);
-            return senden(res, 200, { ok: true, art: "aendern", satz: antwort.satz || "Änderungen angewendet.", css: neu.css, gesetzt: neu.gesetzt });
+            return senden(res, 200, { ok: true, art: "aendern", anbieter: genutzterAnbieter, satz: antwort.satz || "Änderungen angewendet.", css: neu.css, gesetzt: neu.gesetzt });
           }
           const varianten = (antwort.varianten || []).map((v, i) => {
             const resCss = regelnAnwenden(altCss, v.regeln || []);
@@ -430,7 +593,7 @@ export function server() {
               css: resCss.css,
             };
           });
-          return senden(res, 200, { ok: true, art: "varianten", varianten });
+          return senden(res, 200, { ok: true, art: "varianten", anbieter: genutzterAnbieter, varianten });
         } catch (e) {
           return senden(res, 502, { fehler: String(e.message || e).slice(0, 300) });
         } finally {
@@ -654,12 +817,14 @@ export function server() {
 
 export { TOKEN };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const port = Number(arg("port", 4177));
+  const portRoh = arg("port", "4177");
+  const port = portRoh === "auto" ? 0 : (Number.isFinite(Number(portRoh)) ? Number(portRoh) : 4177);
   const s = server();
   s.listen(port, "127.0.0.1", () => {
-    const adresse = `http://127.0.0.1:${port}/?t=${TOKEN}`;
+    const echtPort = s.address()?.port || port;
+    const adresse = `http://127.0.0.1:${echtPort}/?t=${TOKEN}`;
     console.log(`LeifUI Oberfläche: ${adresse}\n(nur auf diesem Rechner erreichbar; Strg+C beendet)`);
     if (process.argv.includes("--offen")) { if (win) spawn("cmd", ["/c", "start", "", adresse], { detached: true, stdio: "ignore" }).unref(); else execFile(process.platform === "darwin" ? "open" : "xdg-open", [adresse]); }
   });
-  s.on("error", (e) => { console.error(e.code === "EADDRINUSE" ? `Port ${port} belegt: --port <andere Nummer>` : e.message); process.exit(1); });
+  s.on("error", (e) => { console.error(e.code === "EADDRINUSE" ? `Port ${port} belegt: --port auto oder --port <andere Nummer>` : e.message); process.exit(1); });
 }

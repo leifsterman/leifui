@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { initProfil, mcpKonfig } from "../src/init-regeln.mjs";
+import { initProfil, mcpKonfig, projektErkennen } from "../src/init-regeln.mjs";
 import { projektInitialisieren } from "../src/init.mjs";
 
 test("Init: erzeugt Profil und MCP-Konfiguration", () => {
@@ -33,6 +33,40 @@ test("Init: schreibt leifui.json und .mcp.json sauber in Temp-Projekt", async ()
     // Zweiter Lauf ohne --force überschreibt nichts
     const res2 = await projektInitialisieren({ wurzel: tmp, designziel: "anders" });
     assert.equal(res2.profilGeschrieben, false);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Init: projektErkennen erkennt Token-CSS, Vite/Next-URL und .gitignore", async () => {
+  const e1 = projektErkennen({
+    packageJson: { scripts: { dev: "vite" }, devDependencies: { vite: "^5.0.0" } },
+    vorhandeneDateien: ["src/styles/tokens.css"],
+    gitignore: "node_modules/\n.leifui/\n",
+  });
+  assert.equal(e1.tokenDatei, "src/styles/tokens.css");
+  assert.equal(e1.devUrl, "http://localhost:5173");
+  assert.equal(e1.leifuiIgnoriert, true);
+
+  const e2 = projektErkennen({
+    packageJson: { dependencies: { next: "15.0.0" }, scripts: { start: "next start" } },
+    vorhandeneDateien: [],
+    gitignore: "node_modules/\n",
+  });
+  assert.equal(e2.devUrl, "http://localhost:3000");
+  assert.equal(e2.leifuiIgnoriert, false);
+
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "leifui-init-auto-"));
+  try {
+    await mkdir(path.join(tmp, "src"), { recursive: true });
+    await writeFile(path.join(tmp, "src", "tokens.css"), ":root { --accent: #ffd93d; }\n");
+    await writeFile(path.join(tmp, "package.json"), JSON.stringify({ devDependencies: { vite: "^6.0.0" }, scripts: { dev: "vite" } }));
+    const res = await projektInitialisieren({ wurzel: tmp, zielprofil: "adhs-fokus", gitignore: true });
+    assert.equal(res.profil.tokens, "src/tokens.css");
+    assert.deepEqual(res.profil.seiten, ["http://localhost:5173"]);
+    assert.match(res.profil.designziel, /ADHS/i);
+    assert.equal(res.gitignoreAktualisiert, true);
+    assert.match(await readFile(path.join(tmp, ".gitignore"), "utf8"), /\.leifui\//);
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

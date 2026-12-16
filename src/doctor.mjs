@@ -57,6 +57,13 @@ if (!flag("ohne-optional")) {
   // --- Optional ---
   const claude = await lauf("claude", ["--version"]);
   add("claude", "Claude Code (`claude`) für KI-Stufe und Juror", "optional", claude.ok ? "ok" : "fehlt", claude.ok ? claude.aus.trim().split("\n")[0] : "nicht gefunden", "Claude Code installieren und anmelden: https://claude.com/claude-code (ohne: keine KI-Stimmen, kein Juror)");
+  for (const [id, cmd, titel, url] of [
+    ["codex", "codex", "Codex CLI (`codex`) als alternativer KI-Juror", "https://github.com/openai/codex"],
+    ["gemini", "gemini", "Gemini CLI (`gemini`) als alternativer KI-Juror", "https://github.com/google-gemini/gemini-cli"],
+  ]) {
+    const r = await lauf(cmd, ["--version"]);
+    add(id, titel, "optional", r.ok ? "ok" : "fehlt", r.ok ? r.aus.trim().split("\n")[0] : "nicht gefunden", `Optional mit --anbieter ${id} nutzbar: ${url}`);
+  }
   const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || (win ? path.join(process.env.LOCALAPPDATA || "", "Android", "Sdk") : path.join(os.homedir(), "Android", "Sdk"));
   const adb = path.join(sdk, "platform-tools", win ? "adb.exe" : "adb");
   const adbOk = existsSync(adb);

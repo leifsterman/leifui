@@ -1,6 +1,6 @@
 {
   "name": "leifui-tools",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "description": "Measure how usable a web or Android app is: taps, thumb travel in real millimetres, reach zones, detours and KLM time per task, plus WCAG 2.2/APCA rules, simulated personas and an MCP server for Claude Code, Codex and Gemini CLI.",
   "private": false,
   "type": "module",
@@ -37,7 +37,18 @@
     "./entdecken": "./src/entdecken-regeln.mjs",
     "./schwarm": "./src/schwarm-regeln.mjs",
     "./abgleich": "./src/abgleich-regeln.mjs",
-    "./verbesserung": "./src/verbesserung-regeln.mjs"
+    "./verbesserung": "./src/verbesserung-regeln.mjs",
+    "./cli-start": "./src/cli-start.mjs",
+    "./studio": "./src/studio-regeln.mjs",
+    "./ui": "./src/ui-regeln.mjs",
+    "./ziele": "./src/ziele-regeln.mjs",
+    "./juror": "./src/juror-regeln.mjs",
+    "./varianten": "./src/varianten-regeln.mjs",
+    "./bericht": "./src/bericht-regeln.mjs",
+    "./vertiefen": "./src/vertiefen-regeln.mjs",
+    "./urteil": "./src/urteil-regeln.mjs",
+    "./auftraege": "./src/auftraege-regeln.mjs",
+    "./mission": "./src/mission-regeln.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -48,6 +59,7 @@
   },
   "files": [
     "src",
+    "oberflaeche",
     "daten",
     "README.md",
     "LIESMICH.md",

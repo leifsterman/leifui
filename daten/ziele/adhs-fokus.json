@@ -1,0 +1,26 @@
+{
+  "id": "adhs-fokus",
+  "name": "ADHS-Fokus (eine Hauptaktion)",
+  "beschreibung": "Reizarme, ADHS-freundliche Oberfläche mit genau einer klar hervorgehobenen Hauptaktion, viel Weißraum und ruhigen Nebenflächen.",
+  "stile": ["minimal", "flach", "neo-brutalismus"],
+  "grenzen": {
+    "maxElementeHandy": 5,
+    "maxElementeDesktop": 8,
+    "weissraumMin": 0.45,
+    "bunteFarbenMax": 2,
+    "schriftMinPx": 14,
+    "zielMinPx": 48,
+    "apcaLcMin": 60
+  },
+  "rubrikGewichte": {
+    "hauptaktion": 1.8,
+    "aufgeraeumt": 1.7,
+    "einheitlich": 1.3,
+    "handy": 1.3,
+    "gewohnt": 1.1,
+    "charakter": 0.6,
+    "inhalt": 0.8,
+    "sprache": 0.7
+  },
+  "hinweis": "Genau eine klare Hauptaktion hervorheben (z. B. Starten/Zeit tracken) und maximal einen sekundären Anker (z. B. Mikrofon). Neben-Widgets ohne konkurrierende harte Schatten ruhig zurücknehmen, keine leeren unbeschrifteten Icon-Kästchen, Haupt-Eingabeleiste immer frei und im obersten Layer."
+}

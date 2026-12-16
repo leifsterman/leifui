@@ -1,0 +1,26 @@
+{
+  "id": "fokus-verspielt",
+  "name": "ADHS-Fokus & verspielter Charakter",
+  "beschreibung": "Ruhige, reizarme Oberfläche mit einer klaren Hauptaktion UND bewusstem spielerischem Charakter (z. B. Kartenstapel, Maskottchen, Belohnungs-Feedback).",
+  "stile": ["neo-brutalismus", "verspielt", "minimal"],
+  "grenzen": {
+    "maxElementeHandy": 6,
+    "maxElementeDesktop": 10,
+    "weissraumMin": 0.4,
+    "bunteFarbenMax": 3,
+    "schriftMinPx": 14,
+    "zielMinPx": 48,
+    "apcaLcMin": 60
+  },
+  "rubrikGewichte": {
+    "hauptaktion": 1.6,
+    "charakter": 1.5,
+    "aufgeraeumt": 1.4,
+    "einheitlich": 1.3,
+    "handy": 1.3,
+    "gewohnt": 1.0,
+    "inhalt": 0.9,
+    "sprache": 0.6
+  },
+  "hinweis": "Verbinde klare Ruhe und genau eine Hauptaktion mit eigenständigem, spielerischem Charakter. Signature-Elemente wie gefächerte Kartenstapel, Maskottchen oder Feier-Momente nicht zugunsten steriler Leere abwerten, sondern ihre Ausführung und visuelle Ruhe bewerten."
+}

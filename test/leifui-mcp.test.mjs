@@ -5,12 +5,17 @@ import os from "node:os";
 import path from "node:path";
 import { WERKZEUGE, werkzeugAufrufen, nachrichtBeantworten } from "../src/leifui-mcp.mjs";
 
-test("MCP: Schema enthält sitzung bei erkunden und stelle; eingefrorene Werkzeuge fehlen", () => {
+test("MCP: Schema enthält sitzung sowie Studio- und Zielwerkzeuge; eingefrorene Trainingstools fehlen", () => {
   const byName = new Map(WERKZEUGE.map((w) => [w.name, w]));
-  for (const name of ["leifui_erkunden", "leifui_stelle"]) {
+  for (const name of ["leifui_erkunden", "leifui_stelle", "leifui_bericht"]) {
     assert.equal(byName.get(name)?.inputSchema?.properties?.sitzung?.type, "boolean", `${name} braucht sitzung`);
   }
-  for (const name of ["leifui_ziele", "leifui_mission", "leifui_varianten", "leifui_guete", "leifui_urteil", "leifui_bericht"]) assert.ok(!byName.has(name), `${name} ist eingefroren`);
+  for (const name of ["leifui_ziele", "leifui_varianten", "leifui_bericht", "leifui_urteil", "leifui_auftraege", "leifui_mission", "leifui_varianten_vorschlagen", "leifui_auswahl", "leifui_vertiefen"]) {
+    assert.ok(byName.has(name), `${name} fehlt`);
+  }
+  for (const name of ["leifui_guete", "leifui_selbstverbessern"]) {
+    assert.ok(!byName.has(name), `${name} ist eingefroren`);
+  }
 });
 
 test("MCP: leifui_befund liefert gültigen Bildpfad (Regression gegen BERICHT-Funktionsbug)", async () => {

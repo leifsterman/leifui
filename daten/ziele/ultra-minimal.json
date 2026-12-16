@@ -1,0 +1,26 @@
+{
+  "id": "ultra-minimal",
+  "name": "Ultra-minimal & mächtig",
+  "beschreibung": "Ultra-minimal, klar verständlich, trotzdem viele Funktionen ohne visuelle Überladung.",
+  "stile": ["minimal", "flach", "neo-brutalismus"],
+  "grenzen": {
+    "maxElementeHandy": 7,
+    "maxElementeDesktop": 12,
+    "weissraumMin": 0.4,
+    "bunteFarbenMax": 3,
+    "schriftMinPx": 14,
+    "zielMinPx": 44,
+    "apcaLcMin": 60
+  },
+  "rubrikGewichte": {
+    "hauptaktion": 1.5,
+    "aufgeraeumt": 1.5,
+    "einheitlich": 1.3,
+    "handy": 1.1,
+    "gewohnt": 1.0,
+    "charakter": 0.8,
+    "inhalt": 0.7,
+    "sprache": 0.5
+  },
+  "hinweis": "Bevorzuge ruhige Oberflächen mit einer eindeutigen Hauptaktion, viel Weißraum und wenig visuellem Rauschen."
+}

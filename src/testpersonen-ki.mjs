@@ -9,11 +9,11 @@
 // Ohne Werkzeuge: Claude bekommt nur Text, Bildschirmfoto und Messbefunde, liest und schreibt nichts.
 // Mit Bild liefert Claude zusätzlich Designkritik mit Stellen (UICrit-Verfahren); sie wird als
 // `ki-…png` eingezeichnet.
-import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { personasLaden, personaVollstaendig, personaFuerAlter, kiAuftrag, kiAntwortLesen, kiPruefen, KI_SCHEMA, berichtMd } from "./testpersonen-regeln.mjs";
+import { cliStarten } from "./cli-start.mjs";
 import { claudeUmgebung, kiNachricht } from "./claude.mjs";
 import { berichtOrdner, browserPfad } from "./orte.mjs";
 import { bildZeichnen } from "./testpersonen-browser.mjs";
@@ -30,25 +30,15 @@ const benannt = (await personasLaden()).personas.map(personaVollstaendig);
 const personaVon = (id) => benannt.find((p) => p.id === id) || personaFuerAlter(String(id).replace(/\D/g, "") || 30);
 
 /** Ein Aufruf von Claude Code ohne Werkzeuge mit strukturierter Antwort. */
-function claudeFragen(system, text, bilder) {
+async function claudeFragen(system, text, bilder) {
   const args = ["-p", "--output-format", "stream-json", "--verbose", "--input-format", "stream-json", "--model", MODELL, "--effort", "low",
     "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
     "--system-prompt", system, "--json-schema", JSON.stringify(KI_SCHEMA)];
-  const versuch = (mitShell) => new Promise((ok, fehlschlag) => {
-    const teile = mitShell ? args.map((a) => (a === "" || /[\s()&|<>^"{}]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)) : args;
-    const p = spawn("claude", teile, { cwd: ausgabe, shell: mitShell, windowsHide: true, env: claudeUmgebung(process.env) });
-    let aus = "", fehler = "";
-    p.on("spawn", () => p.stdin.end(kiNachricht(text, bilder)));
-    p.stdout.on("data", (d) => { aus += d; });
-    p.stderr.on("data", (d) => { fehler += d; });
-    p.on("error", fehlschlag);
-    p.on("close", (code) => {
-      const ende = aus.split("\n").map((z) => { try { return JSON.parse(z); } catch { return null; } }).filter((e) => e?.type === "result").at(-1);
-      if (ende) ok(ende); else fehlschlag(new Error(`claude endete mit ${code}: ${fehler.slice(0, 300)}`));
-    });
-  });
-  // Unter Windows ist „claude“ oft ein .cmd-Skript, das nur über die Shell startet.
-  return versuch(false).catch((e) => (e.code === "ENOENT" || e.code === "EINVAL" ? versuch(true) : Promise.reject(e)));
+  const r = await cliStarten("claude", args, { stdinText: kiNachricht(text, bilder), cwd: ausgabe, env: claudeUmgebung(process.env) });
+  const ende = r.aus.split("\n").map((z) => { try { return JSON.parse(z); } catch { return null; } }).filter((e) => e?.type === "result").at(-1);
+  if (!ende) throw new Error(`claude endete mit ${r.code}: ${r.fehler.slice(0, 300)}`);
+  if (ende.is_error) throw new Error(`claude Fehler: ${String(ende.result || "").slice(0, 300)}`);
+  return ende;
 }
 
 const kiBilder = [];

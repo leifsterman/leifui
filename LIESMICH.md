@@ -243,6 +243,28 @@ jedem Lauf leiser und als „eher Geschmack“ belegt; der Bericht vergleicht Ke
 
 `leifui ui --offen` öffnet Studio v2 im Browser (`127.0.0.1:4177` oder `--port auto`): Entwürfe anlegen oder per eingebautem Demo-Frame testen, zwischen `320 / 390 / 768 / 1280 / Dual (390 Touch + 1280)` umschalten, Elemente wählen (`V`) oder direkt durchklicken (`H`), Live-Check ausführen und mit der KI-Wunschleiste (Auto/Claude/Codex/Gemini) Änderungen oder 10 Varianten erzeugen. Mit „Übernehmen“ landen Token-Änderungen mit automatischer Backup-Sicherung in der gewählten CSS-Datei.
 
+## Atelier: mehrere Designs entwerfen und durchklicken
+
+```powershell
+leifui atelier
+```
+
+Öffnet ein Fenster mit allem, was man zum Entscheiden braucht:
+
+1. **Stilrichtungen**: Beschreibung eintippen, mehrere eigenständige Designs entstehen nebeneinander und sind sofort bedienbar.
+2. **Varianten**: vom liebsten Design beliebig oft weitere Fassungen im selben Stil. Links bleibt der Stammbaum sichtbar.
+3. **Ganze App**: aus einem Design alle Seiten bauen und durchklicken, als Handy oder PC.
+4. **Bereiche**: „Bereich wählen“, antippen, Wunsch dazuschreiben, 2 bis 10 neue Fassungen vergleichen und eine übernehmen.
+5. **Kommentare**: an jeden Bereich Text und Screenshots (Strg+V) hängen. Die nächste Überarbeitung setzt sie um.
+6. **Selbstkritik**: LeifUI misst das Design, die KI kritisiert und überarbeitet es. Eine neue Fassung gilt nur, wenn sie keine neuen Messfehler bringt und im Vergleich gewinnt. Jeder frühere Stand ist wiederherstellbar.
+
+**In Claude, Codex oder Gemini** macht dasselbe das MCP-Werkzeug `leifui_atelier`: „Entwirf mir vier Designs für …“. Die Vergleichstafel erscheint als Bild im Chat, die Adresse öffnet im eingebauten Browser der App.
+**In der PowerShell** geht alles auch als Befehl: `leifui atelier --hilfe`.
+
+Eine laufende App umgestalten: `leifui atelier neu "Was die App macht" --app http://localhost:3000 --seiten "Start=/,Profil=/profil"`. Dabei ändert sich nur die Ansicht im Atelier, nie der Code der App.
+
+Entworfen wird mit der angemeldeten Claude-, Codex- oder Gemini-App, ohne eigenen Schlüssel. Bilder vom Bildgenerator gibt es nur auf Knopfdruck und nur mit `GEMINI_API_KEY`; sonst stehen gezeichnete Platzhalter. Alles liegt im Projekt unter `.leifui/atelier`. Wie es aufgebaut ist: [ATELIER-KONZEPT.md](ATELIER-KONZEPT.md).
+
 ## Gestaltung prüfen
 
 Jeder Lauf prüft die ganze Seite: gleiche Knöpfe, eine Schattenrichtung, bündige Kanten,

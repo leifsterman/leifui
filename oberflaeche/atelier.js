@@ -1,0 +1,507 @@
+// LeifUI Atelier – Oberfläche. Zustand kommt vom lokalen Server (/api/atelier/stand), hier liegt nur die Ansicht.
+(() => {
+  const TOKEN = document.querySelector('meta[name="leifui-token"]').content;
+  const $ = (s) => document.querySelector(s);
+  const S = { version: 0, p: null, projekte: [], jobs: [], max: {}, ansicht: "vergleich", gruppe: null, wahl: null, seite: null, pc: false, waehlen: false, bereich: null, runde: null, nr: null, stand: null, tafel: "varianten", neu: false, info: null, infoKey: "", gemeldet: new Set(), f: {} };
+
+  // ---- Helfer
+  function el(tag, attr = {}, ...kinder) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attr)) {
+      if (v == null || v === false) continue;
+      if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else if (k === "stil") e.style.cssText = v;
+      else if (k in e && typeof v !== "string") e[k] = v;
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    e.append(...kinder.flat(3).filter((x) => x != null && x !== false));
+    return e;
+  }
+  const knopf = (text, onclick, klasse = "", mehr = {}) => el("button", { type: "button", class: `knopf ${klasse}`, onclick, ...mehr }, text);
+  const abschnitt = (titel, ...k) => el("section", { class: "abschnitt" }, titel && el("h3", {}, titel), ...k);
+  const mehrzahl = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`;
+  const wert = (n) => String(n).replace(".", ",");
+
+  async function ruf(pfad, daten) {
+    const r = await fetch(`/api/atelier/${pfad}`, { method: daten ? "POST" : "GET", headers: { "x-leifui-token": TOKEN, "content-type": "application/json" }, body: daten ? JSON.stringify(daten) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.fehler || `Server meldet ${r.status}.`);
+    return j;
+  }
+  function melden(text) {
+    const m = $("#meldung");
+    m.hidden = !text;
+    m.replaceChildren(...(text ? [el("span", {}, text), knopf("Schließen", () => melden(""), "leise")] : []));
+  }
+  /** Führt eine Aktion aus; sperrt den Knopf, bis der Server geantwortet hat. */
+  async function tun(aktion, daten = {}, ereignis = null) {
+    const k = ereignis?.currentTarget;
+    if (k) k.disabled = true;
+    try { const r = await ruf(aktion, { projekt: S.p?.id, ...daten }); melden(""); return r; }
+    catch (e) { melden(e.message); return null; }
+    finally { if (k) k.disabled = false; }
+  }
+  const design = (id = S.wahl) => S.p?.knoten.find((k) => k.id === id) || null;
+  const laufend = (art, knoten) => S.jobs.find((j) => !j.ende && j.art === art && (!knoten || j.knoten === knoten));
+  const istApp = () => S.p?.art === "app";
+  const gruppeVon = (k) => k?.eltern || null;
+
+  // ---- Bilder anhängen (Datei, Einfügen, Ziehen); große Bilder werden vor dem Senden verkleinert
+  async function bildLesen(datei) {
+    if (!/^image\/(png|jpeg|webp)$/.test(datei.type)) throw new Error("Nur PNG, JPEG oder WebP.");
+    const b = await createImageBitmap(datei), f = Math.min(1, 1600 / Math.max(b.width, b.height));
+    const c = el("canvas"); c.width = Math.round(b.width * f); c.height = Math.round(b.height * f);
+    const z = c.getContext("2d"); z.fillStyle = "#fff"; z.fillRect(0, 0, c.width, c.height); z.drawImage(b, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.88);
+  }
+  const feldVon = (name) => (S.f[name] ||= { text: "", bilder: [] });
+  function bilderFeld(name, { beschriftung, platzhalter = "", zeilen = 3, klasse = "" }) {
+    const f = feldVon(name), bilder = el("div", { class: "bilder" }), id = `feld-${name}`;
+    const malen = () => bilder.replaceChildren(...f.bilder.map((b, i) => el("figure", {}, el("img", { src: b, alt: `Bild ${i + 1}` }), el("button", { type: "button", "aria-label": `Bild ${i + 1} entfernen`, onclick: () => { f.bilder.splice(i, 1); malen(); } }, "×"))));
+    const dazu = async (dateien) => {
+      try { for (const d of dateien) { if (f.bilder.length >= (S.max.anhaenge || 4)) { melden(`Höchstens ${S.max.anhaenge || 4} Bilder.`); break; } f.bilder.push(await bildLesen(d)); } } catch (e) { melden(e.message); }
+      malen();
+    };
+    const datei = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp", multiple: true, hidden: true, onchange: (e) => { dazu([...e.target.files]); e.target.value = ""; } });
+    const text = el("textarea", { class: `feld ${klasse}`, id, "data-feld": name, rows: String(zeilen), placeholder: platzhalter, oninput: (e) => { f.text = e.target.value; }, onpaste: (e) => { const b = [...e.clipboardData.files]; if (b.length) { e.preventDefault(); dazu(b); } } });
+    text.value = f.text;
+    malen();
+    const a = el("div", { class: "ablage", ondragover: (e) => { e.preventDefault(); a.classList.add("zieht"); }, ondragleave: () => a.classList.remove("zieht"), ondrop: (e) => { e.preventDefault(); a.classList.remove("zieht"); dazu([...e.dataTransfer.files]); } },
+      el("label", { class: "beschriftung", for: id }, beschriftung), text, bilder,
+      el("div", { class: "reihe" }, knopf("Bild anhängen", () => datei.click()), el("span", { class: "klein" }, "oder mit Strg+V einfügen"), datei));
+    return a;
+  }
+  const feldLeeren = (name) => { S.f[name] = { text: "", bilder: [] }; };
+  function zaehler(name, std, min, max, beschriftung) {
+    const akt = () => Math.max(min, Math.min(max, S.f[name] ?? std)), aus = el("output", { "aria-live": "polite" });
+    const setzen = (n) => { S.f[name] = n; aus.textContent = n; minus.disabled = n <= min; plus.disabled = n >= max; aus.dispatchEvent(new CustomEvent("anzahl", { bubbles: true, detail: n })); };
+    const minus = el("button", { type: "button", "aria-label": `${beschriftung}: weniger`, onclick: () => setzen(akt() - 1) }, "−"), plus = el("button", { type: "button", "aria-label": `${beschriftung}: mehr`, onclick: () => setzen(akt() + 1) }, "+");
+    const z = el("div", { class: "zaehler", role: "group", "aria-label": beschriftung }, minus, aus, plus);
+    setzen(akt());
+    z.wert = akt;
+    return z;
+  }
+  const zaehlerZeile = (text, z) => el("div", { class: "zeile" }, el("span", {}, text), z);
+  const segment = (name, liste, akt, beim) => el("div", { class: "segment", role: "group", "aria-label": name }, liste.map(([id, t]) => el("button", { type: "button", "aria-pressed": String(id === akt), onclick: () => beim(id) }, t)));
+
+  // ---- Server-Zustand
+  async function verfolgen() {
+    for (;;) {
+      try {
+        uebernehmenStand(await ruf(`stand?v=${S.version}${S.p ? `&projekt=${encodeURIComponent(S.p.id)}` : ""}`));
+        if (verfolgen.weg) { verfolgen.weg = false; melden(""); }
+      } catch { verfolgen.weg = true; melden("Verbindung zum lokalen LeifUI-Server unterbrochen. Neu öffnen mit: leifui atelier"); await new Promise((ok) => setTimeout(ok, 3000)); }
+    }
+  }
+  function uebernehmenStand(z) {
+    const vorher = S.p;
+    Object.assign(S, { version: z.version, projekte: z.projekte, jobs: z.jobs, max: z.max, bildgenerator: z.bildgenerator, standardKriterien: z.standardKriterien });
+    S.p = z.projekt;
+    if (vorher?.id !== S.p?.id) { Object.assign(S, { wahl: S.p?.gewaehlt || null, gruppe: null, seite: null, bereich: null, runde: null, nr: null, stand: null, pc: S.p?.geraet === "desktop", infoKey: "" }); for (const j of S.jobs) if (j.ende) S.gemeldet.add(j.id); }
+    if (S.p && !design()) { S.wahl = (S.p.knoten.find((k) => !k.verworfen) || S.p.knoten[0])?.id || null; S.gruppe = gruppeVon(design()); }
+    if (S.p && !S.p.seiten.some((s) => s.id === S.seite)) S.seite = S.p.seiten[0]?.id || null;
+    for (const j of S.jobs) {
+      if (!j.ende || S.gemeldet.has(j.id)) continue;
+      S.gemeldet.add(j.id);
+      if (j.fehler.length) melden(`${j.titel}: ${j.fehler[0]}${j.fehler.length > 1 ? ` (und ${j.fehler.length - 1} weitere)` : ""}`);
+      if (j.art === "bereich" && j.knoten === S.wahl && j.status !== "fehler") { S.runde = S.p.bereichsrunden.filter((r) => r.knoten === j.knoten).at(-1)?.id || null; S.nr = null; S.ansicht = "einzeln"; }
+    }
+    malen();
+  }
+  async function infoLaden() {
+    const k = design();
+    if (!k) return;
+    const key = `${S.p.id}:${k.id}:${k.stand}:${k.seiten.length}:${Object.keys(k.bilder).length}`;
+    if (key === S.infoKey) return;
+    S.infoKey = key;
+    S.info = await ruf(`design?projekt=${encodeURIComponent(S.p.id)}&design=${k.id}`).catch(() => null);
+    tafelMalen();
+  }
+
+  // ---- Rahmen (Geräte mit echter, klickbarer Vorschau)
+  const rahmen = new Map();
+  const standVon = (k) => S.stand != null && k.id === S.wahl && S.ansicht === "einzeln" ? S.stand : k.stand;
+  function adresse(k, { runde = null, nr = null } = {}) {
+    if (istApp()) { const pfad = S.p.seiten.find((s) => s.id === S.seite)?.pfad || "/"; return S.pc ? pfad : `${pfad}${pfad.includes("?") ? "&" : "?"}studio-touch=1`; }
+    const q = new URLSearchParams({ projekt: S.p.id, design: k.id, stand: standVon(k), b: Object.values(k.bilder).join(".") });
+    if (runde) { q.set("runde", runde); q.set("nr", nr); }
+    return `/atelier/entwurf?${q}`;
+  }
+  function liste() {
+    if (S.ansicht === "vergleich") {
+      const ks = S.p.knoten.filter((k) => (k.eltern || null) === S.gruppe && (!k.verworfen || k.id === S.wahl));
+      const eltern = S.gruppe && design(S.gruppe);
+      return [...(eltern ? [eltern] : []), ...ks].map((k) => ({ key: k.id, k }));
+    }
+    const k = design(), r = S.runde && S.p.bereichsrunden.find((x) => x.id === S.runde);
+    if (!k) return [];
+    if (!r || r.knoten !== k.id) return [{ key: `e:${k.id}`, k, einzeln: true }];
+    const alle = [{ key: `r:${r.id}:jetzt`, k, r, nr: null }, ...r.vorschlaege.map((v, nr) => ({ key: `r:${r.id}:${nr}`, k, r, v, nr }))];
+    return S.nr != null ? alle.filter((x) => x.nr === S.nr).map((x) => ({ ...x, einzeln: true })) : alle;
+  }
+  function groesse(n, einzeln) {
+    const f = $("#flaeche"), W = f.clientWidth - 40, H = f.clientHeight - 40, b = S.pc ? 1280 : 390, h = S.pc ? 800 : 844;
+    if (!W || !H) return { b, h, z: 0.5 };
+    const spalten = einzeln ? 1 : S.pc ? Math.min(2, n) : Math.min(n, Math.max(1, Math.floor((W + 24) / (230 + 24))), 4);
+    const breit = (W - (spalten - 1) * 24) / spalten / b, hoch = (H - (einzeln ? 4 : 130)) / h;
+    return { b, h, z: Math.min(1, breit, Math.max(hoch, einzeln ? 0.4 : 0.5)) };
+  }
+  function blattBauen(x) {
+    const t = { wurzel: el("article", { class: "blatt" }), nr: el("b", {}), titel: el("h2", {}), text: el("p", { class: "text" }), geraet: el("div", { class: "geraet" }), fuss: el("div", { class: "reihe" }), rahmen: null, src: "", fussKey: "" };
+    if (!x.einzeln) t.wurzel.append(el("div", { class: "titel" }, t.nr, t.titel));
+    t.wurzel.append(t.geraet);
+    if (!x.einzeln) t.wurzel.append(t.text, t.fuss);
+    return t;
+  }
+  function blattFuellen(t, x, g) {
+    const { k } = x, fertig = k.seiten.length > 0;
+    t.x = x;
+    t.wurzel.classList.toggle("gewaehlt", !x.einzeln && (x.r ? false : k.id === S.wahl));
+    t.wurzel.style.width = `${Math.round(g.b * g.z)}px`;
+    Object.assign(t.geraet.style, { width: `${Math.round(g.b * g.z)}px`, height: `${Math.round(g.h * g.z)}px` });
+    t.nr.textContent = x.r ? (x.nr == null ? "" : x.nr + 1) : k.nr;
+    t.titel.textContent = x.r ? (x.v ? x.v.titel : "Jetzige Fassung") : k.titel;
+    t.text.textContent = x.r ? x.v?.idee || "" : k.idee;
+    if (!fertig) {
+      const key = `w:${k.status}`;
+      if (t.src !== key) {
+        t.src = key; t.rahmen = null;
+        const f = k.dna?.farben;
+        t.geraet.replaceChildren(f ? el("div", { class: "flaechen" }, [f.grund, f.akzent, f.tinte].map((c) => el("i", { stil: `background:${c}` }))) : "", el("div", { class: "warten", stil: f ? `color:${f.akzentTinte};justify-content:flex-start;color:${f.tinte}` : "" }, el("b", {}, k.status === "entsteht" ? "Wird entworfen" : "Nicht fertig geworden")));
+      }
+    } else {
+      const src = adresse(k, x.r && x.nr != null ? { runde: x.r.id, nr: x.nr } : {});
+      if (!t.rahmen) {
+        t.rahmen = el("iframe", { title: `${t.titel.textContent}, klickbare Vorschau`, ...(istApp() ? {} : { sandbox: "allow-scripts" }) });
+        t.geraet.replaceChildren(t.rahmen);
+      }
+      if (t.src !== src) { t.src = src; t.bereit = false; t.css = null; if (istApp()) t.rahmen.src = src; else entwurfLaden(t, src); }
+      else if (t.bereit && t.seite !== S.seite && !istApp()) { t.seite = S.seite; senden(t, { typ: "atelier:geh", seite: S.seite }); }
+      Object.assign(t.rahmen.style, { width: `${g.b}px`, height: `${g.h}px`, transform: `scale(${g.z})` });
+      if (t.bereit) rahmenLage(t);
+    }
+    const fussKey = [k.id, k.gemerkt, k.verworfen, k.status, S.p.gewaehlt === k.id, x.r?.uebernommen, x.nr].join();
+    if (!x.einzeln && fussKey !== t.fussKey) {
+      t.fussKey = fussKey;
+      t.fuss.replaceChildren(...(x.r ? (x.nr == null ? [] : [
+        knopf("Übernehmen", (e) => fassungUebernehmen(x.r, x.nr, e)), knopf("Groß", () => { S.nr = x.nr; malen(); })])
+        : !fertig ? (k.status === "entsteht" ? [] : [knopf("Entfernen", (e) => tun("markieren", { design: k.id, verworfen: true }, e))]) : [
+          knopf("Öffnen", () => oeffnen(k.id)),
+          knopf(k.gemerkt ? "Gemerkt" : "Merken", (e) => tun("markieren", { design: k.id, gemerkt: !k.gemerkt }, e), "", { "aria-pressed": String(k.gemerkt) }),
+          knopf(k.verworfen ? "Zurückholen" : "Verwerfen", (e) => tun("markieren", { design: k.id, verworfen: !k.verworfen }, e), "leise")]));
+    }
+  }
+  // Der Entwurf kommt als Text in den abgeschotteten Rahmen: Eingebaute Browser von KI-Apps lassen Rahmen ohne Herkunft
+  // nicht selbst vom lokalen Server laden.
+  async function entwurfLaden(t, src) {
+    try {
+      const r = await fetch(src, { headers: { "x-leifui-token": TOKEN } });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || "Entwurf nicht ladbar.");
+      const html = await r.text();
+      if (t.src === src && t.rahmen) t.rahmen.srcdoc = html;
+    } catch (e) { if (t.src === src) { t.src = ""; melden(e.message); } }
+  }
+  const senden = (t, d) => t.rahmen?.contentWindow?.postMessage(d, istApp() ? location.origin : "*");
+  /** Überträgt, was der Rahmen wissen muss: Auswahlmodus, Kommentarpunkte, bei Apps das CSS. */
+  async function rahmenLage(t) {
+    const { k, r, nr, v } = t.x, aktiv = S.ansicht === "einzeln" && (t.x.einzeln || r);
+    if (istApp()) {
+      const key = `${k.id}:${standVon(k)}:${r?.id}:${nr}`;
+      if (t.css !== key) { t.css = key; const i = await ruf(`design?projekt=${encodeURIComponent(S.p.id)}&design=${k.id}`).catch(() => null); if (t.css === key) senden(t, { typ: "leifui:css", css: `${i?.css || ""}\n${v?.css || ""}`, aktiv: true }); }
+      senden(t, { typ: "leifui:inspektor", aktiv: S.waehlen && aktiv });
+      return;
+    }
+    senden(t, { typ: "atelier:waehlen", an: Boolean(S.waehlen && aktiv) });
+    senden(t, { typ: "atelier:rahmen", bereich: aktiv && !r && S.tafel === "bereich" ? S.bereich?.bereich || null : null });
+    senden(t, { typ: "atelier:marken", marken: aktiv && !r ? offene(k).filter((c) => c.bereich).map((c, i) => ({ id: c.id, nr: i + 1, seite: c.seite, bereich: c.bereich, stelle: c.stelle, text: c.text })) : [] });
+  }
+  addEventListener("message", (e) => {
+    const t = [...rahmen.values()].find((x) => x.rahmen && x.rahmen.contentWindow === e.source), d = e.data;
+    if (!t || typeof d?.typ !== "string") return;
+    if (d.typ === "atelier:bereit" || d.typ === "leifui:bereit") { t.bereit = true; t.seite = S.seite; t.css = null; if (!istApp() && S.seite) senden(t, { typ: "atelier:geh", seite: S.seite }); rahmenLage(t); if (t.x.r?.bereich) senden(t, { typ: "atelier:zeige", bereich: t.x.r.bereich }); }
+    else if (d.typ === "atelier:seite") { if (!t.bereit) return; t.seite = d.seite; if (S.ansicht === "einzeln" && t.x.einzeln && d.seite !== S.seite) { S.seite = d.seite; S.bereich = null; malen(); } }
+    else if (d.typ === "atelier:fehlt") { const s = S.p.seiten.find((x) => x.id === d.seite); if (s && S.ansicht === "einzeln") { S.tafel = "varianten"; malen(); } }
+    else if (d.typ === "atelier:bereich") { S.bereich = { bereich: d.bereich, seite: d.seite, stelle: d.stelle }; S.tafel = "bereich"; S.waehlen = false; tafelZeigen(true); malen(); senden(t, { typ: "atelier:zeige", bereich: d.bereich }); }
+    else if (d.typ === "leifui:element") { S.bereich = { selektor: d.element?.selektor, seite: S.seite, text: d.element?.text }; S.tafel = "bereich"; S.waehlen = false; tafelZeigen(true); malen(); }
+    else if (d.typ === "atelier:marke") { S.tafel = "kommentare"; tafelZeigen(true); malen(); document.getElementById(`c-${d.id}`)?.scrollIntoView({ block: "center" }); }
+    else if (d.typ === "atelier:esc") { S.waehlen = false; malen(); }
+  });
+
+  // ---- Aktionen
+  function oeffnen(id, ansicht = "einzeln") { Object.assign(S, { wahl: id, ansicht, gruppe: gruppeVon(design(id)), runde: null, nr: null, stand: null, bereich: null, waehlen: false }); tafelZeigen(false); malen(); }
+  async function fassungUebernehmen(r, nr, e) { if (await tun("uebernehmen", { runde: r.id, nr }, e)) { Object.assign(S, { runde: null, nr: null }); malen(); } }
+  const offene = (k) => S.p.kommentare.filter((c) => c.knoten === k.id && !c.erledigt);
+  const tafelZeigen = (an) => { $("#tafel").classList.toggle("auf", an); $("#tafel-auf").setAttribute("aria-expanded", String(an)); if (an) baumZeigen(false); };
+  const baumZeigen = (an) => { $("#baum").classList.toggle("auf", an); $("#baum-auf").setAttribute("aria-expanded", String(an)); };
+
+  // ---- Malen
+  function malen() {
+    const leer = !S.p || S.neu;
+    $("#start").hidden = !leer; $("#werkraum").hidden = leer; $("#ansicht").hidden = leer; $("#uebergeben").hidden = leer || !S.p.knoten.some((k) => k.seiten.length);
+    $("#baum-auf").hidden = leer; $("#tafel-auf").hidden = leer;
+    kopfMalen();
+    if (leer) { if (!$("#start").firstChild) startMalen(); return; }
+    $("#start").replaceChildren();
+    baumMalen(); leisteMalen(); flaecheMalen(); tafelMalen(); infoLaden();
+  }
+  function kopfMalen() {
+    const w = $("#projekt"), key = JSON.stringify([S.projekte.map((p) => [p.id, p.titel]), S.p?.id, S.neu]);
+    if (w.dataset.key !== key) {
+      w.dataset.key = key; w.hidden = !S.projekte.length;
+      w.replaceChildren(...S.projekte.map((p) => el("option", { value: p.id }, p.titel)), el("option", { value: "+" }, "Neues Projekt …"));
+      w.value = S.neu ? "+" : S.p?.id || "+";
+    }
+    for (const b of document.querySelectorAll("#ansicht button")) b.setAttribute("aria-pressed", String(b.dataset.ansicht === S.ansicht));
+    auftragMalen();
+  }
+  function auftragMalen() {
+    const l = S.jobs.filter((j) => !j.ende), a = $("#auftrag");
+    if (!l.length) { if (a.firstChild) a.replaceChildren(); return; }
+    const j = l[0], s = Math.round((Date.now() - j.start) / 1000), zeit = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const text = `${j.schritt}${j.gesamt > 1 ? `, ${j.fertig} von ${j.gesamt} fertig` : ""}${l.length > 1 ? `, ${mehrzahl(l.length - 1, "weiterer Auftrag", "weitere Aufträge")}` : ""}`;
+    if (a.dataset.job === j.id && a.firstChild) { const p = a.querySelector("p"); if (p.firstChild.data !== `${text} `) p.firstChild.data = `${text} `; a.querySelector("b").textContent = zeit; return; }
+    a.dataset.job = j.id;
+    a.replaceChildren(el("span", { class: "laeuft", "aria-hidden": "true" }), el("p", {}, `${text} `, el("b", { "aria-hidden": "true" }, zeit)), knopf("Stoppen", (e) => tun("stoppen", { job: j.id }, e)));
+  }
+  setInterval(auftragMalen, 1000);
+
+  function baumMalen() {
+    const b = $("#baum"), key = JSON.stringify([S.p.knoten.map((k) => [k.id, k.titel, k.status, k.gemerkt, k.verworfen, k.seiten.length, k.messung?.anzahl]), S.p.gewaehlt, S.wahl, S.p.kommentare.map((c) => c.erledigt)]);
+    if (b.dataset.key === key) return;
+    b.dataset.key = key;
+    const ast = (eltern) => {
+      const l = S.p.knoten.filter((k) => (k.eltern || null) === eltern);
+      return l.length ? el("ul", {}, l.map((k) => {
+        const n = offene(k).length, z = [k.id === S.p.gewaehlt && "gewählt", k.gemerkt && "gemerkt", k.status === "entsteht" && "wird entworfen", k.status === "abgebrochen" && "nicht fertig", k.seiten.length > 1 && !istApp() && `${k.seiten.length} Seiten`, n && mehrzahl(n, "Kommentar", "Kommentare")].filter(Boolean).join(", ");
+        return el("li", {}, el("button", { type: "button", class: `ast${k.verworfen ? " weg" : ""}`, "aria-current": String(k.id === S.wahl), onclick: () => { oeffnen(k.id, S.ansicht); baumZeigen(false); } },
+          el("span", { class: "nr" }, k.nr), el("span", { stil: "min-width:0" }, el("span", { class: "name", stil: "display:block" }, k.titel), z && el("span", { class: "zustand" }, z)),
+          k.dna && !k.eltern && el("span", { class: "toene", "aria-hidden": "true" }, ["grund", "akzent", "tinte"].map((f) => el("i", { stil: `background:${k.dna.farben[f]}` })))), ast(k.id));
+      })) : null;
+    };
+    b.replaceChildren(...[ast(null) || el("p", { class: "klein", stil: "padding:8px" }, "Noch keine Designs.")], knopf("Neue Stilrichtungen", () => { S.tafel = "varianten"; S.f.ziel = "stil"; baumZeigen(false); tafelZeigen(true); malen(); }));
+  }
+
+  function leisteMalen() {
+    const k = design(), l = $("#leiste"), r = S.runde && S.p.bereichsrunden.find((x) => x.id === S.runde);
+    const key = JSON.stringify([S.ansicht, S.gruppe, S.wahl, S.seite, S.pc, S.waehlen, S.runde, S.nr, S.stand, k?.stand, k?.seiten, S.p.seiten, S.p.knoten.map((x) => [x.eltern, x.verworfen])]);
+    if (l.dataset.key === key) return;
+    l.dataset.key = key;
+    const geraet = segment("Gerät", [[false, "Handy"], [true, "PC"]], S.pc, (v) => { S.pc = v; malen(); });
+    geraet.classList.add("schub");
+    if (S.ansicht === "vergleich") {
+      const gruppen = [null, ...new Set(S.p.knoten.map((x) => x.eltern).filter(Boolean))];
+      const n = (g) => S.p.knoten.filter((x) => (x.eltern || null) === g && !x.verworfen).length;
+      l.replaceChildren(el("div", { class: "reiter" }, gruppen.map((g) => el("button", { type: "button", "aria-current": String(g === S.gruppe), onclick: () => { S.gruppe = g; malen(); } }, g ? `Varianten von ${design(g)?.nr} (${n(g)})` : `Stilrichtungen (${n(null)})`))), geraet);
+      return;
+    }
+    if (r) {
+      l.replaceChildren(knopf(S.nr != null ? "Zurück zum Vergleich" : "Zurück zum Design", () => { if (S.nr != null) S.nr = null; else S.runde = null; malen(); }),
+        el("p", {}, `${mehrzahl(r.vorschlaege.length, "Fassung", "Fassungen")} für „${r.bereich || r.selektor}“`), ...(S.nr != null ? [knopf(`Fassung ${S.nr + 1} übernehmen`, (e) => fassungUebernehmen(r, S.nr, e), "haupt")] : []), geraet);
+      return;
+    }
+    l.replaceChildren(el("div", { class: "reiter", role: "group", "aria-label": "Seiten" }, S.p.seiten.map((s) => {
+      const da = k?.seiten.includes(s.id);
+      return el("button", { type: "button", class: da ? "" : "offen", title: da ? null : "Noch nicht entworfen", "aria-current": String(s.id === S.seite), onclick: () => { if (!da) { S.tafel = "varianten"; tafelZeigen(true); } else { S.seite = s.id; S.bereich = null; } malen(); } }, s.titel);
+    })),
+    ...(S.stand != null ? [el("span", { class: "klein" }, `Früherer Stand ${S.stand}`), knopf("Wiederherstellen", async (e) => { if (await tun("zurueck", { design: k.id, stand: S.stand }, e)) { S.stand = null; malen(); } }, "haupt"), knopf("Schließen", () => { S.stand = null; malen(); })]
+      : [segment("Maus", [[false, "Bedienen"], [true, "Bereich wählen"]], S.waehlen, (v) => { S.waehlen = v; malen(); })]), geraet);
+    geraet.classList.remove("schub");
+  }
+
+  function flaecheMalen() {
+    const f = $("#flaeche"), l = liste();
+    f.querySelector(".leer")?.remove();
+    for (const [key, t] of rahmen) if (!l.some((x) => x.key === key)) { t.wurzel.remove(); rahmen.delete(key); }
+    if (!l.length) {
+      f.append(el("div", { class: "leer" }, el("h2", {}, "Hier erscheinen deine Designs"), el("p", {}, S.jobs.some((j) => !j.ende) ? "Die KI sucht gerade Ideen im Thema. Danach siehst du jedes Design mit seinen Farben und kurz darauf klickbar." : "Es gibt noch kein Design in dieser Gruppe."),
+        !S.jobs.some((j) => !j.ende) && knopf("4 Stilrichtungen entwerfen", (e) => tun("richtungen", { anzahl: 4 }, e), "haupt")));
+      return;
+    }
+    const g = groesse(l.length, l[0].einzeln);
+    l.forEach((x, i) => {
+      let t = rahmen.get(x.key);
+      if (!t) { t = blattBauen(x); rahmen.set(x.key, t); }
+      // Nur verschieben, wenn nötig: Umhängen lädt einen iframe neu.
+      if (f.children[i] !== t.wurzel) f.insertBefore(t.wurzel, f.children[i] || null);
+      blattFuellen(t, x, g);
+    });
+  }
+
+  // ---- Rechte Tafel
+  const REITER = [["varianten", "Entwerfen"], ["bereich", "Bereich"], ["kritik", "Kritik"], ["kommentare", "Kommentare"], ["stil", "Stil"]];
+  function tafelMalen() {
+    const t = $("#tafel");
+    if (!S.p || S.neu) return;
+    const k = design(), runden = S.p.bereichsrunden.map((r) => [r.id, r.vorschlaege.length, r.uebernommen]);
+    const key = JSON.stringify([S.tafel, k, S.p.seiten, S.p.kriterien, S.p.gewaehlt, S.p.kommentare, runden, S.bereich, S.seite, S.runde, S.nr, S.stand, S.f.ziel, S.f.kriterienAuf, S.info, S.bildgenerator, S.jobs.filter((j) => !j.ende).map((j) => [j.id, j.art, j.knoten])]);
+    if (t.dataset.key === key) return;
+    t.dataset.key = key;
+    const feld = document.activeElement?.dataset?.feld, sel = feld && [document.activeElement.selectionStart, document.activeElement.selectionEnd], oben = t.dataset.reiter === S.tafel ? t.querySelector(".inhalt")?.scrollTop : 0;
+    t.dataset.reiter = S.tafel;
+    const n = k ? offene(k).length : 0;
+    t.replaceChildren(el("div", { class: "reiter" }, REITER.map(([id, x]) => el("button", { type: "button", "aria-current": String(S.tafel === id), onclick: () => { S.tafel = id; malen(); } }, id === "kommentare" && n ? `${x} ${n}` : x))),
+      el("div", { class: "inhalt" }, { varianten: tafelVarianten, bereich: tafelBereich, kritik: tafelKritik, kommentare: tafelKommentare, stil: tafelStil }[S.tafel](k)));
+    t.querySelector(".inhalt").scrollTop = oben || 0;
+    if (feld) { const e = t.querySelector(`[data-feld="${feld}"]`); if (e) { e.focus({ preventScroll: true }); try { e.setSelectionRange(...sel); } catch {} } }
+  }
+
+  function tafelVarianten(k) {
+    const kann = k?.seiten.length, ziel = S.f.ziel === "stil" || !kann ? "stil" : "variante";
+    const n = zaehler("anzahl", 4, 1, 8, "Anzahl"), runden = zaehler("runden", 0, 0, S.max.runden || 5, "Runden Selbstkritik");
+    const los = knopf("", async (e) => {
+      const f = feldVon("wunsch"), d = { anzahl: n.wert(), runden: runden.wert(), wunsch: f.text, bilder: f.bilder };
+      if (await tun(ziel === "stil" ? "richtungen" : "varianten", { ...d, design: k?.id }, e)) { feldLeeren("wunsch"); S.ansicht = "vergleich"; S.gruppe = ziel === "stil" ? null : k.id; S.runde = null; tafelZeigen(false); $("#tafel").dataset.key = ""; malen(); }
+    }, "haupt breit");
+    const text = () => { los.textContent = ziel === "stil" ? `${mehrzahl(n.wert(), "Stilrichtung", "Stilrichtungen")} entwerfen` : `${mehrzahl(n.wert(), "Variante", "Varianten")} von ${k.nr} entwerfen`; };
+    n.addEventListener("anzahl", text); text();
+    const fehlend = k && !istApp() ? S.p.seiten.filter((s) => !k.seiten.includes(s.id)) : [];
+    const neueSeite = el("input", { class: "feld", "data-feld": "seite", "aria-label": "Name der neuen Seite", placeholder: istApp() ? "Name, z. B. Profil" : "z. B. Profil", value: S.f.seite || "", oninput: (e) => { S.f.seite = e.target.value; } });
+    const neuerPfad = istApp() && el("input", { class: "feld", "data-feld": "pfad", "aria-label": "Adresse der Seite", placeholder: "/profil", value: S.f.pfad || "", oninput: (e) => { S.f.pfad = e.target.value; } });
+    return [
+      abschnitt(null,
+        kann && segment("Was entstehen soll", [["variante", `Im Stil von ${k.nr}`], ["stil", "Neue Stile"]], ziel, (v) => { S.f.ziel = v; malen(); }),
+        zaehlerZeile("Anzahl", n), zaehlerZeile("Runden Selbstkritik", runden),
+        bilderFeld("wunsch", { beschriftung: "Wunsch (freiwillig)", platzhalter: ziel === "stil" ? "z. B. wärmer, mehr wie ein Notizzettel" : "z. B. Einkaufsliste wichtiger machen" }), los),
+      k && kann && abschnitt(istApp() ? "Seiten der App" : `Ganze App in Design ${k.nr}`,
+        !istApp() && el("p", {}, fehlend.length ? `Fehlt noch: ${fehlend.map((s) => s.titel).join(", ")}.` : "Alle Seiten sind entworfen und durchklickbar."),
+        fehlend.length > 0 && knopf(laufend("ausbauen", k.id) ? "Wird gebaut" : `${mehrzahl(fehlend.length, "Seite", "Seiten")} bauen`, async (e) => { if (await tun("ausbauen", { design: k.id }, e)) oeffnen(k.id); }, "breit", { disabled: Boolean(laufend("ausbauen", k.id)) }),
+        el("form", { class: "reihe", stil: "flex-wrap:nowrap", onsubmit: async (e) => { e.preventDefault(); if (await tun("seite", { titel: S.f.seite, pfad: S.f.pfad })) { S.f.seite = S.f.pfad = ""; $("#tafel").dataset.key = ""; malen(); } } }, neueSeite, neuerPfad, el("button", { class: "knopf" }, "Hinzufügen"))),
+      k && kann && S.p.gewaehlt !== k.id && abschnitt(null, knopf(`Für Design ${k.nr} entscheiden`, (e) => tun("waehlen", { design: k.id }, e), "breit")),
+    ];
+  }
+
+  function tafelBereich(k) {
+    if (!k?.seiten.length) return [el("p", {}, "Dieses Design ist noch nicht fertig.")];
+    const b = S.bereich, name = b?.bereich || b?.selektor;
+    const auswahl = istApp() ? [] : [...(S.info?.bereiche?.[S.seite] || []), ...(S.info?.navigation ? ["navigation"] : [])];
+    const waehle = (x) => { S.bereich = x ? { bereich: x, seite: x === "navigation" ? "alle" : S.seite } : null; S.ansicht = "einzeln"; malen(); if (x) for (const t of rahmen.values()) senden(t, { typ: "atelier:zeige", bereich: x }); };
+    const kopf = abschnitt(null,
+      auswahl.length > 0 && el("div", {}, el("label", { class: "beschriftung", for: "bereich-wahl" }, `Bereich auf „${S.p.seiten.find((s) => s.id === S.seite)?.titel}“`), el("select", { class: "feld", id: "bereich-wahl", onchange: (e) => waehle(e.target.value) }, el("option", { value: "" }, "Auswählen"), auswahl.map((x) => el("option", { value: x, selected: x === b?.bereich }, x)))),
+      istApp() && name && el("p", {}, "Gewählt: ", el("b", {}, b.text || name)),
+      knopf(S.waehlen ? "Jetzt in die Vorschau tippen" : "In der Vorschau antippen", () => { S.ansicht = "einzeln"; S.runde = null; S.waehlen = !S.waehlen; tafelZeigen(false); malen(); }, "breit", { "aria-pressed": String(S.waehlen) }));
+    if (!name) return [kopf];
+    const n = zaehler("bereichAnzahl", 3, 1, S.max.bereich || 10, "Anzahl"), ort = { design: k.id, seite: b.seite === "alle" ? null : b.seite, bereich: b.bereich, selektor: b.selektor }, f = () => feldVon("bereichWunsch");
+    const los = knopf("", async (e) => { if (await tun("bereich", { ...ort, anzahl: n.wert(), wunsch: f().text, bilder: f().bilder }, e)) { feldLeeren("bereichWunsch"); $("#tafel").dataset.key = ""; malen(); } }, "haupt breit", { disabled: Boolean(laufend("bereich", k.id)) });
+    const text = () => { los.textContent = laufend("bereich", k.id) ? "Neue Fassungen entstehen" : `${mehrzahl(n.wert(), "neue Fassung", "neue Fassungen")} entwerfen`; };
+    n.addEventListener("anzahl", text); text();
+    const runden = S.p.bereichsrunden.filter((r) => r.knoten === k.id && (b.selektor ? r.selektor === b.selektor : r.bereich === b.bereich && (r.seite === "alle" || r.seite === b.seite))).reverse();
+    const kommentare = offene(k).filter((c) => (b.selektor ? c.selektor === b.selektor : c.bereich === b.bereich));
+    return [kopf,
+      abschnitt(null, bilderFeld("bereichWunsch", { beschriftung: "Wunsch oder Kommentar", platzhalter: "Was soll hier anders werden?" }), zaehlerZeile("Anzahl", n), los,
+        knopf("Nur als Kommentar merken", async (e) => { if (await tun("kommentar", { ...ort, stelle: b.stelle, text: f().text, bilder: f().bilder }, e)) { feldLeeren("bereichWunsch"); $("#tafel").dataset.key = ""; malen(); } }, "breit")),
+      kommentare.length > 0 && abschnitt("Offene Kommentare", el("ul", {}, kommentare.map(kommentarPunkt))),
+      runden.map((r) => abschnitt(`${mehrzahl(r.vorschlaege.length, "Fassung", "Fassungen")}${r.wunsch ? `: „${r.wunsch}“` : ""}`, el("div", { class: "fassungen" }, r.vorschlaege.map((v, i) => el("button", { type: "button", "aria-pressed": String(S.runde === r.id && S.nr === i), onclick: () => { Object.assign(S, { runde: r.id, nr: i, ansicht: "einzeln" }); tafelZeigen(false); malen(); } }, el("b", {}, i + 1), el("b", {}, `${v.titel}${r.uebernommen === i ? " (übernommen)" : ""}`), el("span", { class: "klein" }, v.idee)))),
+        knopf("Nebeneinander ansehen", () => { Object.assign(S, { runde: r.id, nr: null, ansicht: "einzeln" }); tafelZeigen(false); malen(); }, "breit")))];
+  }
+
+  function tafelKritik(k) {
+    if (!k?.seiten.length) return [el("p", {}, "Dieses Design ist noch nicht fertig.")];
+    const n = zaehler("kritikRunden", 2, 1, S.max.runden || 5, "Runden"), laeuft = laufend("verbessern", k.id), q = k.kritik, m = k.messung;
+    const gruppen = new Map();
+    for (const x of m?.fehler || []) gruppen.set(x.text, x);
+    return [
+      abschnitt(null, zaehlerZeile("Runden", n), knopf(laeuft ? "Verbessert sich gerade" : `Design ${k.nr} verbessern`, (e) => tun("verbessern", { design: k.id, runden: n.wert() }, e), "haupt breit", { disabled: Boolean(laeuft) }),
+        el("p", { class: "klein" }, "Eine Überarbeitung gilt nur, wenn sie im Vergleich gewinnt und keine neuen Fehler bringt.")),
+      abschnitt("Bewertung der KI", el("div", {}, S.p.kriterien.map((c) => { const x = q?.kriterien.find((y) => y.id === c.id); return el("div", { class: "listenpunkt note" }, el("span", {}, c.frage), el("b", {}, x?.note ? wert(x.note) : "–"), x?.note && el("span", { class: "balken", "aria-hidden": "true" }, el("i", { stil: `width:${x.note * 20}%` })), x?.grund && el("p", { class: "klein" }, x.grund)); })),
+        el("p", { class: "klein" }, q ? `Noten von 1 bis 5${q.stand !== k.stand ? ` für Stand ${q.stand}, jetzt ist Stand ${k.stand}` : ""}. Eine Meinung, keine Messung.` : "Noch nicht bewertet."),
+        knopf(S.f.kriterienAuf ? "Kriterien schließen" : "Kriterien ändern", () => { S.f.kriterienAuf = !S.f.kriterienAuf; S.f.kriterien = null; malen(); }), S.f.kriterienAuf && kriterienFeld(S.p.kriterien, (l) => tun("einstellen", { kriterien: l }).then((r) => { if (r) { S.f.kriterienAuf = false; malen(); } }))),
+      q?.befunde.length > 0 && abschnitt("Schwächste Stellen", el("ul", {}, q.befunde.map((b) => el("li", { class: "listenpunkt" }, el("b", {}, b.problem), el("span", {}, b.vorschlag), el("span", { class: "klein" }, [b.seite, b.bereich].filter(Boolean).join(", ")))))),
+      abschnitt("Im Browser gemessen", m ? (m.anzahl ? el("ul", {}, [...gruppen.values()].slice(0, 12).map((x) => el("li", { class: "listenpunkt" }, x.text))) : el("p", {}, "Keine Fehler bei Kontrast, Tippflächen, Schriftgröße und Breite.")) : el("p", { class: "klein" }, "Noch nicht gemessen.")),
+      abschnitt("Verlauf", el("ul", {}, [...k.verlauf].reverse().map((v) => el("li", { class: "listenpunkt" }, el("b", {}, v.angenommen ? `Stand ${v.stand}` : "Verworfen"), el("span", {}, v.text), v.grund && el("span", { class: "klein" }, v.grund), v.angenommen && v.stand !== k.stand && knopf("Ansehen", () => { Object.assign(S, { stand: v.stand, ansicht: "einzeln", runde: null }); tafelZeigen(false); malen(); }, "leise", { stil: "align-self:flex-start;padding:0" }))),
+        k.stand > 0 && el("li", { class: "listenpunkt" }, el("b", {}, "Stand 0"), el("span", {}, "Erster Entwurf"), knopf("Ansehen", () => { Object.assign(S, { stand: 0, ansicht: "einzeln", runde: null }); tafelZeigen(false); malen(); }, "leise", { stil: "align-self:flex-start;padding:0" })),
+        !k.verlauf.length && el("li", { class: "klein" }, "Noch keine Änderungen.")))];
+  }
+
+  function kriterienFeld(start, sichern) {
+    const l = (S.f.kriterien ||= start.map((k) => ({ ...k }))), w = el("div", { class: "abschnitt" });
+    const zeigen = () => w.replaceChildren(...l.map((k, i) => el("div", { class: "kriterium" }, el("input", { class: "feld", "aria-label": `Kriterium ${i + 1}`, value: k.frage, oninput: (e) => { k.frage = e.target.value; } }),
+      el("select", { class: "feld", "aria-label": `Gewicht von Kriterium ${i + 1}`, onchange: (e) => { k.gewicht = Number(e.target.value); } }, [[0.5, "halb"], [1, "normal"], [2, "doppelt"]].map(([v, t]) => el("option", { value: String(v), selected: v === k.gewicht }, t))),
+      knopf("×", () => { l.splice(i, 1); zeigen(); }, "", { "aria-label": `Kriterium ${i + 1} entfernen`, stil: "padding:0" }))),
+    el("div", { class: "reihe" }, knopf("Kriterium hinzufügen", () => { l.push({ frage: "", gewicht: 1 }); zeigen(); w.querySelectorAll("input")[l.length - 1].focus(); }), sichern && knopf("Speichern", () => sichern(l), "haupt")));
+    zeigen();
+    return w;
+  }
+
+  function kommentarPunkt(c) {
+    const k = design(c.knoten);
+    return el("li", { class: "listenpunkt", id: `c-${c.id}` }, el("span", { class: "klein" }, [S.p.seiten.find((s) => s.id === c.seite)?.titel, c.bereich || c.selektor].filter(Boolean).join(", ") || "Ganzes Design"), c.text && el("span", { stil: "white-space:pre-wrap;overflow-wrap:anywhere" }, c.text),
+      c.bilder.length > 0 && el("div", { class: "bilder" }, c.bilder.map((b, i) => { const src = `/atelier/bild?projekt=${encodeURIComponent(S.p.id)}&name=${encodeURIComponent(b)}&t=${TOKEN}`; return el("figure", {}, el("img", { src, alt: `Anhang ${i + 1}`, stil: "cursor:zoom-in", onclick: () => zeigen(el("img", { class: "bild-gross", src, alt: `Anhang ${i + 1}` })) })); })),
+      el("div", { class: "reihe" }, knopf(c.erledigt ? "Wieder öffnen" : "Erledigt", (e) => tun("kommentar-setzen", { id: c.id, erledigt: !c.erledigt }, e), "leise", { stil: "padding:0 8px 0 0" }), knopf("Löschen", (e) => tun("kommentar-setzen", { id: c.id, loeschen: true }, e), "leise"),
+        c.bereich && k && knopf("Zeigen", () => { Object.assign(S, { ansicht: "einzeln", runde: null, nr: null, seite: c.seite && c.seite !== "alle" ? c.seite : S.seite, bereich: { bereich: c.bereich, seite: c.seite } }); tafelZeigen(false); malen(); setTimeout(() => { for (const t of rahmen.values()) senden(t, { typ: "atelier:zeige", bereich: c.bereich }); }, 150); }, "leise")));
+  }
+  function tafelKommentare(k) {
+    if (!k) return [];
+    const alle = S.p.kommentare.filter((c) => c.knoten === k.id), auf = alle.filter((c) => !c.erledigt), zu = alle.filter((c) => c.erledigt), f = () => feldVon("kommentar");
+    return [
+      abschnitt(null, bilderFeld("kommentar", { beschriftung: `Kommentar zu Design ${k.nr}`, platzhalter: "Was gefällt, was stört?" }), knopf("Kommentar speichern", async (e) => { if (await tun("kommentar", { design: k.id, text: f().text, bilder: f().bilder }, e)) { feldLeeren("kommentar"); $("#tafel").dataset.key = ""; malen(); } }, "haupt breit")),
+      auf.length > 0 && abschnitt("Offen", el("ul", {}, auf.map(kommentarPunkt)), k.seiten.length > 0 && knopf(laufend("verbessern", k.id) ? "Wird umgesetzt" : `${mehrzahl(auf.length, "Kommentar", "Kommentare")} umsetzen`, (e) => tun("verbessern", { design: k.id, runden: 1 }, e), "breit", { disabled: Boolean(laufend("verbessern", k.id)) })),
+      zu.length > 0 && abschnitt("Erledigt", el("ul", {}, zu.map(kommentarPunkt)))];
+  }
+
+  function tafelStil(k) {
+    if (!k) return [];
+    const bild = (b) => `/atelier/bild?projekt=${encodeURIComponent(S.p.id)}&name=${encodeURIComponent(b)}&t=${TOKEN}`, d = k.dna, laeuft = Boolean(laufend("bild", k.id));
+    const ohne = !S.bildgenerator && el("p", { class: "klein" }, "Dafür fehlt der Schlüssel GEMINI_API_KEY aus Google AI Studio. Alles andere geht ohne ihn.");
+    return [
+      abschnitt(k.titel, el("p", {}, k.idee), k.hinweis && el("p", { class: "klein" }, k.hinweis)),
+      d && abschnitt(null, el("div", { class: "palette", role: "img", "aria-label": Object.values(d.farben).join(", ") }, Object.entries(d.farben).map(([n, c]) => el("i", { stil: `background:${c}`, title: `${n} ${c}` }))),
+        el("dl", { class: "werte" }, [["Schriften", [...new Set([d.schriftTitel, d.schriftText])].join(", ")], ["Aufbau", d.aufbau], ["Form", d.form], ["Bilder", d.bildsprache], ["Stimme", d.stimme], ["Besonders", d.besonderes], ["Verzicht", d.verzicht]].filter(([, x]) => x).flatMap(([a, x]) => [el("dt", {}, a), el("dd", {}, x)]))),
+      !istApp() && abschnitt("Stimmungsbild", k.stimmung && el("img", { class: "bild-gross", src: bild(k.stimmung), alt: `Stimmungsbild zu ${k.titel}` }), ohne, knopf(k.stimmung ? "Neues Bild erzeugen" : "Bild erzeugen", (e) => tun("bild", { design: k.id }, e), "", { disabled: laeuft || !S.bildgenerator, stil: "align-self:flex-start" })),
+      S.info?.bildplaetze?.length > 0 && abschnitt("Bilder im Design", el("ul", {}, S.info.bildplaetze.map((b) => el("li", { class: "listenpunkt" }, el("span", {}, b.auftrag), knopf(b.da ? "Ersetzen" : "Bild erzeugen", (e) => tun("bild", { design: k.id, platz: b.name }, e), "", { disabled: laeuft || !S.bildgenerator, stil: "align-self:flex-start" })))))];
+  }
+
+  // ---- Neues Projekt
+  function startMalen() {
+    const f = (S.f.neu ||= { art: "prototyp", geraet: "handy" });
+    const n = zaehler("neuAnzahl", 4, 2, 8, "Anzahl Stilrichtungen"), r = zaehler("neuRunden", 0, 0, 3, "Runden Selbstkritik");
+    const eingabe = (name, titel, platz, hilfe) => el("div", {}, el("label", { class: "beschriftung", for: `neu-${name}` }, titel), el("input", { class: "feld", id: `neu-${name}`, value: f[name] || "", placeholder: platz, oninput: (e) => { f[name] = e.target.value; } }), hilfe && el("p", { class: "klein", stil: "margin-top:6px" }, hilfe));
+    const los = el("button", { class: "knopf haupt" }), text = () => { los.textContent = `${n.wert()} Designs entwerfen`; };
+    n.addEventListener("anzahl", text); text();
+    const neuMalen = () => { $("#start").replaceChildren(); startMalen(); };
+    $("#start").replaceChildren(el("form", { onsubmit: async (e) => {
+      e.preventDefault();
+      const b = feldVon("neuAuftrag");
+      los.disabled = true;
+      try {
+        const x = await ruf("neu", { auftrag: b.text, bilder: b.bilder, art: f.art, appUrl: f.appUrl, geraet: f.geraet, seiten: f.seiten, stil: f.stil, kriterien: S.f.kriterien || undefined, anzahl: n.wert(), runden: r.wert() });
+        feldLeeren("neuAuftrag"); S.f.neu = null; S.f.kriterien = null; S.neu = false; S.ansicht = "vergleich"; melden("");
+        $("#start").replaceChildren();
+        uebernehmenStand(await ruf(`stand?projekt=${encodeURIComponent(x.projekt)}`));
+      } catch (err) { melden(err.message); los.disabled = false; }
+    } },
+    el("h2", {}, f.art === "app" ? "Welche App soll neu aussehen?" : "Was soll gestaltet werden?"),
+    segment("Ausgangspunkt", [["prototyp", "Neu entwerfen"], ["app", "Laufende App umgestalten"]], f.art, (v) => { f.art = v; neuMalen(); }),
+    f.art === "app" && eingabe("appUrl", "Adresse der lokalen App", "http://localhost:3000", "Die App muss auf diesem Rechner laufen. Ihr Code bleibt unverändert."),
+    bilderFeld("neuAuftrag", { beschriftung: f.art === "app" ? "Wofür ist die App da, und was stört heute?" : "Beschreibung", platzhalter: "z. B. Haushalts-App für eine WG: wer putzt wann, gemeinsame Einkaufsliste, Ausgaben teilen", klasse: "haupttext" }),
+    el("div", { class: "paar" }, el("div", {}, el("span", { class: "beschriftung" }, "Gerät"), segment("Gerät", [["handy", "Handy"], ["desktop", "PC"]], f.geraet, (v) => { f.geraet = v; neuMalen(); })), el("div", {}, el("span", { class: "beschriftung" }, "Stilrichtungen"), n), el("div", {}, el("span", { class: "beschriftung" }, "Runden Selbstkritik"), r)),
+    el("details", { open: Boolean(f.auf), ontoggle: (e) => { f.auf = e.target.open; } }, el("summary", {}, "Seiten, Stil und Kriterien festlegen"), el("div", {},
+      f.art !== "app" && eingabe("seiten", "Seiten", "Start, Einkauf, Putzplan, Ausgaben", "Mit Komma trennen. Leer gelassen schlägt die KI Seiten vor."), eingabe("stil", "Stilwunsch", "z. B. ruhig, viel Weiß, kräftige Schrift"),
+      el("div", {}, el("span", { class: "beschriftung" }, "Daran misst sich jedes Design"), kriterienFeld(S.standardKriterien || [], null)))),
+    el("div", { class: "fuss" }, los, S.p && knopf("Abbrechen", () => { S.neu = false; malen(); }))));
+  }
+
+  function zeigen(...inhalt) { const d = $("#dialog"); d.replaceChildren(el("div", {}, ...inhalt, knopf("Schließen", () => d.close(), "", { stil: "justify-self:start" }))); d.showModal(); }
+
+  // ---- Feste Bedienelemente
+  $("#projekt").addEventListener("change", async (e) => {
+    const v = e.target.value;
+    if (v === "+") { S.neu = true; malen(); return; }
+    S.neu = false;
+    const r = await ruf("oeffnen", { projekt: v }).catch((x) => (melden(x.message), null));
+    if (r) uebernehmenStand(await ruf(`stand?projekt=${encodeURIComponent(v)}`));
+  });
+  for (const b of document.querySelectorAll("#ansicht button")) b.addEventListener("click", () => { Object.assign(S, { ansicht: b.dataset.ansicht, runde: null, nr: null, stand: null, waehlen: false }); if (S.ansicht === "vergleich") S.gruppe = gruppeVon(design()); malen(); });
+  $("#tafel-auf").addEventListener("click", () => tafelZeigen(!$("#tafel").classList.contains("auf")));
+  $("#baum-auf").addEventListener("click", () => { const an = !$("#baum").classList.contains("auf"); if (an) tafelZeigen(false); baumZeigen(an); });
+  $("#uebergeben").addEventListener("click", async (e) => {
+    const k = design(); if (!k) return;
+    const r = await tun("ausgeben", { design: k.id }, e);
+    if (!r) return;
+    const kopiert = el("span", { role: "status" });
+    zeigen(el("h2", {}, `Design ${k.nr} ist gespeichert`), el("p", {}, istApp() ? "CSS für die App:" : "Klickbare Datei, läuft ohne LeifUI in jedem Browser:"), el("code", {}, r.datei), el("p", {}, "Auftrag für die KI, die es im Code umsetzt:"), el("code", {}, r.auftrag),
+      el("div", { class: "reihe" }, knopf("Auftrag kopieren", async () => { try { await navigator.clipboard.writeText(r.text); kopiert.textContent = "Kopiert"; } catch { kopiert.textContent = "Kopieren nicht erlaubt, bitte die Datei öffnen."; } }, "haupt"), kopiert));
+  });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#dialog").open) { if (S.waehlen) { S.waehlen = false; malen(); } tafelZeigen(false); baumZeigen(false); } });
+  new ResizeObserver(() => { if (S.p && !S.neu) flaecheMalen(); }).observe($("#flaeche"));
+  verfolgen();
+})();

@@ -5,7 +5,7 @@ import http from "node:http";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,7 @@ import { urteilSpeichern } from "./urteil.mjs";
 import { auftraegeLaden, auftragMarkieren } from "./auftraege.mjs";
 import { profilLaden } from "./leifui-profil.mjs";
 import { variantenBewerten } from "./mission-regeln.mjs";
+import { atelierServer, serverMerken, serverVergessen } from "./atelier-server.mjs";
 import { missionLaden, missionSpeichern, vorschlaegeLaden, vorschlaegeSpeichern, auswahlSpeichern, auswahlLaden } from "./mission.mjs";
 
 const arg = (n, std) => { const i = process.argv.indexOf(`--${n}`); return i > 0 && !process.argv[i + 1]?.startsWith("--") ? process.argv[i + 1] : std; };
@@ -337,7 +338,9 @@ export function server() {
     status.kiKind = null;
   };
 
+  const atelier = atelierServer({ token: TOKEN, basis: () => `http://127.0.0.1:${srv.address().port}`, proxySetzen: (ziel) => { initialGeprueft = true; status.proxyZiel = ziel; } });
   const srv = http.createServer(async (req, res) => {
+    srv.letzteAnfrage = Date.now();
     try {
       await zielInitialisieren();
       const u = new URL(req.url, "http://localhost");
@@ -345,10 +348,12 @@ export function server() {
       const wurzel = projektWurzel();
       const token = req.headers["x-leifui-token"] || u.searchParams.get("t") || cookieLesen(req, "leifui_t");
       const erlaubt = zugriffErlaubt({ host: req.headers.host, token, erwartet: TOKEN, herkunft: req.headers.origin || "" })
-        || (u.pathname === "/" && zugriffErlaubt({ host: req.headers.host, token: u.searchParams.get("t") || cookieLesen(req, "leifui_t"), erwartet: TOKEN }));
+        || (["/", "/atelier", "/atelier/entwurf"].includes(u.pathname) && req.method === "GET" && zugriffErlaubt({ host: req.headers.host, token: u.searchParams.get("t") || cookieLesen(req, "leifui_t"), erwartet: TOKEN }));
       if (!erlaubt) return senden(res, 403, { fehler: "Kein Zugriff (Token fehlt oder falsch)." });
 
-      if (u.pathname === "/") {
+      // Im Vorschau-Rahmen und im Aufnahme-Browser gehört „/“ der geöffneten App, sonst LeifUI selbst.
+      const fuerApp = status.proxyZiel && !u.searchParams.has("t") && (["iframe", "frame"].includes(req.headers["sec-fetch-dest"]) || cookieLesen(req, "leifui_app") === "1");
+      if (u.pathname === "/" && !fuerApp) {
         const html = (await readFile(path.join(PAKET, "oberflaeche", "index.html"), "utf8")).replace("__TOKEN__", TOKEN);
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -359,6 +364,7 @@ export function server() {
         res.end(html);
         return;
       }
+      if (await atelier.behandeln(req, res, u, { senden, body })) return;
       if (u.pathname === "/studio-bridge.js") {
         return senden(res, 200, await readFile(path.join(PAKET, "oberflaeche", "studio-bridge.js"), "utf8"), "text/javascript; charset=utf-8");
       }
@@ -809,7 +815,8 @@ export function server() {
       return senden(res, 404, { fehler: "Nicht gefunden." });
     } catch (e) { if (!res.headersSent) return senden(res, 400, { fehler: String(e.message || e).slice(0, 300) }); }
   });
-  srv.on("close", appBeenden);
+  srv.atelier = atelier;
+  srv.on("close", () => { appBeenden(); atelier.beenden().catch(() => {}); });
   process.once("SIGINT", appBeenden);
   process.once("SIGTERM", appBeenden);
   return srv;
@@ -824,6 +831,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const echtPort = s.address()?.port || port;
     const adresse = `http://127.0.0.1:${echtPort}/?t=${TOKEN}`;
     console.log(`LeifUI Oberfläche: ${adresse}\n(nur auf diesem Rechner erreichbar; Strg+C beendet)`);
+    serverMerken({ port: echtPort, token: TOKEN }).catch(() => {});
+    const ruheMin = Number(arg("ende-nach", 0));
+    if (ruheMin > 0) setInterval(async () => {
+      if (Date.now() - (s.letzteAnfrage || 0) < ruheMin * 60000 || await s.atelier.beschaeftigt()) return;
+      await serverVergessen(); await s.atelier.beenden(); process.exit(0);
+    }, 60000);
     if (process.argv.includes("--offen")) { if (win) spawn("cmd", ["/c", "start", "", adresse], { detached: true, stdio: "ignore" }).unref(); else execFile(process.platform === "darwin" ? "open" : "xdg-open", [adresse]); }
   });
   s.on("error", (e) => { console.error(e.code === "EADDRINUSE" ? `Port ${port} belegt: --port auto oder --port <andere Nummer>` : e.message); process.exit(1); });

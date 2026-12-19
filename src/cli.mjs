@@ -30,6 +30,7 @@ export const BEFEHLE = {
   erkunden: ["erkunder.mjs", "App durchklicken: Bildschirme, Wege, Inkonsistenzen (--url … | --android <paket>)"],
   varianten: ["varianten.mjs", "10–20 Entwürfe bewerten und einordnen (<ordner> | --urls a,b,c; --ziel …, --anbieter auto, --schweizer)"],
   stelle: ["stelle.mjs", "Punkt im Bild (--x --y in %) → Element, Selektor, Stil (--url … | --android <paket>)"],
+  atelier: ["atelier.mjs", "Mehrere Designs entwerfen, vergleichen, durchklicken, mit Selbstkritik verbessern (ohne Angabe: Fenster; hilfe: alle Befehle)"],
   ui: ["ui.mjs", "LeifUI Studio starten: Dual-Emulator (390 Touch + 1280 Desktop), Live-Audit, KI-Varianten (--port, --offen)"],
   mission: ["mission.mjs", "Autonome KI-Mission starten (Zweck, Zielgruppe, Aufgaben -> Tester-Flotte + Dashboard)"],
   bericht: ["bericht.mjs", "Gesamtbericht der eigenen App: Marktposition, Schwachstellen, Vorschläge (--url … | --android <paket> | --bild …)"],
@@ -47,7 +48,7 @@ export function paketVersion() {
 }
 
 const GRUPPEN = [
-  ["Start & Oberfläche", ["init", "ui", "doctor", "profil", "anmelden"]],
+  ["Start & Oberfläche", ["init", "atelier", "ui", "doctor", "profil", "anmelden"]],
   ["Bedienbarkeit messen", ["pruefen", "vergleich", "entdecken", "schwarm", "verbesserung", "abgleich", "erkunden"]],
   ["Design, Varianten & Konzept", ["ziele", "varianten", "vertiefen", "bericht", "urteil", "mission", "konzept", "soll"]],
   ["Werkzeuge & Plattformen", ["stelle", "diff", "android", "windows", "vorbilder", "ki", "kalibrieren", "synthese", "datenschutz", "update", "mcp"]],

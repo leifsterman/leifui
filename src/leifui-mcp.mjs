@@ -22,6 +22,7 @@ import { auftraegeLaden, auftragLesen, auftragMarkieren } from "./auftraege.mjs"
 import { ariaBaumFormatieren, zustaendePruefen } from "./aria-regeln.mjs";
 import { layoutDiff, layoutDiffBericht } from "./layout-diff-regeln.mjs";
 import { variantenBewerten } from "./mission-regeln.mjs";
+import { ATELIER_WERKZEUG, atelierAufrufen } from "./atelier-mcp.mjs";
 import { missionStarten, vorschlaegeLaden, vorschlaegeSpeichern, auswahlLaden } from "./mission.mjs";
 
 import { SRC, berichtBasis, berichtOrdner } from "./orte.mjs";
@@ -55,6 +56,7 @@ function skript(datei, argumente, { zeitMs = 20 * 60 * 1000 } = {}) {
 }
 
 export const WERKZEUGE = [
+  ATELIER_WERKZEUG,
   {
     name: "leifui_mission",
     description: "Autonomer KI-Prüfauftrag: Host-KI nennt App-Zweck, Zielgruppe, Aufgaben und URL/Android-Paket. LeifUI schickt passende Testpersonen und den Erkunder los, aktualisiert das Live-Dashboard (inkl. Hotspots) und liefert Schwachstellen + Zeiten zurück.",
@@ -213,6 +215,7 @@ export const WERKZEUGE = [
 ];
 
 export async function werkzeugAufrufen(name, a = {}) {
+  if (name === "leifui_atelier") return atelierAufrufen(a);
   if (name === "leifui_mission") {
     try { return text(await missionStarten({ ...a, wurzel: projektWurzel() })); }
     catch (e) { return fehler(e.message); }
@@ -399,6 +402,7 @@ const ANLEITUNG = `LeifUI misst Bedienbarkeit und verbindet Studio v2 mit der Ho
 Ablauf:
 1) leifui_profil lesen, fehlende Angaben beim Menschen erfragen (leifui_profil_setzen) oder leifui_mission für einen autonomen Prüfauftrag starten.
 2) leifui_pruefen für Regeln und Testpersonen, leifui_erkunden für Bildschirme und Wege, leifui_schwarm für parallele Testpersonen-Matrizen.
+   Mehrere Designs entwerfen, vergleichen und als ganze App durchklicken: leifui_atelier.
 3) Bei Designentscheidungen: leifui_ziele (Zielprofile), leifui_varianten (3-Achsen-Rennen), leifui_varianten_vorschlagen / leifui_auswahl / leifui_auftraege (Studio-Rückkopplung), leifui_vertiefen.
 4) Befunde mit leifui_befund vertiefen; Ebenen beachten: ● gemessen, ◐ Modell, ○ Hinweis.
 Ergänzend: leifui_konzept, leifui_soll, leifui_stelle, leifui_aria, leifui_diff, leifui_bericht, leifui_urteil, leifui_windows, leifui_synthese, leifui_doctor, leifui_empfehlung.`;

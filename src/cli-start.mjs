@@ -35,7 +35,7 @@ export function npmCmdEinstieg(cmd, { pathEnv = process.env.PATH, platform = pro
 }
 
 /** Startet ein CLI-Werkzeug robust (Windows-`.cmd` über direktes `node`, sonst `spawn` mit Timeout). */
-export function cliStarten(cmd, args, { stdinText = "", cwd = process.cwd(), env = process.env, zeitMs = 180000 } = {}) {
+export function cliStarten(cmd, args, { stdinText = "", cwd = process.cwd(), env = process.env, zeitMs = 180000, beiStart = null } = {}) {
   const jsEinstieg = npmCmdEinstieg(cmd, { pathEnv: env.PATH || process.env.PATH });
   const versuch = (mitShell) => new Promise((ok, fehlschlag) => {
     const p = !mitShell && jsEinstieg
@@ -43,6 +43,7 @@ export function cliStarten(cmd, args, { stdinText = "", cwd = process.cwd(), env
       : mitShell
         ? spawn(`${cmd} ${args.map(shellArg).join(" ")}`, { cwd, shell: true, windowsHide: true, env })
         : spawn(cmd, args, { cwd, shell: false, windowsHide: true, env });
+    beiStart?.(p);
     let aus = "", fehler = "", abgelaufen = false;
     const uhr = zeitMs > 0 ? setTimeout(() => {
       abgelaufen = true;

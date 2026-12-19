@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="leifui-token" content="__TOKEN__">
+<title>LeifUI Atelier</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' fill='%23ffd93d' stroke='%23111' stroke-width='3'/%3E%3Crect x='8' y='8' width='12' height='12' fill='%23111'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/atelier/atelier.css?t=__TOKEN__">
+</head>
+<body>
+<header class="kopf">
+  <button type="button" class="knopf nur-schmal" id="baum-auf" aria-expanded="false" aria-controls="baum">Designs</button>
+  <h1 class="marke">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" fill="#ffd93d" stroke="#111" stroke-width="3"/><rect x="8" y="8" width="12" height="12" fill="#111"/></svg>
+    <span class="marke-text">LeifUI Atelier</span>
+  </h1>
+  <select id="projekt" class="feld projekt-wahl" aria-label="Projekt"></select>
+  <div class="segment" id="ansicht" role="group" aria-label="Ansicht">
+    <button type="button" data-ansicht="vergleich">Vergleichen</button>
+    <button type="button" data-ansicht="einzeln">Durchklicken</button>
+  </div>
+  <div class="auftrag" id="auftrag" role="status" aria-live="polite"></div>
+  <button type="button" class="knopf" id="uebergeben">Exportieren</button>
+  <button type="button" class="knopf nur-schmal" id="tafel-auf" aria-expanded="false" aria-controls="tafel">Bearbeiten</button>
+</header>
+<div class="meldung" id="meldung" role="alert" hidden></div>
+<div class="werkraum" id="werkraum">
+  <nav class="baum" id="baum" aria-label="Stammbaum der Designs"></nav>
+  <main class="buehne" id="buehne">
+    <div class="leiste" id="leiste"></div>
+    <div class="flaeche" id="flaeche"></div>
+  </main>
+  <aside class="tafel" id="tafel" aria-label="Design bearbeiten"></aside>
+</div>
+<main class="start" id="start" hidden></main>
+<dialog id="dialog" class="dialog"></dialog>
+<script src="/atelier/atelier.js?t=__TOKEN__"></script>
+</body>
+</html>

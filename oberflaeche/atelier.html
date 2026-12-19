@@ -19,9 +19,9 @@
     <span class="marke-text">LeifUI Atelier</span>
   </h1>
   <select id="projekt" class="feld projekt-wahl" aria-label="Projekt"></select>
-  <div class="segment" id="ansicht" role="group" aria-label="Ansicht">
-    <button type="button" data-ansicht="vergleich">Vergleichen</button>
-    <button type="button" data-ansicht="einzeln">Durchklicken</button>
+  <div class="orte" id="ansicht" role="group" aria-label="Wo du bist">
+    <button type="button" data-ansicht="vergleich">Alle Designs</button>
+    <button type="button" data-ansicht="einzeln">Design</button>
   </div>
   <div class="auftrag" id="auftrag" role="status" aria-live="polite"></div>
   <button type="button" class="knopf" id="uebergeben">Exportieren</button>
@@ -32,6 +32,7 @@
   <nav class="baum" id="baum" aria-label="Stammbaum der Designs"></nav>
   <main class="buehne" id="buehne">
     <div class="leiste" id="leiste"></div>
+    <div class="band" id="band" role="status" hidden></div>
     <div class="flaeche" id="flaeche"></div>
   </main>
   <aside class="tafel" id="tafel" aria-label="Design bearbeiten"></aside>

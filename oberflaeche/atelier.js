@@ -82,13 +82,23 @@
     return z;
   }
   const zaehlerZeile = (text, z) => el("div", { class: "zeile" }, el("span", {}, text), z);
-  const segment = (name, liste, akt, beim) => el("div", { class: "segment", role: "group", "aria-label": name }, liste.map(([id, t]) => el("button", { type: "button", "aria-pressed": String(id === akt), onclick: () => beim(id) }, t)));
+  const segment = (name, liste, akt, beim) => {
+    const s = el("div", { class: "segment", role: "radiogroup", "aria-label": name }, liste.map(([id, t]) => el("button", { type: "button", role: "radio", "aria-checked": String(id === akt), tabIndex: id === akt ? 0 : -1, onclick: () => { if (id !== akt) beim(id); } }, t)));
+    s.addEventListener("keydown", (e) => { const n = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (n) { e.preventDefault(); beim(liste[(liste.findIndex(([id]) => id === akt) + n + liste.length) % liste.length][0]); document.querySelector(`[role=radiogroup][aria-label="${name}"] [aria-checked=true]`)?.focus(); } });
+    return s;
+  };
+  const schoen = (b) => { const t = String(b || "").replace(/-/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const seitenTitel = (id) => S.p.seiten.find((s) => s.id === id)?.titel || "";
+  /** Antippen starten oder beenden. Danach gilt automatisch wieder: Die App lässt sich normal bedienen. */
+  function bereichWaehlen(an) { Object.assign(S, { waehlen: an, ansicht: "einzeln", runde: null, nr: null, stand: null }); if (an) { S.tafel = "bereich"; S.bereich = null; tafelZeigen(false); } malen(); }
 
   // ---- Server-Zustand
   async function verfolgen() {
     for (;;) {
       try {
-        uebernehmenStand(await ruf(`stand?v=${S.version}${S.p ? `&projekt=${encodeURIComponent(S.p.id)}` : ""}`));
+        const fuer = S.p?.id, z = await ruf(`stand?v=${S.version}${fuer ? `&projekt=${encodeURIComponent(fuer)}` : ""}`);
+        // Wurde inzwischen ein anderes Projekt geöffnet, ist diese Antwort veraltet.
+        if (S.p?.id === fuer) uebernehmenStand(z);
         if (verfolgen.weg) { verfolgen.weg = false; melden(""); }
       } catch { verfolgen.weg = true; melden("Verbindung zum lokalen LeifUI-Server unterbrochen. Neu öffnen mit: leifui atelier"); await new Promise((ok) => setTimeout(ok, 3000)); }
     }
@@ -137,7 +147,7 @@
     if (!k) return [];
     if (!r || r.knoten !== k.id) return [{ key: `e:${k.id}`, k, einzeln: true }];
     const alle = [{ key: `r:${r.id}:jetzt`, k, r, nr: null }, ...r.vorschlaege.map((v, nr) => ({ key: `r:${r.id}:${nr}`, k, r, v, nr }))];
-    return S.nr != null ? alle.filter((x) => x.nr === S.nr).map((x) => ({ ...x, einzeln: true })) : alle;
+    return S.nr != null ? alle.filter((x) => x.nr === S.nr).map((x) => ({ ...x, key: `${x.key}:gross`, einzeln: true })) : alle;
   }
   function groesse(n, einzeln) {
     const f = $("#flaeche"), W = f.clientWidth - 40, H = f.clientHeight - 40, b = S.pc ? 1280 : 390, h = S.pc ? 800 : 844;
@@ -184,7 +194,7 @@
     if (!x.einzeln && fussKey !== t.fussKey) {
       t.fussKey = fussKey;
       t.fuss.replaceChildren(...(x.r ? (x.nr == null ? [] : [
-        knopf("Übernehmen", (e) => fassungUebernehmen(x.r, x.nr, e)), knopf("Groß", () => { S.nr = x.nr; malen(); })])
+        x.r.uebernommen === x.nr ? el("b", {}, "✓ Übernommen") : knopf("Übernehmen", (e) => fassungUebernehmen(x.r, x.nr, e)), knopf("Ansehen", () => { S.nr = x.nr; malen(); })].filter(Boolean))
         : !fertig ? (k.status === "entsteht" ? [] : [knopf("Entfernen", (e) => tun("markieren", { design: k.id, verworfen: true }, e))]) : [
           knopf("Öffnen", () => oeffnen(k.id)),
           knopf(k.gemerkt ? "Gemerkt" : "Merken", (e) => tun("markieren", { design: k.id, gemerkt: !k.gemerkt }, e), "", { "aria-pressed": String(k.gemerkt) }),
@@ -206,8 +216,8 @@
   async function rahmenLage(t) {
     const { k, r, nr, v } = t.x, aktiv = S.ansicht === "einzeln" && (t.x.einzeln || r);
     if (istApp()) {
-      const key = `${k.id}:${standVon(k)}:${r?.id}:${nr}`;
-      if (t.css !== key) { t.css = key; const i = await ruf(`design?projekt=${encodeURIComponent(S.p.id)}&design=${k.id}`).catch(() => null); if (t.css === key) senden(t, { typ: "leifui:css", css: `${i?.css || ""}\n${v?.css || ""}`, aktiv: true }); }
+      const da = aktiv && !r && S.tafel === "bereich" && !S.waehlen && S.bereich?.selektor, key = `${k.id}:${standVon(k)}:${r?.id}:${nr}:${da || ""}`;
+      if (t.css !== key) { t.css = key; const i = await ruf(`design?projekt=${encodeURIComponent(S.p.id)}&design=${k.id}`).catch(() => null); if (t.css === key) senden(t, { typ: "leifui:css", css: `${i?.css || ""}\n${v?.css || ""}${da ? `\n${da}{outline:3px solid #111!important;outline-offset:3px;box-shadow:0 0 0 3px #ffd93d!important}` : ""}`, aktiv: true }); }
       senden(t, { typ: "leifui:inspektor", aktiv: S.waehlen && aktiv });
       return;
     }
@@ -251,7 +261,8 @@
       w.replaceChildren(...S.projekte.map((p) => el("option", { value: p.id }, p.titel)), el("option", { value: "+" }, "Neues Projekt …"));
       w.value = S.neu ? "+" : S.p?.id || "+";
     }
-    for (const b of document.querySelectorAll("#ansicht button")) b.setAttribute("aria-pressed", String(b.dataset.ansicht === S.ansicht));
+    const k = design();
+    for (const b of document.querySelectorAll("#ansicht button")) { b.setAttribute("aria-current", String(b.dataset.ansicht === S.ansicht)); if (b.dataset.ansicht === "einzeln") { b.hidden = !k; if (k) b.textContent = `Design ${k.nr}: ${k.titel}`; } }
     auftragMalen();
   }
   function auftragMalen() {
@@ -272,7 +283,7 @@
     const ast = (eltern) => {
       const l = S.p.knoten.filter((k) => (k.eltern || null) === eltern);
       return l.length ? el("ul", {}, l.map((k) => {
-        const n = offene(k).length, z = [k.id === S.p.gewaehlt && "gewählt", k.gemerkt && "gemerkt", k.status === "entsteht" && "wird entworfen", k.status === "abgebrochen" && "nicht fertig", k.seiten.length > 1 && !istApp() && `${k.seiten.length} Seiten`, n && mehrzahl(n, "Kommentar", "Kommentare")].filter(Boolean).join(", ");
+        const n = offene(k).length, z = [k.id === S.p.gewaehlt && "entschieden", k.gemerkt && "gemerkt", k.status === "entsteht" && "wird entworfen", k.status === "abgebrochen" && "nicht fertig", k.seiten.length > 1 && !istApp() && `${k.seiten.length} Seiten`, n && mehrzahl(n, "Kommentar", "Kommentare")].filter(Boolean).join(", ");
         return el("li", {}, el("button", { type: "button", class: `ast${k.verworfen ? " weg" : ""}`, "aria-current": String(k.id === S.wahl), onclick: () => { oeffnen(k.id, S.ansicht); baumZeigen(false); } },
           el("span", { class: "nr" }, k.nr), el("span", { stil: "min-width:0" }, el("span", { class: "name", stil: "display:block" }, k.titel), z && el("span", { class: "zustand" }, z)),
           k.dna && !k.eltern && el("span", { class: "toene", "aria-hidden": "true" }, ["grund", "akzent", "tinte"].map((f) => el("i", { stil: `background:${k.dna.farben[f]}` })))), ast(k.id));
@@ -283,9 +294,10 @@
 
   function leisteMalen() {
     const k = design(), l = $("#leiste"), r = S.runde && S.p.bereichsrunden.find((x) => x.id === S.runde);
-    const key = JSON.stringify([S.ansicht, S.gruppe, S.wahl, S.seite, S.pc, S.waehlen, S.runde, S.nr, S.stand, k?.stand, k?.seiten, S.p.seiten, S.p.knoten.map((x) => [x.eltern, x.verworfen])]);
+    const key = JSON.stringify([S.ansicht, S.gruppe, S.wahl, S.seite, S.pc, S.waehlen, S.runde, S.nr, S.stand, k?.stand, k?.seiten, S.p.seiten, S.p.knoten.map((x) => [x.eltern, x.verworfen]), r?.uebernommen]);
     if (l.dataset.key === key) return;
     l.dataset.key = key;
+    bandMalen(k, r);
     const geraet = segment("Gerät", [[false, "Handy"], [true, "PC"]], S.pc, (v) => { S.pc = v; malen(); });
     geraet.classList.add("schub");
     if (S.ansicht === "vergleich") {
@@ -295,17 +307,26 @@
       return;
     }
     if (r) {
-      l.replaceChildren(knopf(S.nr != null ? "Zurück zum Vergleich" : "Zurück zum Design", () => { if (S.nr != null) S.nr = null; else S.runde = null; malen(); }),
-        el("p", {}, `${mehrzahl(r.vorschlaege.length, "Fassung", "Fassungen")} für „${r.bereich || r.selektor}“`), ...(S.nr != null ? [knopf(`Fassung ${S.nr + 1} übernehmen`, (e) => fassungUebernehmen(r, S.nr, e), "haupt")] : []), geraet);
+      l.replaceChildren(el("div", { class: "reiter", role: "group", "aria-label": "Fassungen" }, [[null, "Alle nebeneinander"], ...r.vorschlaege.map((v, i) => [i, `Fassung ${i + 1}`])].map(([i, t]) => el("button", { type: "button", "aria-current": String(S.nr === i), onclick: () => { S.nr = i; malen(); } }, t))), geraet);
       return;
     }
-    l.replaceChildren(el("div", { class: "reiter", role: "group", "aria-label": "Seiten" }, S.p.seiten.map((s) => {
+    l.replaceChildren(...[el("span", { class: "vorsatz" }, "Seite der App"), el("div", { class: "reiter", role: "group", "aria-label": "Seiten" }, S.p.seiten.map((s) => {
       const da = k?.seiten.includes(s.id);
       return el("button", { type: "button", class: da ? "" : "offen", title: da ? null : "Noch nicht entworfen", "aria-current": String(s.id === S.seite), onclick: () => { if (!da) { S.tafel = "varianten"; tafelZeigen(true); } else { S.seite = s.id; S.bereich = null; } malen(); } }, s.titel);
     })),
-    ...(S.stand != null ? [el("span", { class: "klein" }, `Früherer Stand ${S.stand}`), knopf("Wiederherstellen", async (e) => { if (await tun("zurueck", { design: k.id, stand: S.stand }, e)) { S.stand = null; malen(); } }, "haupt"), knopf("Schließen", () => { S.stand = null; malen(); })]
-      : [segment("Maus", [[false, "Bedienen"], [true, "Bereich wählen"]], S.waehlen, (v) => { S.waehlen = v; malen(); })]), geraet);
-    geraet.classList.remove("schub");
+    !S.waehlen && S.stand == null && k?.seiten.length > 0 && knopf("Bereich ändern", () => bereichWaehlen(true)), geraet].filter(Boolean));
+  }
+  /** Sagt in einem Satz, was gerade anders ist als sonst, und bietet den Ausweg an. */
+  function bandMalen(k, r) {
+    const b = $("#band"), zeige = (klasse, text, ...knoepfe) => { b.className = `band ${klasse}`; b.hidden = false; b.replaceChildren(el("p", {}, text), ...knoepfe.filter(Boolean)); };
+    const einzeln = S.ansicht === "einzeln";
+    $("#buehne").classList.toggle("tippen", einzeln && S.waehlen);
+    if (einzeln && S.waehlen) zeige("jetzt", el("b", {}, "Tippe jetzt in der App auf den Bereich, der anders werden soll."), knopf("Abbrechen", () => bereichWaehlen(false)));
+    else if (einzeln && r) zeige("", [el("b", {}, S.nr != null ? `Fassung ${S.nr + 1}: ${r.vorschlaege[S.nr]?.titel}` : `${mehrzahl(r.vorschlaege.length, "neue Fassung", "neue Fassungen")} für „${schoen(r.bereich || r.selektor)}“`), ` in Design ${k?.nr}, noch nicht übernommen.`].map((x, i) => (i && r.uebernommen != null && (S.nr == null || r.uebernommen === S.nr) ? ` in Design ${k?.nr}. Übernommen ist Fassung ${r.uebernommen + 1}.` : x)),
+      S.nr != null && r.uebernommen !== S.nr && knopf("Diese Fassung übernehmen", (e) => fassungUebernehmen(r, S.nr, e), "haupt"), knopf(`Zurück zu Design ${k?.nr}`, () => { Object.assign(S, { runde: null, nr: null }); malen(); }));
+    else if (einzeln && S.stand != null) zeige("", [el("b", {}, S.stand === 0 ? "Du siehst den ersten Entwurf." : `Du siehst den früheren Stand ${S.stand}.`), " Er gilt gerade nicht."],
+      knopf("Diesen Stand zurückholen", async (e) => { if (await tun("zurueck", { design: k.id, stand: S.stand }, e)) { S.stand = null; malen(); } }, "haupt"), knopf("Zurück zum aktuellen", () => { S.stand = null; malen(); }));
+    else { b.hidden = true; b.replaceChildren(); }
   }
 
   function flaecheMalen() {
@@ -328,7 +349,8 @@
   }
 
   // ---- Rechte Tafel
-  const REITER = [["varianten", "Entwerfen"], ["bereich", "Bereich"], ["kritik", "Kritik"], ["kommentare", "Kommentare"], ["stil", "Stil"]];
+  const REITER = [["varianten", "Entwerfen"], ["bereich", "Bereich"], ["kritik", "Verbessern"], ["kommentare", "Kommentare"], ["verlauf", "Verlauf"], ["stil", "Stil"]];
+  const TITEL = { varianten: () => "Weitere Designs entwerfen", bereich: (k) => `Einen Bereich in Design ${k.nr} ändern`, kritik: (k) => `Design ${k.nr} von der KI prüfen und verbessern lassen`, verlauf: (k) => `Frühere Stände von Design ${k.nr}`, kommentare: (k) => `Kommentare zu Design ${k.nr}`, stil: (k) => `Stil von Design ${k.nr}` };
   function tafelMalen() {
     const t = $("#tafel");
     if (!S.p || S.neu) return;
@@ -340,14 +362,14 @@
     t.dataset.reiter = S.tafel;
     const n = k ? offene(k).length : 0;
     t.replaceChildren(el("div", { class: "reiter" }, REITER.map(([id, x]) => el("button", { type: "button", "aria-current": String(S.tafel === id), onclick: () => { S.tafel = id; malen(); } }, id === "kommentare" && n ? `${x} ${n}` : x))),
-      el("div", { class: "inhalt" }, { varianten: tafelVarianten, bereich: tafelBereich, kritik: tafelKritik, kommentare: tafelKommentare, stil: tafelStil }[S.tafel](k)));
+      el("div", { class: "inhalt" }, (k || S.tafel === "varianten") && el("h2", {}, TITEL[S.tafel](k)), { varianten: tafelVarianten, bereich: tafelBereich, kritik: tafelKritik, kommentare: tafelKommentare, verlauf: tafelVerlauf, stil: tafelStil }[S.tafel](k)));
     t.querySelector(".inhalt").scrollTop = oben || 0;
     if (feld) { const e = t.querySelector(`[data-feld="${feld}"]`); if (e) { e.focus({ preventScroll: true }); try { e.setSelectionRange(...sel); } catch {} } }
   }
 
   function tafelVarianten(k) {
     const kann = k?.seiten.length, ziel = S.f.ziel === "stil" || !kann ? "stil" : "variante";
-    const n = zaehler("anzahl", 4, 1, 8, "Anzahl"), runden = zaehler("runden", 0, 0, S.max.runden || 5, "Runden Selbstkritik");
+    const n = zaehler("anzahl", 4, 1, 8, "Anzahl"), runden = zaehler("runden", 0, 0, S.max.runden || 5, "Neue Designs gleich nachbessern, Runden");
     const los = knopf("", async (e) => {
       const f = feldVon("wunsch"), d = { anzahl: n.wert(), runden: runden.wert(), wunsch: f.text, bilder: f.bilder };
       if (await tun(ziel === "stil" ? "richtungen" : "varianten", { ...d, design: k?.id }, e)) { feldLeeren("wunsch"); S.ansicht = "vergleich"; S.gruppe = ziel === "stil" ? null : k.id; S.runde = null; tafelZeigen(false); $("#tafel").dataset.key = ""; malen(); }
@@ -360,7 +382,7 @@
     return [
       abschnitt(null,
         kann && segment("Was entstehen soll", [["variante", `Im Stil von ${k.nr}`], ["stil", "Neue Stile"]], ziel, (v) => { S.f.ziel = v; malen(); }),
-        zaehlerZeile("Anzahl", n), zaehlerZeile("Runden Selbstkritik", runden),
+        zaehlerZeile("Anzahl", n), zaehlerZeile("Neue gleich nachbessern (Runden)", runden),
         bilderFeld("wunsch", { beschriftung: "Wunsch (freiwillig)", platzhalter: ziel === "stil" ? "z. B. wärmer, mehr wie ein Notizzettel" : "z. B. Einkaufsliste wichtiger machen" }), los),
       k && kann && abschnitt(istApp() ? "Seiten der App" : `Ganze App in Design ${k.nr}`,
         !istApp() && el("p", {}, fehlend.length ? `Fehlt noch: ${fehlend.map((s) => s.titel).join(", ")}.` : "Alle Seiten sind entworfen und durchklickbar."),
@@ -374,11 +396,12 @@
     if (!k?.seiten.length) return [el("p", {}, "Dieses Design ist noch nicht fertig.")];
     const b = S.bereich, name = b?.bereich || b?.selektor;
     const auswahl = istApp() ? [] : [...(S.info?.bereiche?.[S.seite] || []), ...(S.info?.navigation ? ["navigation"] : [])];
-    const waehle = (x) => { S.bereich = x ? { bereich: x, seite: x === "navigation" ? "alle" : S.seite } : null; S.ansicht = "einzeln"; malen(); if (x) for (const t of rahmen.values()) senden(t, { typ: "atelier:zeige", bereich: x }); };
+    const waehle = (x) => { S.bereich = x ? { bereich: x, seite: x === "navigation" ? "alle" : S.seite } : null; S.ansicht = "einzeln"; S.waehlen = false; if (S.runde) S.runde = S.nr = null; malen(); if (x) for (const t of rahmen.values()) senden(t, { typ: "atelier:zeige", bereich: x }); };
     const kopf = abschnitt(null,
-      auswahl.length > 0 && el("div", {}, el("label", { class: "beschriftung", for: "bereich-wahl" }, `Bereich auf „${S.p.seiten.find((s) => s.id === S.seite)?.titel}“`), el("select", { class: "feld", id: "bereich-wahl", onchange: (e) => waehle(e.target.value) }, el("option", { value: "" }, "Auswählen"), auswahl.map((x) => el("option", { value: x, selected: x === b?.bereich }, x)))),
-      istApp() && name && el("p", {}, "Gewählt: ", el("b", {}, b.text || name)),
-      knopf(S.waehlen ? "Jetzt in die Vorschau tippen" : "In der Vorschau antippen", () => { S.ansicht = "einzeln"; S.runde = null; S.waehlen = !S.waehlen; tafelZeigen(false); malen(); }, "breit", { "aria-pressed": String(S.waehlen) }));
+      name ? el("div", { class: "gewaehlte" }, el("span", {}, "Bereich: ", el("b", {}, b.text || schoen(name))), knopf("Anderen wählen", () => waehle("")))
+        : S.waehlen ? el("p", {}, "Tippe in der App auf den Bereich.") : knopf("In der App antippen", () => bereichWaehlen(true), "haupt breit"),
+      istApp() && name && el("p", { class: "klein" }, "Geändert wird alles, was in der App umrandet ist."),
+      !name && auswahl.length > 0 && el("div", {}, el("p", { class: "beschriftung" }, `Oder hier wählen, Seite „${seitenTitel(S.seite)}“`), el("div", { class: "reihe", id: "bereich-wahl" }, auswahl.map((x) => knopf(schoen(x), () => waehle(x))))));
     if (!name) return [kopf];
     const n = zaehler("bereichAnzahl", 3, 1, S.max.bereich || 10, "Anzahl"), ort = { design: k.id, seite: b.seite === "alle" ? null : b.seite, bereich: b.bereich, selektor: b.selektor }, f = () => feldVon("bereichWunsch");
     const los = knopf("", async (e) => { if (await tun("bereich", { ...ort, anzahl: n.wert(), wunsch: f().text, bilder: f().bilder }, e)) { feldLeeren("bereichWunsch"); $("#tafel").dataset.key = ""; malen(); } }, "haupt breit", { disabled: Boolean(laufend("bereich", k.id)) });
@@ -387,8 +410,8 @@
     const runden = S.p.bereichsrunden.filter((r) => r.knoten === k.id && (b.selektor ? r.selektor === b.selektor : r.bereich === b.bereich && (r.seite === "alle" || r.seite === b.seite))).reverse();
     const kommentare = offene(k).filter((c) => (b.selektor ? c.selektor === b.selektor : c.bereich === b.bereich));
     return [kopf,
-      abschnitt(null, bilderFeld("bereichWunsch", { beschriftung: "Wunsch oder Kommentar", platzhalter: "Was soll hier anders werden?" }), zaehlerZeile("Anzahl", n), los,
-        knopf("Nur als Kommentar merken", async (e) => { if (await tun("kommentar", { ...ort, stelle: b.stelle, text: f().text, bilder: f().bilder }, e)) { feldLeeren("bereichWunsch"); $("#tafel").dataset.key = ""; malen(); } }, "breit")),
+      abschnitt(null, bilderFeld("bereichWunsch", { beschriftung: "Was soll hier anders werden?", platzhalter: "z. B. größer, ruhiger, mit Bildern" }), zaehlerZeile("Anzahl", n), los,
+        knopf("Nur als Kommentar speichern", async (e) => { if (await tun("kommentar", { ...ort, stelle: b.stelle, text: f().text, bilder: f().bilder }, e)) { feldLeeren("bereichWunsch"); $("#tafel").dataset.key = ""; malen(); } }, "breit")),
       kommentare.length > 0 && abschnitt("Offene Kommentare", el("ul", {}, kommentare.map(kommentarPunkt))),
       runden.map((r) => abschnitt(`${mehrzahl(r.vorschlaege.length, "Fassung", "Fassungen")}${r.wunsch ? `: „${r.wunsch}“` : ""}`, el("div", { class: "fassungen" }, r.vorschlaege.map((v, i) => el("button", { type: "button", "aria-pressed": String(S.runde === r.id && S.nr === i), onclick: () => { Object.assign(S, { runde: r.id, nr: i, ansicht: "einzeln" }); tafelZeigen(false); malen(); } }, el("b", {}, i + 1), el("b", {}, `${v.titel}${r.uebernommen === i ? " (übernommen)" : ""}`), el("span", { class: "klein" }, v.idee)))),
         knopf("Nebeneinander ansehen", () => { Object.assign(S, { runde: r.id, nr: null, ansicht: "einzeln" }); tafelZeigen(false); malen(); }, "breit")))];
@@ -400,16 +423,23 @@
     const gruppen = new Map();
     for (const x of m?.fehler || []) gruppen.set(x.text, x);
     return [
-      abschnitt(null, zaehlerZeile("Runden", n), knopf(laeuft ? "Verbessert sich gerade" : `Design ${k.nr} verbessern`, (e) => tun("verbessern", { design: k.id, runden: n.wert() }, e), "haupt breit", { disabled: Boolean(laeuft) }),
-        el("p", { class: "klein" }, "Eine Überarbeitung gilt nur, wenn sie im Vergleich gewinnt und keine neuen Fehler bringt.")),
+      abschnitt(null, el("p", {}, "Die KI bewertet das Design, bessert die schwächsten Stellen nach und vergleicht alt gegen neu."), zaehlerZeile("Runden", n), knopf(laeuft ? "Verbessert sich gerade" : `Design ${k.nr} verbessern`, (e) => tun("verbessern", { design: k.id, runden: n.wert() }, e), "haupt breit", { disabled: Boolean(laeuft) }),
+        el("p", { class: "klein" }, "Nur was besser ist, bleibt. Frühere Stände findest du unter „Verlauf“.")),
       abschnitt("Bewertung der KI", el("div", {}, S.p.kriterien.map((c) => { const x = q?.kriterien.find((y) => y.id === c.id); return el("div", { class: "listenpunkt note" }, el("span", {}, c.frage), el("b", {}, x?.note ? wert(x.note) : "–"), x?.note && el("span", { class: "balken", "aria-hidden": "true" }, el("i", { stil: `width:${x.note * 20}%` })), x?.grund && el("p", { class: "klein" }, x.grund)); })),
         el("p", { class: "klein" }, q ? `Noten von 1 bis 5${q.stand !== k.stand ? ` für Stand ${q.stand}, jetzt ist Stand ${k.stand}` : ""}. Eine Meinung, keine Messung.` : "Noch nicht bewertet."),
         knopf(S.f.kriterienAuf ? "Kriterien schließen" : "Kriterien ändern", () => { S.f.kriterienAuf = !S.f.kriterienAuf; S.f.kriterien = null; malen(); }), S.f.kriterienAuf && kriterienFeld(S.p.kriterien, (l) => tun("einstellen", { kriterien: l }).then((r) => { if (r) { S.f.kriterienAuf = false; malen(); } }))),
       q?.befunde.length > 0 && abschnitt("Schwächste Stellen", el("ul", {}, q.befunde.map((b) => el("li", { class: "listenpunkt" }, el("b", {}, b.problem), el("span", {}, b.vorschlag), el("span", { class: "klein" }, [b.seite, b.bereich].filter(Boolean).join(", ")))))),
       abschnitt("Im Browser gemessen", m ? (m.anzahl ? el("ul", {}, [...gruppen.values()].slice(0, 12).map((x) => el("li", { class: "listenpunkt" }, x.text))) : el("p", {}, "Keine Fehler bei Kontrast, Tippflächen, Schriftgröße und Breite.")) : el("p", { class: "klein" }, "Noch nicht gemessen.")),
-      abschnitt("Verlauf", el("ul", {}, [...k.verlauf].reverse().map((v) => el("li", { class: "listenpunkt" }, el("b", {}, v.angenommen ? `Stand ${v.stand}` : "Verworfen"), el("span", {}, v.text), v.grund && el("span", { class: "klein" }, v.grund), v.angenommen && v.stand !== k.stand && knopf("Ansehen", () => { Object.assign(S, { stand: v.stand, ansicht: "einzeln", runde: null }); tafelZeigen(false); malen(); }, "leise", { stil: "align-self:flex-start;padding:0" }))),
-        k.stand > 0 && el("li", { class: "listenpunkt" }, el("b", {}, "Stand 0"), el("span", {}, "Erster Entwurf"), knopf("Ansehen", () => { Object.assign(S, { stand: 0, ansicht: "einzeln", runde: null }); tafelZeigen(false); malen(); }, "leise", { stil: "align-self:flex-start;padding:0" })),
-        !k.verlauf.length && el("li", { class: "klein" }, "Noch keine Änderungen.")))];
+    ];
+  }
+
+  function tafelVerlauf(k) {
+    if (!k?.seiten.length) return [el("p", {}, "Dieses Design ist noch nicht fertig.")];
+    const ansehen = (stand) => { Object.assign(S, { stand, ansicht: "einzeln", runde: null, nr: null, waehlen: false }); tafelZeigen(false); malen(); };
+    const punkt = (stand, titel, text, grund) => el("li", { class: `listenpunkt${S.stand === stand && stand != null ? " hier" : ""}` }, el("b", {}, titel), text && el("span", {}, text), grund && el("span", { class: "klein" }, grund),
+      stand != null && stand !== k.stand && el("div", { class: "reihe" }, S.stand === stand ? el("span", {}, "Wird gerade gezeigt") : knopf("Ansehen", () => ansehen(stand)), knopf("Zurückholen", async (e) => { if (await tun("zurueck", { design: k.id, stand }, e)) { S.stand = null; malen(); } })));
+    const jetzt = (n) => (n === k.stand ? "Aktueller Stand" : n === 0 ? "Erster Entwurf" : `Stand ${n}`);
+    return [abschnitt(null, el("ul", {}, [...k.verlauf].reverse().map((v) => (v.angenommen ? punkt(v.stand, jetzt(v.stand), v.text, v.grund) : punkt(null, "Versuch verworfen", v.text, v.grund))), punkt(0, jetzt(0), k.stand === 0 ? "Noch keine Änderungen." : "So sah das Design am Anfang aus.")))];
   }
 
   function kriterienFeld(start, sichern) {
@@ -433,7 +463,7 @@
     if (!k) return [];
     const alle = S.p.kommentare.filter((c) => c.knoten === k.id), auf = alle.filter((c) => !c.erledigt), zu = alle.filter((c) => c.erledigt), f = () => feldVon("kommentar");
     return [
-      abschnitt(null, bilderFeld("kommentar", { beschriftung: `Kommentar zu Design ${k.nr}`, platzhalter: "Was gefällt, was stört?" }), knopf("Kommentar speichern", async (e) => { if (await tun("kommentar", { design: k.id, text: f().text, bilder: f().bilder }, e)) { feldLeeren("kommentar"); $("#tafel").dataset.key = ""; malen(); } }, "haupt breit")),
+      abschnitt(null, bilderFeld("kommentar", { beschriftung: "Neuer Kommentar", platzhalter: "Was gefällt, was stört?" }), knopf("Kommentar speichern", async (e) => { if (await tun("kommentar", { design: k.id, text: f().text, bilder: f().bilder }, e)) { feldLeeren("kommentar"); $("#tafel").dataset.key = ""; malen(); } }, "haupt breit")),
       auf.length > 0 && abschnitt("Offen", el("ul", {}, auf.map(kommentarPunkt)), k.seiten.length > 0 && knopf(laufend("verbessern", k.id) ? "Wird umgesetzt" : `${mehrzahl(auf.length, "Kommentar", "Kommentare")} umsetzen`, (e) => tun("verbessern", { design: k.id, runden: 1 }, e), "breit", { disabled: Boolean(laufend("verbessern", k.id)) })),
       zu.length > 0 && abschnitt("Erledigt", el("ul", {}, zu.map(kommentarPunkt)))];
   }
@@ -443,7 +473,7 @@
     const bild = (b) => `/atelier/bild?projekt=${encodeURIComponent(S.p.id)}&name=${encodeURIComponent(b)}&t=${TOKEN}`, d = k.dna, laeuft = Boolean(laufend("bild", k.id));
     const ohne = !S.bildgenerator && el("p", { class: "klein" }, "Dafür fehlt der Schlüssel GEMINI_API_KEY aus Google AI Studio. Alles andere geht ohne ihn.");
     return [
-      abschnitt(k.titel, el("p", {}, k.idee), k.hinweis && el("p", { class: "klein" }, k.hinweis)),
+      abschnitt(null, el("p", {}, k.idee), k.hinweis && el("p", { class: "klein" }, k.hinweis)),
       d && abschnitt(null, el("div", { class: "palette", role: "img", "aria-label": Object.values(d.farben).join(", ") }, Object.entries(d.farben).map(([n, c]) => el("i", { stil: `background:${c}`, title: `${n} ${c}` }))),
         el("dl", { class: "werte" }, [["Schriften", [...new Set([d.schriftTitel, d.schriftText])].join(", ")], ["Aufbau", d.aufbau], ["Form", d.form], ["Bilder", d.bildsprache], ["Stimme", d.stimme], ["Besonders", d.besonderes], ["Verzicht", d.verzicht]].filter(([, x]) => x).flatMap(([a, x]) => [el("dt", {}, a), el("dd", {}, x)]))),
       !istApp() && abschnitt("Stimmungsbild", k.stimmung && el("img", { class: "bild-gross", src: bild(k.stimmung), alt: `Stimmungsbild zu ${k.titel}` }), ohne, knopf(k.stimmung ? "Neues Bild erzeugen" : "Bild erzeugen", (e) => tun("bild", { design: k.id }, e), "", { disabled: laeuft || !S.bildgenerator, stil: "align-self:flex-start" })),
@@ -453,7 +483,7 @@
   // ---- Neues Projekt
   function startMalen() {
     const f = (S.f.neu ||= { art: "prototyp", geraet: "handy" });
-    const n = zaehler("neuAnzahl", 4, 2, 8, "Anzahl Stilrichtungen"), r = zaehler("neuRunden", 0, 0, 3, "Runden Selbstkritik");
+    const n = zaehler("neuAnzahl", 4, 2, 8, "Anzahl Stilrichtungen"), r = zaehler("neuRunden", 0, 0, 3, "Gleich nachbessern, Runden");
     const eingabe = (name, titel, platz, hilfe) => el("div", {}, el("label", { class: "beschriftung", for: `neu-${name}` }, titel), el("input", { class: "feld", id: `neu-${name}`, value: f[name] || "", placeholder: platz, oninput: (e) => { f[name] = e.target.value; } }), hilfe && el("p", { class: "klein", stil: "margin-top:6px" }, hilfe));
     const los = el("button", { class: "knopf haupt" }), text = () => { los.textContent = `${n.wert()} Designs entwerfen`; };
     n.addEventListener("anzahl", text); text();
@@ -473,7 +503,7 @@
     segment("Ausgangspunkt", [["prototyp", "Neu entwerfen"], ["app", "Laufende App umgestalten"]], f.art, (v) => { f.art = v; neuMalen(); }),
     f.art === "app" && eingabe("appUrl", "Adresse der lokalen App", "http://localhost:3000", "Die App muss auf diesem Rechner laufen. Ihr Code bleibt unverändert."),
     bilderFeld("neuAuftrag", { beschriftung: f.art === "app" ? "Wofür ist die App da, und was stört heute?" : "Beschreibung", platzhalter: "z. B. Haushalts-App für eine WG: wer putzt wann, gemeinsame Einkaufsliste, Ausgaben teilen", klasse: "haupttext" }),
-    el("div", { class: "paar" }, el("div", {}, el("span", { class: "beschriftung" }, "Gerät"), segment("Gerät", [["handy", "Handy"], ["desktop", "PC"]], f.geraet, (v) => { f.geraet = v; neuMalen(); })), el("div", {}, el("span", { class: "beschriftung" }, "Stilrichtungen"), n), el("div", {}, el("span", { class: "beschriftung" }, "Runden Selbstkritik"), r)),
+    el("div", { class: "paar" }, el("div", {}, el("span", { class: "beschriftung" }, "Gerät"), segment("Gerät", [["handy", "Handy"], ["desktop", "PC"]], f.geraet, (v) => { f.geraet = v; neuMalen(); })), el("div", {}, el("span", { class: "beschriftung" }, "Stilrichtungen"), n), el("div", {}, el("span", { class: "beschriftung" }, "Gleich nachbessern (Runden)"), r)),
     el("details", { open: Boolean(f.auf), ontoggle: (e) => { f.auf = e.target.open; } }, el("summary", {}, "Seiten, Stil und Kriterien festlegen"), el("div", {},
       f.art !== "app" && eingabe("seiten", "Seiten", "Start, Einkauf, Putzplan, Ausgaben", "Mit Komma trennen. Leer gelassen schlägt die KI Seiten vor."), eingabe("stil", "Stilwunsch", "z. B. ruhig, viel Weiß, kräftige Schrift"),
       el("div", {}, el("span", { class: "beschriftung" }, "Daran misst sich jedes Design"), kriterienFeld(S.standardKriterien || [], null)))),

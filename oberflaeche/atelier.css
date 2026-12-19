@@ -1,4 +1,4 @@
-/* LeifUI Atelier. Gelb nur für die Hauptaktion und das Gewählte; Farbe gehört den Entwürfen. */
+/* LeifUI Atelier. Schwarz gefüllt = hier bist du / das ist gewählt. Gelb = das ist jetzt zu tun. Farbe gehört den Entwürfen. */
 :root{--papier:#f7f5f0;--flaeche:#fff;--buehne:#e6e3db;--tinte:#111;--gedimmt:#55514a;--linie:#cfcabf;--gelb:#ffd93d;--gruen:#c8f0c8;--rosa:#ffb8d9;--sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -21,16 +21,22 @@ button,input,select,textarea{font:inherit;color:inherit;border-radius:0}
 .knopf.breit{width:100%;white-space:normal;padding:8px 16px}
 .knopf.leise{border-color:transparent;background:none;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
 .knopf.leise:hover:not(:disabled){background:rgb(0 0 0/.06)}
-.knopf[aria-pressed=true]{background:var(--tinte);color:var(--gelb)}
+.knopf[aria-pressed=true]{background:var(--tinte);color:#fff}
+.knopf[aria-pressed=true]::before{content:"✓ "}
 .feld{width:100%;min-height:44px;padding:9px 12px;background:var(--flaeche);border:2px solid var(--tinte)}
 textarea.feld{display:block;resize:vertical;min-height:88px;line-height:1.4}
 .beschriftung{display:block;font-weight:700;margin-bottom:6px}
-.segment{display:inline-flex;flex:none}
-.segment button{min-height:44px;padding:0 14px;margin-left:-2px;background:var(--flaeche);border:2px solid var(--tinte);font-weight:700;cursor:pointer;white-space:nowrap}
-.segment button:first-child{margin-left:0}
-.segment button:hover{background:var(--papier)}
-.segment button[aria-pressed=true]{background:var(--tinte);color:var(--gelb)}
-.segment button:disabled{opacity:.45;cursor:not-allowed}
+/* Auswahl: Punkt wie bei einem Radioknopf, damit das Gewählte auch ohne Farbwissen eindeutig ist. */
+.segment{display:inline-flex;flex:none;gap:4px;padding:3px;background:#e9e5db}
+.segment button{min-height:44px;padding:0 14px 0 10px;display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:var(--gedimmt);cursor:pointer;white-space:nowrap}
+.segment button::before{content:"";flex:none;width:16px;height:16px;border:2px solid currentColor;border-radius:50%}
+.segment button:hover{background:rgb(0 0 0/.07);color:var(--tinte)}
+.segment button[aria-checked=true]{background:var(--tinte);color:#fff;font-weight:700}
+.segment button[aria-checked=true]::before{border-color:#fff;background:radial-gradient(circle,#fff 0 3.5px,transparent 4px)}
+.orte{display:flex;align-self:stretch;margin:-8px 0;gap:4px}
+.orte button{padding:3px 14px 0;background:none;border:0;border-bottom:3px solid transparent;color:var(--gedimmt);cursor:pointer;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orte button:hover{background:var(--papier);color:var(--tinte)}
+.orte button[aria-current=true]{background:var(--tinte);color:#fff;font-weight:700}
 .zaehler{display:inline-flex;align-items:center}
 .zaehler button{width:44px;height:44px;background:var(--flaeche);border:2px solid var(--tinte);font-weight:700;font-size:20px;cursor:pointer}
 .zaehler button:disabled{color:#8b867b;cursor:not-allowed}
@@ -51,29 +57,36 @@ textarea.feld{display:block;resize:vertical;min-height:88px;line-height:1.4}
 .nur-schmal{display:none}
 
 /* Aufteilung */
-.werkraum{flex:1;min-height:0;display:grid;grid-template-columns:256px minmax(0,1fr) 384px}
+.werkraum{flex:1;min-height:0;display:grid;grid-template-columns:256px minmax(0,1fr) 384px;grid-template-rows:minmax(0,1fr)}
 .baum{overflow:auto;background:var(--papier);border-right:1px solid var(--linie);padding:12px 8px 24px}
 .baum button.ast{width:100%;min-height:48px;display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;background:none;border:2px solid transparent;text-align:left;cursor:pointer}
 .baum button.ast:hover{background:rgb(0 0 0/.05)}
-.baum button.ast[aria-current=true]{background:var(--gelb);border-color:var(--tinte)}
+.baum button.ast[aria-current=true]{background:var(--tinte);border-color:var(--tinte);color:#fff}
 .baum ul ul{margin-left:20px;border-left:1px solid var(--linie);padding-left:4px}
 .ast .nr{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 .ast .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ast .zustand{display:block;font-size:13px;color:var(--gedimmt)}
-.ast[aria-current=true] .zustand{color:var(--tinte)}
+.ast[aria-current=true] .zustand,.ast.weg[aria-current=true] .name{color:#d8d4ca}
 .ast.weg .name{text-decoration:line-through;color:var(--gedimmt)}
 .toene{display:inline-flex;border:1px solid var(--tinte)}
 .toene i{width:9px;height:18px}
 .baum .knopf{margin:16px 8px 0;width:calc(100% - 16px)}
 
-.buehne{min-width:0;display:flex;flex-direction:column;background:var(--buehne)}
+.buehne{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--buehne)}
 .leiste{flex:none;display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:60px;background:var(--papier);border-bottom:1px solid var(--linie);flex-wrap:wrap}
 .leiste .schub{margin-left:auto}
+.leiste .vorsatz{font-size:14px;color:var(--gedimmt);white-space:nowrap}
+/* Band: steht nur da, wenn gerade etwas Besonderes gilt, und nennt immer den Ausweg. */
+.band{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 16px;background:var(--flaeche);border-bottom:2px solid var(--tinte)}
+.band p{flex:1 1 260px}
+.band.jetzt{background:var(--gelb)}
+.buehne.tippen .flaeche{background:#b9b4a8}
+.buehne.tippen .geraet{outline:6px solid var(--gelb);box-shadow:0 0 0 8px var(--tinte)}
 .reiter{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin}
-.reiter button{min-height:44px;padding:0 12px;background:none;border:0;border-bottom:3px solid transparent;font-weight:700;cursor:pointer;white-space:nowrap}
-.reiter button:hover{background:rgb(0 0 0/.05)}
-.reiter button[aria-current=true]{border-color:var(--tinte)}
-.reiter button.offen{color:var(--gedimmt);font-weight:500}
+.reiter button{min-height:44px;padding:0 12px;background:none;border:0;border-bottom:4px solid transparent;color:var(--gedimmt);cursor:pointer;white-space:nowrap}
+.reiter button:hover{background:rgb(0 0 0/.05);color:var(--tinte)}
+.reiter button[aria-current=true]{border-color:var(--tinte);color:var(--tinte);font-weight:700}
+.reiter button.offen::before{content:"+ "}
 .flaeche{flex:1;min-height:0;overflow:auto;padding:20px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:24px;justify-content:center}
 .blatt{flex:none;display:flex;flex-direction:column;gap:8px}
 .blatt .knopf{padding:0 9px;font-size:14px}
@@ -82,7 +95,7 @@ textarea.feld{display:block;resize:vertical;min-height:88px;line-height:1.4}
 .blatt .titel h2{font-size:17px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .blatt .text{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
 .geraet{position:relative;overflow:hidden;background:#fff;outline:2px solid var(--tinte)}
-.blatt.gewaehlt .geraet{outline:4px solid var(--tinte);box-shadow:0 0 0 8px var(--gelb)}
+.blatt.gewaehlt .geraet{outline:6px solid var(--tinte)}
 .geraet iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
 .geraet .warten{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
 .geraet .warten b{font-size:22px;line-height:1.15}
@@ -92,11 +105,18 @@ textarea.feld{display:block;resize:vertical;min-height:88px;line-height:1.4}
 
 /* Rechte Tafel */
 .tafel{min-width:0;display:flex;flex-direction:column;background:var(--flaeche);border-left:1px solid var(--linie);overflow:hidden}
-.tafel .reiter{flex:none;border-bottom:1px solid var(--linie);padding:8px 8px 0;gap:0;justify-content:space-between}
-.tafel .reiter button{padding:0 8px;font-size:15px}
+.tafel .reiter{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:8px;border-bottom:1px solid var(--linie);overflow:visible}
+.tafel .reiter button{padding:0 6px;border:0;font-size:16px}
+.tafel .reiter button[aria-current=true]{background:var(--tinte);color:#fff}
+.listenpunkt.hier{background:var(--tinte);color:#fff;padding:12px}
+.listenpunkt.hier .klein{color:#d8d4ca}
+.listenpunkt.hier .knopf{border-color:#fff;color:var(--tinte)}
 .tafel .inhalt{flex:1;min-height:0;overflow:auto;padding:20px 20px 40px;display:flex;flex-direction:column;gap:28px}
 .abschnitt{display:flex;flex-direction:column;gap:12px}
 .abschnitt h3{font-size:18px;line-height:1.25}
+.tafel .inhalt>h2{font-size:22px;line-height:1.2;letter-spacing:-.01em}
+.gewaehlte{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 4px 4px 14px;background:var(--tinte);color:#fff}
+.gewaehlte .knopf{min-height:40px;border-color:#fff;color:var(--tinte)}
 .listenpunkt{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--linie)}
 .listenpunkt:first-child{border-top:0;padding-top:0}
 .note{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
@@ -107,7 +127,8 @@ textarea.feld{display:block;resize:vertical;min-height:88px;line-height:1.4}
 .fassungen{display:grid;grid-template-columns:1fr;gap:0}
 .fassungen button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 8px;padding:10px 8px;background:none;border:2px solid transparent;border-top:1px solid var(--linie);text-align:left;cursor:pointer}
 .fassungen button:hover{background:var(--papier)}
-.fassungen button[aria-pressed=true]{background:var(--gelb);border:2px solid var(--tinte)}
+.fassungen button[aria-pressed=true]{background:var(--tinte);border:2px solid var(--tinte);color:#fff}
+.fassungen button[aria-pressed=true] .klein{color:#d8d4ca}
 .fassungen button span{grid-column:2}
 .ablage{display:grid;gap:8px}
 .ablage.zieht .feld{background:var(--gelb)}
@@ -128,6 +149,7 @@ textarea.feld{display:block;resize:vertical;min-height:88px;line-height:1.4}
 .start form{max-width:760px;margin:0 auto;display:grid;gap:28px}
 .start h2{font-size:40px;line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
 .start .haupttext{min-height:120px;font-size:20px}
+.start .segment{justify-self:start}
 .start .paar{display:flex;flex-wrap:wrap;gap:24px 40px}
 .start details{border-top:1px solid var(--linie);border-bottom:1px solid var(--linie)}
 .start summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}
@@ -157,9 +179,12 @@ textarea.feld{display:block;resize:vertical;min-height:88px;line-height:1.4}
   #uebergeben{margin-left:auto}
 }
 @media(max-width:640px){
-  .kopf .knopf,.kopf .segment button{padding:0 10px;font-size:15px}
+  .kopf .knopf{padding:0 10px;font-size:15px}
+  .orte{order:7;flex:1 1 100%;margin:0}
+  .orte button{flex:1;min-height:44px}
   .projekt-wahl{order:8;flex:1 1 100%;max-width:none}
   .marke{display:none}
+  .leiste .vorsatz{display:none}
   .start h2{font-size:30px}
   .start{padding-top:28px}
 }
